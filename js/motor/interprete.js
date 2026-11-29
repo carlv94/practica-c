@@ -141,6 +141,8 @@ class Interprete {
     this.traza = [];
     this.accesos = []; // los accesos por puntero desde la ultima fotografia
     this.salidas = []; // las variables que salieron de su ambito desde la ultima fotografia, con el ultimo valor que tuvieron
+    this.llavesDeFor = new Set(); // los cuerpos (con llaves) de los for, que se detienen en su llave de cierre: ver for_statement
+    this.llaveTomada = null; // la ultima parada en una de esas llaves: { id del cuerpo, fotografia }
     this.indicesDe = new Map(); // de donde sale el indice de cada elemento al que se accedio (v[i]: la casilla de i), para la proxima fotografia
     this.escrituras = []; // las casillas donde se guardo un valor que no sale de otra casilla (un literal, una cuenta), idem
     this.llamadasDe = new Map(); // cuantas veces se llamo a cada funcion (para saber si un return llamo a la suya)
@@ -2203,6 +2205,12 @@ class Interprete {
           // muestra la llave de cierre, con sus variables todavia en la pila.
           const marco = this.marcos[this.marcos.length - 1];
           if (this.opciones.traza && this.marcos.length > 1 && marco.cuerpoId === n.id) this.instantanea(n.endPosition.row + 1);
+          // El cuerpo de un for con llaves: la traza se detiene en la llave de cierre (con las variables del cuerpo todavia vivas) antes de
+          // hacer lo que se hace al final de cada vuelta (i++): ver for_statement.
+          if (this.opciones.traza && this.llavesDeFor.has(n.id)) {
+            this.instantanea(n.endPosition.row + 1);
+            this.llaveTomada = { id: n.id, foto: this.traza.length - 1 };
+          }
         });
         return;
       case 'comment':
@@ -2293,12 +2301,27 @@ class Interprete {
           }
           const cond = n.childForFieldName('condition');
           const act = n.childForFieldName('update');
+          const cuerpo = n.childForFieldName('body');
+          // Con llaves y algo que hacer al final de cada vuelta (i++): la traza se detiene en la llave de cierre, para que se vea lo que
+          // hizo la ultima linea del cuerpo antes de que cambie el indice; al ejecutar la llave se hace el i++ y se vuelve a la cabecera.
+          // (Tambien despues de un continue, que salta al final de la vuelta; un break sale sin pasar por la llave ni hacer el i++.)
+          const conLlave = Boolean(act && cuerpo && cuerpo.type === 'compound_statement' && this.opciones.traza);
+          if (conLlave) this.llavesDeFor.add(cuerpo.id);
           let trasInicio = Boolean(ini); // la primera pregunta viene despues de la inicializacion
           while (!cond || this.condicion(cond, trasInicio ? 'nuevo' : 'paso')) {
             trasInicio = false;
-            if (this.cuerpoDeCiclo(n.childForFieldName('body'))) break;
+            if (this.cuerpoDeCiclo(cuerpo)) break;
+            if (conLlave) {
+              // (un continue salio del cuerpo antes de llegar a la llave: la parada se hace aca)
+              const tomada = this.llaveTomada && this.llaveTomada.id === cuerpo.id && this.llaveTomada.foto === this.traza.length - 1;
+              if (!tomada) this.instantanea(cuerpo.endPosition.row + 1);
+              this.llaveTomada = null;
+              this.fila = n.startPosition.row + 1; // (si el i++ falla, el error es de la cabecera, donde esta escrito)
+            }
             if (act) this.evaluar(act);
             this.paso(n);
+            // (la fotografia de la cabecera dice que se acaba de hacer lo del final de la vuelta: la figura lo nombra en su etapa)
+            if (conLlave && this.traza.length) this.traza[this.traza.length - 1].finDeVuelta = act.text;
           }
         });
         return;

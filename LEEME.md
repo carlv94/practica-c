@@ -2053,6 +2053,11 @@ const r = ejecutar(analizador, fuente, { entrada: '3 1 2', traza: true });
 - `traza.js`: una fotografía por sentencia (línea, variables de cada función, montículo, con los
   punteros como `{ k: 'ptr', a: id, ruta }`) para el reproductor paso a paso. Un error deja la
   última fotografía con el estado en que se produjo.
+  Un `for` con llaves se detiene en su llave de cierre al terminar cada vuelta (también después de un `continue`): esa fotografía
+  muestra solo lo que hizo la última línea del cuerpo, con las variables del cuerpo todavía vivas; al ejecutar la llave se hace lo
+  del final de la vuelta (`i++`), se van las variables del cuerpo y se vuelve a la cabecera, cuya fotografía lo dice con
+  `finDeVuelta` (la figura lo nombra en su etapa: «Fin de la vuelta: se ejecuta i++»). Un `break` sale sin pasar por la llave
+  ni hacer el `i++`. Un `for` sin llaves, un `while`, un `do-while` y un `if` no se detienen en la llave.
   Si la sentencia anterior accedió a algo por un puntero, la fotografía trae `accesos: [{ de: { a, ruta }, a: { a, ruta } }]`
   (de la casilla del puntero a la casilla que alcanza; `**pp` son dos, `p->campo` llega hasta el campo; los de un arreglo común no se
   anotan; los que terminan en error tampoco). La figura los anima al avanzar un paso (`mostrar(..., { flujo })`): sobre la

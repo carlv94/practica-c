@@ -281,7 +281,7 @@ int main() {
     espera: { lineas: [2, 3, 4, 5] },
   },
   {
-    nombre: 'la traza de un ciclo repite la linea del for',
+    nombre: 'la traza de un ciclo repite la linea del for y se detiene en su llave de cierre antes del i++',
     codigo: `int main() {
   int s = 0;
   for (int i = 0; i < 2; i++) {
@@ -289,7 +289,37 @@ int main() {
   }
   return 0;
 }`,
-    espera: { lineas: [2, 3, 4, 3, 4, 3, 6] },
+    espera: { lineas: [2, 3, 4, 5, 3, 4, 5, 3, 6], traza: (t) => {
+      const i = (f) => f.marcos[0].variables.find((v) => v.nombre === 'i').valor.v;
+      if (i(t[3]) !== 0 || t[3].marcos[0].variables.find((v) => v.nombre === 's').valor.v !== 0) return 'en la llave, s ya cambio y la i todavia no';
+      if (i(t[4]) !== 1 || t[4].finDeVuelta !== 'i++') return 'al volver a la cabecera ya se hizo el i++, y la fotografia lo dice (finDeVuelta)';
+      return '';
+    } },
+  },
+  {
+    nombre: 'el continue pasa por la llave de cierre del for; el break sale sin el i++; un for sin llaves no se detiene',
+    codigo: `int main() {
+  int s = 0;
+  int i;
+  for (i = 0; i < 3; i++) {
+    if (i == 1) {
+      continue;
+    }
+    s += i;
+  }
+  for (i = 0; i < 3; i++) {
+    if (i == 1) {
+      break;
+    }
+  }
+  for (i = 0; i < 2; i++) s++;
+  return 0;
+}`,
+    espera: { lineas: [2, 3, 4, 5, 8, 9, 4, 5, 6, 9, 4, 5, 8, 9, 4, 10, 11, 14, 10, 11, 12, 15, 15, 15, 15, 15, 16], traza: (t) => {
+      const i = (f) => f.marcos[0].variables.find((v) => v.nombre === 'i').valor.v;
+      if (i(t[21]) !== 1) return 'despues del break la i no se incrementa';
+      return '';
+    } },
   },
   {
     nombre: 'la traza guarda el montículo y los marcos',
@@ -328,7 +358,7 @@ int main() {
   }
   return a;
 }`,
-    espera: { lineas: [2, 3, 4, 5, 4, 7], traza: (t) => {
+    espera: { lineas: [2, 3, 4, 5, 6, 4, 7], traza: (t) => {
       const nombres = (f, pendiente) => f.marcos[0].variables.filter((v) => Boolean(v.pendiente) === pendiente).map((v) => v.nombre).join();
       if (nombres(t[0], true) !== 'a,b' || nombres(t[0], false) !== '') return 'al comenzar a y b tienen que estar pendientes';
       if (nombres(t[1], true) !== 'b' || nombres(t[1], false) !== 'a') return 'despues de declarar a, solo b esta pendiente';

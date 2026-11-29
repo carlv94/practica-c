@@ -1372,6 +1372,11 @@ export class Figura {
         this.anotar(retardo, `Se guarda el valor de ${this.nombreCelda(escena, h.de.a, h.de.ruta)} en ${this.nombreCelda(escena, h.para.a, h.para.ruta)}${brilla}`);
         algo = true;
       }
+      // (un for que se detuvo en su llave de cierre: al ejecutarla se hace lo del final de la vuelta, i++, y se vuelve a la cabecera)
+      if (foto.finDeVuelta) {
+        this.anotar(retardo, `Fin de la vuelta: se ejecuta ${foto.finDeVuelta}`);
+        algo = true;
+      }
       for (const c of foto.escrituras || []) {
         this.anotar(retardo, `Se guarda un valor nuevo en ${this.nombreCelda(escena, c.a, c.ruta)}${this.ayudas.brilloAsignaciones ? ': brilla la casilla' : ''}`);
         algo = true;
