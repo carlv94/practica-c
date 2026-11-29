@@ -262,6 +262,19 @@ int main() {
   printf("%d\\n", *p);
   return 0;
 }`,
+        'Punteros sin dirección que reciben una: malloc y una copia': `${LISTA}
+int main() {
+  TNodo *lista = NULL;
+  TNodo *nuevo;
+  TNodo *aux;
+  nuevo = malloc(sizeof(TNodo));
+  nuevo->dato = 5;
+  nuevo->sig = lista;
+  lista = nuevo;
+  aux = lista;
+  free(lista);
+  return 0;
+}`,
         'Recorrer una cadena con un índice y con un puntero (vista simplificada)': `#include <stdio.h>
 
 int main() {
