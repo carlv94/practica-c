@@ -163,9 +163,9 @@ export const HERRAMIENTAS = [
     clave: 'vistaAbstracta',
     almacen: 'reproductor-vista-abstracta',
     porDefecto: false,
-    nombre: 'Vista abstracta',
-    titulo: 'Vista abstracta',
-    detalle: 'Sin las cajas de las funciones: cada puntero va encima del nodo que señala, con una flecha corta, y avanza con él; uno en NULL lo dice en su casilla y va arriba, en la fila libre. Lo demás va en una franja arriba. Por ahora, para los programas con memoria dinámica y sin recursión; en los demás se sigue viendo la memoria.',
+    nombre: 'Vista simplificada',
+    titulo: 'Vista simplificada',
+    detalle: 'Una figura más simple que la memoria: sin las cajas de las funciones ni las direcciones de los bloques (con la ayuda «Brillo de los valores de una condición», aparecen un momento cuando se usan). Cada puntero va encima del nodo que señala, con una flecha corta, y avanza con él; uno en NULL lo dice en su casilla y va arriba, en la fila libre. Lo demás va en una franja arriba. Por ahora, para los programas con memoria dinámica y sin recursión; en los demás se sigue viendo la memoria.',
   },
 ];
 
