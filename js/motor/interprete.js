@@ -174,7 +174,12 @@ class Interprete {
         if (this.opciones.traza) this.instantanea(null);
       } else if (e instanceof ErrorDelMotor) {
         this.error = { codigo: e.codigo, mensaje: e.message, fila: e.fila ?? this.fila, datos: e.datos };
-        if (this.opciones.traza) this.instantanea(this.error.fila, this.error.codigo);
+        if (this.opciones.traza) {
+          const antes = this.traza.length;
+          this.instantanea(this.error.fila, this.error.codigo);
+          // (la casilla donde ocurrio, si el error la sabe: una que se leyo sin valor o una posicion fuera del arreglo)
+          if (this.traza.length > antes && e.datos && e.datos.celda) this.traza[this.traza.length - 1].errorEn = e.datos.celda;
+        }
       } else {
         this.error = { codigo: 'INTERNO', mensaje: String(e && e.message), fila: this.fila, datos: { pila: e && e.stack } };
       }
@@ -649,7 +654,11 @@ class Interprete {
     const t = st.t;
     if (t.k === 'arr') return { t: puntero(t.de), v: punteroEnArreglo(lv.reserva, st, 0) };
     if (t.k === 'struct') return { t, v: st };
-    if (st.v === undefined) throw new ErrorDelMotor('VARIABLE_SIN_VALOR', null, null, { texto, puntero: t.k === 'ptr' });
+    if (st.v === undefined) {
+      // ("celda": la casilla que se leyo sin valor, para que la figura la senale: ver errorEn en la fotografia)
+      const celda = lv.reserva ? this.ubicar(lv.reserva, st) : null;
+      throw new ErrorDelMotor('VARIABLE_SIN_VALOR', null, null, { texto, puntero: t.k === 'ptr', ...(celda ? { celda } : {}) });
+    }
     return { t, v: st.v };
   }
 
@@ -661,7 +670,10 @@ class Interprete {
     if (!r.vivo) throw new ErrorDelMotor(r.muerte === 'liberado' ? 'USO_DE_MEMORIA_LIBERADA' : 'VARIABLE_FUERA_DE_ALCANCE', null, null, { dir: r.dir, nombre: r.nombre });
     if (p.st === undefined) {
       const largo = p.arr ? p.arr.elems.length : 1;
-      throw new ErrorDelMotor(r.region === 'monticulo' ? 'FUERA_DE_BLOQUE' : 'FUERA_DE_RANGO', null, null, { indice: p.i, largo });
+      // ("celda": la posicion de afuera a la que se quiso llegar, contada desde el arreglo)
+      const base = p.arr ? this.ubicar(r, p.arr) : null;
+      const celda = base && typeof p.i === 'number' ? { a: base.a, ruta: [...base.ruta, p.i] } : null;
+      throw new ErrorDelMotor(r.region === 'monticulo' ? 'FUERA_DE_BLOQUE' : 'FUERA_DE_RANGO', null, null, { indice: p.i, largo, ...(celda ? { celda } : {}) });
     }
     return { st: p.st, reserva: r, arr: p.arr, i: p.i };
   }

@@ -3131,7 +3131,9 @@ export class Figura {
       const destino = directo ? { ...directo, k: c.k } : p ? { ...p, k: p.k + c.k } : null;
       if (!destino) continue;
       if (!celdasIndice.has(destino.a)) celdasIndice.set(destino.a, []);
-      celdasIndice.get(destino.a).push({ texto: c.texto, k: destino.k, funcion: c.funcion, arr: destino.v });
+      // (la casilla del error de este paso: se leyo sin valor o se quiso llegar afuera del arreglo con este indice)
+      const enError = foto.errorEn && foto.errorEn.a === destino.a && foto.errorEn.ruta.length === 1 && foto.errorEn.ruta[0] === destino.k;
+      celdasIndice.get(destino.a).push({ texto: c.texto, k: destino.k, funcion: c.funcion, arr: destino.v, error: Boolean(enError) });
     }
     // (el mismo indice de dos funciones bajo el mismo arreglo: con la funcion, como i (main))
     for (const lista of celdasIndice.values()) {
@@ -3275,7 +3277,10 @@ export class Figura {
     };
     // Las celdas de indice de un arreglo: debajo de sus indices (los numeros), cada una bajo su casilla, con la muesca hacia arriba. Si dos
     // chocan (dos indices en la misma casilla, o una cuenta mas ancha que una casilla), la segunda va en un renglon de mas abajo.
-    // "inicio": donde empiezan las casillas. Devuelve { items: [{ texto, k, x, w, renglon, afuera }], alto } (x desde el borde izquierdo).
+    // "inicio": donde empiezan las casillas. Devuelve { items: [{ texto, k, x, w, renglon, estado }], alto } (x desde el borde izquierdo).
+    // "estado": '' si senala una casilla con valor; 'latente' si senala una sin valor o una fuera del arreglo (no es un error: en un ciclo
+    // de carga se escribe justo ahi, y al terminar un for el indice queda uno despues de la ultima); 'error' si en este paso se leyo esa
+    // casilla sin valor o se quiso llegar a esa posicion de afuera (el motor la dice en el error: errorEn).
     const medirCeldasIndice = (id, inicio) => {
       const lista = celdasIndice.get(id);
       if (!lista || !lista.length) return null;
@@ -3284,7 +3289,9 @@ export class Figura {
           const texto = c.rotulo || c.texto;
           const w = Math.max(22, texto.length * 6.6 + 12);
           const cx = inicio + centroDeCelda(c.arr, c.k);
-          return { texto, k: c.k, w, x: cx - w / 2, afuera: c.k < 0 || c.k >= c.arr.elems.length };
+          const afuera = c.k < 0 || c.k >= c.arr.elems.length;
+          const sinValor = !afuera && c.arr.elems[c.k].k === 'sinvalor';
+          return { texto, k: c.k, w, x: cx - w / 2, estado: c.error ? 'error' : afuera || sinValor ? 'latente' : '' };
         })
         .sort((a, b) => a.k - b.k || a.texto.localeCompare(b.texto));
       let renglones = 0;
@@ -3519,7 +3526,8 @@ export class Figura {
       datos.set(x.v.id, { reserva: x.v, funcion: `${x.funcion}()`, bloque: false });
     }
     // Las celdas de indice: cada una es una pieza (asi se desliza a la casilla nueva cuando el indice cambia, aparece y se desvanece como
-    // una variable): un globo hueco con la muesca hacia arriba, hacia el numero de la casilla. Si el indice se sale del arreglo, en rojo.
+    // una variable): un globo hueco con la muesca hacia arriba, hacia el numero de la casilla. Punteado si lo que senala no tiene valor o
+    // esta fuera del arreglo; rojo si en este paso se accedio ahi con error (ver medirCeldasIndice).
     for (const [id, c] of celdasAbajo) {
       for (const it of c.medida.items) {
         const llave = `ci|${id}|${it.texto}`;
@@ -3527,7 +3535,7 @@ export class Figura {
         const t = PUNTA_INDICE;
         const h = ALTO_INDICE;
         // ("data-i": la casilla que senala, con la misma clave que su numero, para resaltarla junto con el: ver pulsarIndice)
-        const g = el('g', { class: 'rep-pieza rep-indice-g' + (it.afuera ? ' rep-indice-afuera' : ''), 'data-celda-indice': llave, 'data-i': clave(id, [it.k]) });
+        const g = el('g', { class: 'rep-pieza rep-indice-g' + (it.estado ? ' rep-indice-' + it.estado : ''), 'data-celda-indice': llave, 'data-i': clave(id, [it.k]) });
         raiz.append(g);
         // (el globo y el texto van en un grupo propio, sin la posicion de la pieza: asi se lo puede agrandar desde la muesca)
         const cuerpo = el('g', { class: 'rep-indice-cuerpo' });

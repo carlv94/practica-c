@@ -148,7 +148,7 @@ export const FIGURAS = [
     id: 'indice',
     titulo: 'Celda de índice',
     texto:
-      'En la vista simplificada, debajo de un arreglo: el índice con que se lo recorre (i, o una cuenta como i + 1) en un globo que señala la casilla que indexa. Cuando el índice cambia, se desliza a su casilla nueva. Roja si se sale del arreglo. No es un puntero: no tiene flecha.',
+      'En la vista simplificada, debajo de un arreglo: el índice con que se lo recorre (i, o una cuenta como i + 1) en un globo que señala la casilla que indexa. Cuando el índice cambia, se desliza a su casilla nueva. Punteada si señala una casilla sin valor o una posición fuera del arreglo (todavía no es un error: puede ser que se vaya a escribir ahí, o que el ciclo haya terminado), y roja cuando se lee esa casilla sin valor o se accede fuera del arreglo. No es un puntero: no tiene flecha.',
     indice: 'i',
   },
 ];

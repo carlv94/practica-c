@@ -45,6 +45,8 @@
 //               llevan "g", el grupo en que ocurrieron
 //   escrituras: (si la sentencia anterior guardo un valor que no sale de otra casilla) [{ a, ruta }]: las casillas escritas
 //
+//   errorEn:   (solo en la fotografia de un error que lo sabe: leer una casilla sin valor, llegar afuera de un arreglo) { a, ruta }: la casilla
+//              donde ocurrio
 //   celdasIndice: (si el programa usa arreglos con un indice, v[i] o v[i + 1]) [{ a, texto, k, funcion, de? }]: las celdas de indice que se
 //              ven ahora, con lo que vale cada indice (ver celdasDeIndice)
 //
