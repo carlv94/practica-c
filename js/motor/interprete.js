@@ -162,6 +162,7 @@ class Interprete {
   correr() {
     try {
       this.cargar(this.arbol.rootNode);
+      if (this.opciones.traza) this.indicesFijos = indicesDelCodigo(this.arbol.rootNode, (nombre) => this.macros.has(nombre));
       const f = this.funciones.get(this.opciones.funcion || 'main');
       if (!f) throw new ErrorDelMotor('NO_HAY_MAIN', null, null);
       const r = this.ejecutarFuncion(f, []);
@@ -300,7 +301,7 @@ class Interprete {
         continue;
       }
       const r = this.aplicar(dec, base);
-      params.push({ nombre: r.nombre, tipo: r.tipo.k === 'arr' ? puntero(r.tipo.de) : r.tipo });
+      params.push({ nombre: r.nombre, tipo: r.tipo.k === 'arr' ? puntero(r.tipo.de) : r.tipo, clave: 'p' + dec.startIndex });
     }
     const cuerpo = n.childForFieldName('body');
     this.funciones.set(nombre, {
@@ -544,6 +545,7 @@ class Interprete {
         reserva = this.nuevaLocal(r.nombre, tipo);
         reserva.declId = d.startIndex;
       }
+      reserva.clave = 'd' + d.startIndex; // (ver indicesDelCodigo)
       if (init) this.inicializar(reserva.raiz, init, reserva);
     }
   }
@@ -2108,6 +2110,7 @@ class Interprete {
     this.marcos.push(marco);
     f.params.forEach((p, i) => {
       const reserva = this.nuevaLocal(p.nombre, p.tipo);
+      reserva.clave = p.clave; // (ver indicesDelCodigo)
       this.asignarAlmacen(reserva.raiz, args[i]);
       this.anotarArgumento(origenes[i], args[i], this.ubicar(reserva, reserva.raiz), f.params.length);
     });
@@ -2583,6 +2586,128 @@ class Interprete {
     this.consola += ECO_ABRE + eco + ECO_CIERRA;
     this.ecoHasta = hasta;
   }
+}
+
+// Las celdas de indice de los arreglos, mirando el codigo antes de ejecutarlo (para la vista simplificada: debajo del arreglo, una celda
+// con el indice escrito, bajo la casilla que indexa). Una por cada arreglo y cada indice con que se lo usa: una variable (v[i]) o una
+// cuenta de variables y numeros con + - * / % (v[i + 1], v[n - 1 - i]), de hasta 12 letras; no un numero solo (v[0]), ni algo que dependa
+// de otra cosa o cambie algo al evaluarse (v[a[i]], v[f(x)], v[i++]). Las variables se nombran por su declaracion: "d" y la posicion de
+// su declarador en el texto (una variable, local o global) o "p" y la de su declarador en la lista de parametros (un parametro); es la
+// "clave" de su reserva. Devuelve [{ arreglo (clave del arreglo, o del puntero con que se lo recorre: w[i] con int *w o con un parametro
+// int v[]), texto (el indice, con un espacio a cada lado de cada operador), arbol (para calcularlo: ver celdasDeIndice en traza.js), de (la
+// clave de la variable, si el indice es solo una variable), funcion, desde, hasta (las lineas del ciclo mas de adentro donde esta escrito,
+// o de la funcion si no esta en un ciclo: una cuenta se ve solo mientras se ejecuta esa parte) }].
+function indicesDelCodigo(raiz, esMacro) {
+  const celdas = new Map();
+  const ambitos = [new Map()];
+  const ciclos = [];
+  let funcion = null;
+  const buscar = (nombre) => {
+    for (let i = ambitos.length - 1; i >= 0; i--) if (ambitos[i].has(nombre)) return ambitos[i].get(nombre);
+    return null;
+  };
+  // (el nombre que declara un declarador: int *p, int v[5], int x = 3, int (*f)(void))
+  const nombreDe = (d) => {
+    while (d && d.type !== 'identifier') d = d.childForFieldName('declarator') || d.namedChildren.find((h) => h.type !== 'comment') || null;
+    return d ? d.text : null;
+  };
+  const sinParentesis = (n) => {
+    while (n && n.type === 'parenthesized_expression') n = n.namedChildren[0];
+    return n;
+  };
+  // El indice como arbol para calcularlo, con su texto; null si no es una cuenta de variables y numeros.
+  const arbolDe = (n) => {
+    if (!n) return null;
+    switch (n.type) {
+      case 'identifier': {
+        const clave = buscar(n.text);
+        if (clave) return { k: 'var', clave, texto: n.text };
+        return esMacro(n.text) ? { k: 'macro', nombre: n.text, texto: n.text } : null;
+      }
+      case 'number_literal': {
+        const v = Number(n.text);
+        return Number.isInteger(v) ? { k: 'num', v, texto: n.text } : null;
+      }
+      case 'parenthesized_expression': {
+        const x = arbolDe(n.namedChildren[0]);
+        return x && { ...x, texto: `(${x.texto})` };
+      }
+      case 'binary_expression': {
+        const op = n.childForFieldName('operator').text;
+        if (!['+', '-', '*', '/', '%'].includes(op)) return null;
+        const l = arbolDe(n.childForFieldName('left'));
+        const r = arbolDe(n.childForFieldName('right'));
+        return l && r ? { k: 'op', op, l, r, texto: `${l.texto} ${op} ${r.texto}` } : null;
+      }
+      case 'unary_expression': {
+        const op = n.childForFieldName('operator').text;
+        const x = op === '-' || op === '+' ? arbolDe(n.childForFieldName('argument')) : null;
+        return x && { k: op === '-' ? 'neg' : 'pos', x, texto: op + x.texto };
+      }
+      default:
+        return null;
+    }
+  };
+  const conVariable = (a) => a.k === 'var' || (a.k === 'op' && (conVariable(a.l) || conVariable(a.r))) || ((a.k === 'neg' || a.k === 'pos') && conVariable(a.x));
+  const DECLARADORES = ['identifier', 'init_declarator', 'pointer_declarator', 'array_declarator', 'parenthesized_declarator'];
+  const CICLOS = ['for_statement', 'while_statement', 'do_statement'];
+  const filas = (n) => ({ desde: n.startPosition.row + 1, hasta: n.endPosition.row + 1 });
+  const recorrer = (n) => {
+    if (n.type === 'function_definition') {
+      ambitos.push(new Map());
+      let f = n.childForFieldName('declarator');
+      while (f && f.type !== 'function_declarator') f = f.childForFieldName('declarator');
+      const lista = f && f.childForFieldName('parameters');
+      for (const p of lista ? lista.namedChildren : []) {
+        const dec = p.type === 'parameter_declaration' ? p.childForFieldName('declarator') : null;
+        const nombre = dec && nombreDe(dec);
+        if (nombre) ambitos[ambitos.length - 1].set(nombre, 'p' + dec.startIndex);
+      }
+      const antes = funcion;
+      funcion = { nombre: f ? f.childForFieldName('declarator').text : null, ...filas(n) };
+      const cuerpo = n.childForFieldName('body');
+      for (const h of cuerpo ? cuerpo.namedChildren : []) recorrer(h);
+      funcion = antes;
+      ambitos.pop();
+      return;
+    }
+    const esCiclo = CICLOS.includes(n.type);
+    if (esCiclo) ciclos.push(filas(n));
+    if (n.type === 'compound_statement' || n.type === 'for_statement') {
+      ambitos.push(new Map());
+      for (const h of n.namedChildren) recorrer(h);
+      ambitos.pop();
+      if (esCiclo) ciclos.pop();
+      return;
+    }
+    if (n.type === 'declaration') {
+      for (const d of n.namedChildren) {
+        if (!DECLARADORES.includes(d.type)) continue;
+        const nombre = nombreDe(d);
+        if (nombre) ambitos[ambitos.length - 1].set(nombre, 'd' + d.startIndex);
+        const valor = d.type === 'init_declarator' ? d.childForFieldName('value') : null;
+        if (valor) recorrer(valor);
+      }
+      if (esCiclo) ciclos.pop();
+      return;
+    }
+    if (n.type === 'subscript_expression' && funcion) {
+      const a = sinParentesis(n.childForFieldName('argument'));
+      const ka = a && a.type === 'identifier' ? buscar(a.text) : null;
+      const arbol = ka ? arbolDe(n.childForFieldName('index')) : null;
+      if (arbol && conVariable(arbol) && arbol.texto.length <= 12) {
+        const indice = sinParentesis(n.childForFieldName('index'));
+        const solo = indice.type === 'identifier' && arbol.k === 'var';
+        const llave = ka + '|' + arbol.texto;
+        const lugar = solo ? funcion : ciclos[ciclos.length - 1] || funcion;
+        if (!celdas.has(llave)) celdas.set(llave, { arreglo: ka, texto: solo ? indice.text : arbol.texto, arbol, de: solo ? arbol.clave : null, funcion: funcion.nombre, desde: lugar.desde, hasta: lugar.hasta });
+      }
+    }
+    for (const h of n.namedChildren) recorrer(h);
+    if (esCiclo) ciclos.pop();
+  };
+  recorrer(raiz);
+  return [...celdas.values()];
 }
 
 export function ejecutar(analizador, fuente, opciones = {}) {

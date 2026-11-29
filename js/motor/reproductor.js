@@ -707,6 +707,13 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   };
   const sinMonticulo = traza.every((f) => !(f.monticulo && f.monticulo.length));
   dibujo.sinMonticulo = sinMonticulo; // (sin memoria dinamica la figura no reserva la columna del monticulo)
+  // (un programa que recorre un arreglo con un indice, v[i], o lo senala con un puntero: la vista simplificada vale aunque no pida memoria)
+  dibujo.conArreglos = traza.some((f) => {
+    if (f.celdasIndice && f.celdasIndice.length) return true;
+    const variables = [...f.globales, ...f.marcos.flatMap((m) => m.variables)];
+    const arreglos = new Set(variables.filter((v) => v.valor.k === 'arr' && v.valor.texto === undefined).map((v) => v.id));
+    return variables.some((v) => v.valor.k === 'ptr' && arreglos.has(v.valor.a));
+  });
   const nivelBase = registros.length ? Math.min(...registros.map((r) => r.nivel)) : 0;
   // Con dos llamadas en el mismo return (un arbol) la sangria ayuda a ver que cuelga de que; si no, todo va a la izquierda.
   const ramifica = registros.some((r) => r.ida && r.ida.texto.split(r.funcion + '(').length > 2);

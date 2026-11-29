@@ -7,6 +7,7 @@
 
 import { ajustes, AYUDAS } from '../ajustes.js';
 import { iconoSvg } from './iconos.js';
+import { formaDeCeldaIndice } from './figura.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -143,6 +144,13 @@ export const FIGURAS = [
     texto: 'Borde punteado y el aviso «inalcanzable»: está reservado pero ya nadie lo apunta, así que no se puede liberar (una fuga de memoria).',
     bloque: { clase: 'rep-huerfano', aviso: 'inalcanzable' },
   },
+  {
+    id: 'indice',
+    titulo: 'Celda de índice',
+    texto:
+      'En la vista simplificada, debajo de un arreglo: el índice con que se lo recorre (i, o una cuenta como i + 1), bajo la casilla que indexa. Cuando el índice cambia, se desliza a su casilla nueva. Roja si se sale del arreglo. No es un puntero: no tiene flecha.',
+    indice: 'i',
+  },
 ];
 
 // Qué le pasa a una flecha cuando algo cambia, sin dibujo (se ve en movimiento).
@@ -235,6 +243,23 @@ function muestraDeFlecha(e) {
 
 function muestraDeFigura(e) {
   const s = svgDe(132, 38);
+  if (e.indice) {
+    const w = 26;
+    const g = document.createElementNS(SVG, 'g');
+    g.setAttribute('transform', `translate(${66 - w / 2},7)`);
+    const forma = document.createElementNS(SVG, 'path');
+    forma.setAttribute('d', formaDeCeldaIndice(w));
+    forma.setAttribute('class', 'rep-celda-indice');
+    const t = document.createElementNS(SVG, 'text');
+    t.setAttribute('x', w / 2);
+    t.setAttribute('y', 18.5);
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('class', 'rep-texto-indice');
+    t.textContent = e.indice;
+    g.append(forma, t);
+    s.append(g);
+    return s;
+  }
   if (e.celda) {
     const r = document.createElementNS(SVG, 'rect');
     r.setAttribute('x', 36);

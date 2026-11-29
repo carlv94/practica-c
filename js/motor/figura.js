@@ -52,6 +52,15 @@ const PAD = 6;
 const LETRA = 7.4; // ancho aproximado de una letra
 const MAX_ELEMENTOS = 14;
 const ENCABEZADO = 12; // lo que ocupa la direccion sobre un bloque
+// (vista simplificada) Una celda de indice: el cuerpo, la punta que senala hacia arriba y lo que ocupa cada renglon de ellas.
+const ALTO_INDICE = 17;
+const PUNTA_INDICE = 6;
+const RENGLON_INDICE = ALTO_INDICE + PUNTA_INDICE + 4;
+// La forma de una celda de indice: un rectangulo de puntas redondeadas abajo con un techo en punta (la referencias la dibujan igual).
+export function formaDeCeldaIndice(w, t = PUNTA_INDICE, h = ALTO_INDICE) {
+  const r = 3;
+  return `M0,${t} L${w / 2},0 L${w},${t} L${w},${t + h - r} Q${w},${t + h} ${w - r},${t + h} L${r},${t + h} Q0,${t + h} 0,${t + h - r} Z`;
+}
 const HUECO_FILAS = 54; // entre una fila de bloques y la que sigue: lugar para los carriles
 const RADIO = 7;
 
@@ -850,6 +859,7 @@ export class Figura {
     this.kA = 1; // cuanto de esa animacion (0 a 1)
     this.mostrarNombres = false;
     this.sinMonticulo = false; // el programa nunca pide memoria: la figura no reserva la columna del monticulo (lo decide quien conoce la traza entera)
+    this.conArreglos = false; // el programa recorre un arreglo con un indice o lo senala con un puntero (idem): la vista simplificada vale aunque no pida memoria
     this.ayudas = { brilloCopias: true, brilloAsignaciones: false, brilloCondiciones: false, detalleCondiciones: false }; // ayudas visuales que se pueden apagar (ver js/ajustes.js)
     this.enfoqueFlecha = null; // la flecha que se esta senalando
     this.fijada = null; // la flecha a la que se le hizo clic
@@ -1337,11 +1347,20 @@ export class Figura {
       if (seMueven) {
         const nueva = [...escena.marcosG.values()].some((m) => m.nuevo);
         const sale = cajasQueSalen.length > 0;
-        const bloqueNuevo = [...escena.bloques.values()].some((b) => b.nuevo);
+        const bloqueNuevo = [...escena.bloques.values()].some((b) => b.nuevo && !b.celdaIndice);
         if (nueva) this.anotar(tMover, 'Se abre la caja de la función que empieza');
         if (sale) this.anotar(tFlecha, 'Se desvanece la caja de la función que termina');
         if (bloqueNuevo && !nueva) this.anotar(tMover, 'Aparece el bloque nuevo');
-        acomodo = !nueva && !sale && !bloqueNuevo;
+        // (vista simplificada) Las celdas de indice que aparecen o que pasan a otra casilla (el indice cambio).
+        const deIndice = [...escena.bloques.values()].filter((b) => b.celdaIndice);
+        const textoDe = (b) => `«${b.id.split('|').slice(2).join('|')}»`;
+        const aparecen = deIndice.filter((b) => b.nuevo);
+        const pasan = deIndice.filter((b) => !b.nuevo && Math.abs(b.desde.x - b.hasta.x) > 0.5);
+        if (aparecen.length) this.anotar(tMover, `Aparece la celda de índice ${aparecen.map(textoDe).join(' y ')}`);
+        if (pasan.length) this.anotar(tMover, `La celda de índice ${pasan.map(textoDe).join(' y ')} pasa a su casilla nueva`);
+        const soloIndices = (aparecen.length || pasan.length) && !bloqueNuevo;
+        if (soloIndices) algo = true;
+        acomodo = !nueva && !sale && !bloqueNuevo && !soloIndices;
         if (!acomodo) algo = true;
       }
       // El valor que llega a una casilla (a = b, nuevo->dato = x): resplandece en las dos (con la ayuda de las copias) o en el destino.
@@ -3011,11 +3030,11 @@ export class Figura {
     return { marcosG, bloques, filas, alto, ancho, x0, derechaPila, huerfanos, visibles };
   }
 
-  // ¿Esta fotografia va en la vista abstracta? Si se la eligio, si el programa usa memoria dinamica (por ahora, la vista abstracta es
-  // para las listas en el monticulo) y si no hay una recursion (la misma funcion dos veces en la pila: ahi la vista de memoria es
+  // ¿Esta fotografia va en la vista abstracta? Si se la eligio, si el programa usa memoria dinamica o recorre arreglos (por ahora, la
+  // vista abstracta es para las listas en el monticulo y los arreglos de una dimension) y si no hay una recursion (la misma funcion dos veces en la pila: ahi la vista de memoria es
   // mas clara, con una caja por llamada).
   esAbstracta(foto) {
-    if (this.vista !== 'abstracta' || this.sinMonticulo) return false;
+    if (this.vista !== 'abstracta' || (this.sinMonticulo && !this.conArreglos)) return false;
     const funciones = foto.marcos.map((m) => m.funcion);
     return new Set(funciones).size === funciones.length;
   }
@@ -3065,6 +3084,48 @@ export class Figura {
       if (!ps.length) return null;
       return ps.every((q) => q.a === ps[0].a) && enVista.has(ps[0].a) ? ps[0].a : null;
     };
+    // ---- (arreglos) Un arreglo de una dimension, de casillas simples (no una cadena ni una tabla): los punteros a sus elementos van encima
+    // de la casilla que senalan (un arreglo de la pila asi va en la zona de la lista, como un nodo) y sus celdas de indice, debajo.
+    const lineal = (v) => Boolean(v) && v.k === 'arr' && !esCadena(v) && v.elems.length > 0 && v.elems.every((e) => e.k !== 'arr' && e.k !== 'est');
+    const porIdVar = new Map(todas.map((x) => [x.v.id, x]));
+    const bloquePorId = new Map(visibles.map((b) => [b.id, b]));
+    // El arreglo de un id (una variable a la vista, o un bloque del monticulo con mas de un elemento): { a, v, pila } o null.
+    const arregloDe = (a) => {
+      const x = porIdVar.get(a);
+      if (x) return lineal(x.v.valor) ? { a, v: x.v.valor, pila: true } : null;
+      const b = bloquePorId.get(a);
+      return b && b.valor.k === 'arr' && b.valor.elems.length > 1 && lineal(b.valor) ? { a, v: b.valor, pila: false } : null;
+    };
+    // La casilla de un arreglo que senala un puntero: { a, v, pila, k } o null.
+    const celdaDePuntero = (v) => {
+      if (!v || v.k !== 'ptr' || v.muerto || v.ruta.length > 1 || (v.ruta.length === 1 && typeof v.ruta[0] !== 'number')) return null;
+      const arr = arregloDe(v.a);
+      return arr ? { ...arr, k: v.ruta.length ? v.ruta[0] : 0 } : null;
+    };
+    // Las celdas de indice que se ven (ver celdasDeIndice en traza.js), por arreglo: las de un arreglo a la vista (con w[i], las del arreglo
+    // al que llega w, corridas desde donde apunta) y, la de una variable, si esa variable se ve. id del arreglo -> [{ texto, k, arr }]
+    const celdasIndice = new Map();
+    for (const c of foto.celdasIndice || []) {
+      if (c.de != null && !porIdVar.has(c.de)) continue;
+      const t = porIdVar.get(c.a);
+      if (!t) continue;
+      const directo = arregloDe(c.a);
+      const p = directo ? null : celdaDePuntero(t.v.valor);
+      const destino = directo ? { ...directo, k: c.k } : p ? { ...p, k: p.k + c.k } : null;
+      if (!destino) continue;
+      if (!celdasIndice.has(destino.a)) celdasIndice.set(destino.a, []);
+      celdasIndice.get(destino.a).push({ texto: c.texto, k: destino.k, funcion: c.funcion, arr: destino.v });
+    }
+    // (el mismo indice de dos funciones bajo el mismo arreglo: con la funcion, como i (main))
+    for (const lista of celdasIndice.values()) {
+      for (const c of lista) if (lista.some((o) => o !== c && o.texto === c.texto)) c.rotulo = `${c.texto} (${c.funcion})`;
+    }
+    const arreglosEnLista = new Set();
+    for (const x of todas) {
+      const c = x.v.valor.k === 'ptr' ? celdaDePuntero(x.v.valor) : null;
+      if (c && c.pila) arreglosEnLista.add(c.a);
+    }
+    const arreglosPila = [];
     const datosZona = [];
     const punteros = [];
     for (const x of todas) {
@@ -3077,12 +3138,26 @@ export class Figura {
       x.w = x.wNombre + x.m.w;
       x.h = Math.max(x.m.h, CH);
       x.hijos = [];
-      (tienePuntero(x.v.valor) ? punteros : datosZona).push(x);
+      if (arreglosEnLista.has(x.v.id)) arreglosPila.push(x);
+      else (tienePuntero(x.v.valor) ? punteros : datosZona).push(x);
     }
+    // Lo que va encima de las casillas de cada arreglo (id del arreglo -> [punteros]): los punteros a sus elementos.
+    const enCeldas = new Map();
+    const ponerEnCelda = (x, c) => {
+      x.celda = c;
+      x.sobre = c.a;
+      if (!enCeldas.has(c.a)) enCeldas.set(c.a, []);
+      enCeldas.get(c.a).push(x);
+    };
     const esPuntero = new Map(punteros.map((x) => [x.v.id, x]));
     const sombreros = new Map(); // nodo -> las torres que van encima
     const libres = [];
     for (const x of punteros) {
+      const c = celdaDePuntero(x.v.valor);
+      if (c) {
+        ponerEnCelda(x, c);
+        continue;
+      }
       const s = sobreDe(x.v);
       if (s != null) {
         x.sobre = s;
@@ -3141,6 +3216,79 @@ export class Figura {
       }
     };
 
+    // (arreglos) El centro de la casilla k, contado desde la primera: k = -1 es el lugar de una casilla a la izquierda (un indice
+    // negativo), y despues de la ultima, el de una casilla mas (un indice que se paso); si no se dibujan todas, la que falta es el "…".
+    const centroDeCelda = (v, k) => {
+      if (k < 0) return -2 - CW / 2;
+      const n = filasDeTabla(v);
+      let x = 0;
+      for (let i = 0; i < Math.min(k, n); i++) x += medir(v.elems[i]).w + 2;
+      if (k < n) return x + medir(v.elems[k]).w / 2;
+      if (k < v.elems.length) return x + 8;
+      return x + (v.elems.length > n ? 22 : 0) + CW / 2;
+    };
+    const PISO = 12; // (entre dos pisos de lo que va encima de un arreglo)
+    // Los punteros a los elementos de un arreglo, cada uno sobre su casilla (si dos van a la misma, el segundo a la derecha del primero). Si
+    // no entran uno al lado del otro, en pisos: uno va un piso mas arriba si chocaria con otro de su piso, si su flecha pasaria por uno de mas
+    // abajo o si la flecha de uno de mas arriba pasaria por el. "inicio": donde empiezan las casillas, desde el borde izquierdo del arreglo.
+    // Devuelve { items, pisos, alto, minX, maxX } (x desde el borde izquierdo).
+    const medirSombrero = (lista, arr, inicio) => {
+      const items = lista.map((x) => ({ x, m: medirTorre(x), k: x.celda.k }));
+      items.sort((a, b) => a.k - b.k);
+      let antes = null;
+      for (const it of items) {
+        it.cx = antes && antes.k === it.k ? antes.cx + antes.m.R + 10 + it.m.L : inicio + centroDeCelda(arr, it.k);
+        it.x0 = it.cx - it.m.L;
+        it.x1 = it.cx + it.m.R;
+        antes = it;
+      }
+      const pisos = [];
+      for (const it of items) {
+        let p = 0;
+        const choca = (o) =>
+          o !== it &&
+          o.piso != null &&
+          ((o.piso === p && it.x0 < o.x1 + 8 && o.x0 < it.x1 + 8) ||
+            (o.piso < p && it.cx >= o.x0 - 6 && it.cx <= o.x1 + 6) ||
+            (o.piso > p && o.cx >= it.x0 - 6 && o.cx <= it.x1 + 6));
+        while (items.some(choca)) p++;
+        it.piso = p;
+        pisos[p] = Math.max(pisos[p] || 0, it.m.alto);
+      }
+      const alto = pisos.reduce((s, h) => s + h, 0) + PISO * Math.max(0, pisos.length - 1);
+      return { items, pisos, alto, minX: Math.min(0, ...items.map((i) => i.x0)), maxX: Math.max(0, ...items.map((i) => i.x1)) };
+    };
+    // Las celdas de indice de un arreglo: debajo de sus indices (los numeros), cada una bajo su casilla, con la punta hacia arriba. Si dos
+    // chocan (dos indices en la misma casilla, o una cuenta mas ancha que una casilla), la segunda va en un renglon de mas abajo.
+    // "inicio": donde empiezan las casillas. Devuelve { items: [{ texto, k, x, w, renglon, afuera }], alto } (x desde el borde izquierdo).
+    const medirCeldasIndice = (id, inicio) => {
+      const lista = celdasIndice.get(id);
+      if (!lista || !lista.length) return null;
+      const items = lista
+        .map((c) => {
+          const texto = c.rotulo || c.texto;
+          const w = Math.max(22, texto.length * 6.6 + 12);
+          const cx = inicio + centroDeCelda(c.arr, c.k);
+          return { texto, k: c.k, w, x: cx - w / 2, afuera: c.k < 0 || c.k >= c.arr.elems.length };
+        })
+        .sort((a, b) => a.k - b.k || a.texto.localeCompare(b.texto));
+      let renglones = 0;
+      for (const it of items) {
+        let r = 0;
+        while (items.some((o) => o !== it && o.renglon === r && it.x < o.x + o.w + 4 && o.x < it.x + it.w + 4)) r++;
+        it.renglon = r;
+        renglones = Math.max(renglones, r + 1);
+      }
+      return { items, alto: 2 + renglones * RENGLON_INDICE, minX: Math.min(0, ...items.map((i) => i.x)), maxX: Math.max(0, ...items.map((i) => i.x + i.w)) };
+    };
+    const celdasAbajo = new Map(); // id del arreglo -> { medida, x, y }: donde va el borde izquierdo del arreglo y donde empiezan sus celdas
+    // (con lugar, siempre, para la del indice que se pasa por uno: asi lo que sigue no se corre cuando el ciclo termina)
+    const medirAbajo = (id, inicio, arr) => {
+      const m = medirCeldasIndice(id, inicio);
+      if (m) m.maxX = Math.max(m.maxX, inicio + centroDeCelda(arr, arr.elems.length) + CW / 2);
+      return m;
+    };
+
     const X0 = 16;
     // (las filas se cortan donde termina el lugar que tiene la figura: ver anchoDisponible)
     const disponible = this.anchoDisponible();
@@ -3155,15 +3303,20 @@ export class Figura {
     filas.push(fila);
     let fx = X0;
     for (const x of datosZona) {
-      if (fx > X0 && fx + x.w > LIMITE) {
+      // (un arreglo con celdas de indice: lleva debajo sus renglones y, si alguna se sale hacia un costado, su lugar)
+      const abajo = celdasIndice.has(x.v.id) ? medirAbajo(x.v.id, x.wNombre, x.v.valor) : null;
+      const izquierda = abajo ? -abajo.minX : 0;
+      const ancho = abajo ? izquierda + Math.max(x.w, abajo.maxX) : x.w;
+      if (fx > X0 && fx + ancho > LIMITE) {
         y = fila.fondo + 16;
         fila = { y, fondo: y + CH };
         filas.push(fila);
         fx = X0;
       }
-      lugares.set(x.v.id, { x: fx, y: fila.y, w: x.w, h: x.h, fila: filas.length - 1, columna: null, pieza: true });
-      fila.fondo = Math.max(fila.fondo, fila.y + x.h);
-      fx += x.w + 24;
+      lugares.set(x.v.id, { x: fx + izquierda, y: fila.y, w: x.w, h: x.h, fila: filas.length - 1, columna: null, pieza: true });
+      fila.fondo = Math.max(fila.fondo, fila.y + x.h + (abajo ? abajo.alto : 0));
+      if (abajo) celdasAbajo.set(x.v.id, { medida: abajo, x: fx + izquierda, y: fila.y + x.h });
+      fx += ancho + 24;
     }
     const ySeparador = fila.fondo + 14;
     y = ySeparador + 18;
@@ -3198,19 +3351,40 @@ export class Figura {
     }
 
     // ---- los nodos en filas, cada uno con sus punteros encima
-    const grupos = [lista.map((b) => ({ b })), sueltos.map((b) => ({ b })), sinPuntero.map((b) => ({ b }))];
+    // (primero los arreglos de la pila que se recorren, cada uno como una pieza con su nombre a la izquierda)
+    const grupos = [arreglosPila.map((x) => ({ x })), lista.map((b) => ({ b })), sueltos.map((b) => ({ b })), sinPuntero.map((b) => ({ b }))];
     for (const grupo of grupos) {
-      // Cada ranura: el nodo y, encima, las torres de sus punteros; su casilla (o el grupo) sobre el centro del nodo.
+      // Cada ranura: el nodo y, encima, las torres de sus punteros; su casilla (o el grupo) sobre el centro del nodo. Un arreglo lleva
+      // encima, en cambio, lo que va sobre sus casillas (ver medirSombrero).
       const ranuras = grupo.map((r) => {
-        const id = r.b.id;
-        const m = medir(sinEnvoltura(r.b.valor).v);
-        const w = m.w + 2 * PAD;
-        const h = m.h + 2 * PAD;
-        const torres = (sombreros.get(id) || []).map((x) => medirTorre(x));
-        const g = torres.length ? medirSobre(torres) : { L: 0, R: 0 };
-        const izquierda = Math.max(w / 2, g.L);
-        const derecha = Math.max(w / 2, g.R);
-        return { ...r, id, w, h, torres, altoEncima: Math.max(0, ...torres.map((t) => t.alto)), ancho: izquierda + derecha, centro: izquierda };
+        const id = r.b ? r.b.id : r.x.v.id;
+        const m = r.b ? medir(sinEnvoltura(r.b.valor).v) : null;
+        const w = r.b ? m.w + 2 * PAD : r.x.w;
+        const h = r.b ? m.h + 2 * PAD : r.x.h;
+        const arr = arregloDe(id);
+        const inicio = r.b ? PAD : r.x.wNombre;
+        let ranura;
+        if (arr && enCeldas.has(id)) {
+          const s = medirSombrero(enCeldas.get(id), arr.v, inicio);
+          const izquierda = -s.minX;
+          ranura = { ...r, id, w, h, torres: [], sombrero: s, altoEncima: s.alto, ancho: izquierda + Math.max(w, s.maxX), centro: izquierda + w / 2 };
+        } else {
+          const torres = (sombreros.get(id) || []).map((x) => medirTorre(x));
+          const g = torres.length ? medirSobre(torres) : { L: 0, R: 0 };
+          const izquierda = Math.max(w / 2, g.L);
+          const derecha = Math.max(w / 2, g.R);
+          ranura = { ...r, id, w, h, torres, altoEncima: Math.max(0, ...torres.map((t) => t.alto)), ancho: izquierda + derecha, centro: izquierda };
+        }
+        // Las celdas de indice, debajo: si se salen hacia un costado, la ranura se ensancha.
+        const abajo = arr && celdasIndice.has(id) ? medirAbajo(id, inicio, arr.v) : null;
+        if (abajo) {
+          const borde = ranura.centro - w / 2;
+          const corre = Math.max(0, -(borde + abajo.minX));
+          ranura.centro += corre;
+          ranura.ancho = Math.max(ranura.ancho + corre, borde + corre + abajo.maxX);
+          ranura.abajo = abajo;
+        }
+        return ranura;
       });
       // Se corta en filas por el ancho.
       const tramos = [];
@@ -3234,13 +3408,26 @@ export class Figura {
           filas.push(filaEncima);
           y = filaEncima.fondo + SUBIDA - ENCABEZADO; // (la flecha corta; el bloque empieza ENCABEZADO mas abajo de su lugar)
         }
-        const altoBloques = Math.max(...t.map((r) => r.h));
+        const altoBloques = Math.max(...t.map((r) => r.h + (r.abajo ? r.abajo.alto : 0)));
         const filaBloques = { y, fondo: y + ENCABEZADO + altoBloques };
         filas.push(filaBloques);
         let cx = X0;
         t.forEach((r, columna) => {
           const centro = cx + r.centro;
-          lugares.set(r.id, { x: centro - r.w / 2, y, w: r.w, h: r.h, fila: filas.length - 1, columna });
+          // (un arreglo de la pila es una pieza, sin el renglon de la direccion de un bloque: sus casillas a la altura de las de un nodo)
+          const yb = r.b ? y : y + ENCABEZADO;
+          lugares.set(r.id, { x: centro - r.w / 2, y: yb, w: r.w, h: r.h, fila: filas.length - 1, columna, ...(r.b ? {} : { pieza: true }) });
+          if (r.abajo) celdasAbajo.set(r.id, { medida: r.abajo, x: centro - r.w / 2, y: y + ENCABEZADO + r.h });
+          if (r.sombrero) {
+            const x0 = centro - r.w / 2;
+            let base = filaEncima.fondo;
+            const bases = r.sombrero.pisos.map((alto) => {
+              const b = base;
+              base -= alto + PISO;
+              return b;
+            });
+            for (const it of r.sombrero.items) colocarTorre(it.m, x0 + it.cx, bases[it.piso], filas.length - 2);
+          }
           let tx = centro;
           r.torres.forEach((m, k) => {
             if (k) tx += m.L;
@@ -3254,7 +3441,7 @@ export class Figura {
     }
     const alto = Math.max(y - 20, ySeparador + 40);
     // (todo el ancho disponible: lo que se mueve durante la animacion no se corta, y la linea entre las zonas va de lado a lado)
-    const ancho = Math.max(disponible, ...[...lugares.values()].map((l) => l.x + l.w + 24));
+    const ancho = Math.max(disponible, ...[...lugares.values()].map((l) => l.x + l.w + 24), ...[...celdasAbajo.values()].map((c) => c.x + c.medida.maxX + 24));
     // La linea que separa las dos zonas (detras de todo).
     raiz.append(el('line', { x1: 8, y1: ySeparador, x2: ancho - 8, y2: ySeparador, class: 'rep-separador' }));
 
@@ -3315,6 +3502,22 @@ export class Figura {
       p.capa = raiz;
       bloques.set(x.v.id, { id: x.v.id, g, hasta: { x: lugar.x, y: lugar.y }, ...lugar, wNombre: x.wNombre, deFuncion: x.deFuncion });
       datos.set(x.v.id, { reserva: x.v, funcion: `${x.funcion}()`, bloque: false });
+    }
+    // Las celdas de indice: cada una es una pieza (asi se desliza a la casilla nueva cuando el indice cambia, aparece y se desvanece como
+    // una variable), con fondo solido y la punta hacia arriba, hacia el numero de la casilla. Si el indice se sale del arreglo, de otro color.
+    for (const [id, c] of celdasAbajo) {
+      for (const it of c.medida.items) {
+        const clave = `ci|${id}|${it.texto}`;
+        const w = it.w;
+        const t = PUNTA_INDICE;
+        const h = ALTO_INDICE;
+        const g = el('g', { class: 'rep-pieza rep-indice-g' + (it.afuera ? ' rep-indice-afuera' : ''), 'data-celda-indice': clave });
+        raiz.append(g);
+        g.append(el('path', { d: formaDeCeldaIndice(w, t, h), class: 'rep-celda-indice' }));
+        g.append(texto(w / 2, t + h / 2 + 4, it.texto, 'rep-texto-indice', { 'text-anchor': 'middle' }));
+        const hasta = { x: c.x + it.x, y: c.y + 2 + it.renglon * RENGLON_INDICE };
+        bloques.set(clave, { id: clave, g, hasta, ...hasta, w, h: t + h, fila: null, columna: null, celdaIndice: true });
+      }
     }
     return { marcosG: new Map(), bloques, filas, alto, ancho, x0: X0, derechaPila: 0, huerfanos, visibles, anchoDisponible: disponible };
   }

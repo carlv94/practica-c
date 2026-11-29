@@ -45,6 +45,9 @@
 //               llevan "g", el grupo en que ocurrieron
 //   escrituras: (si la sentencia anterior guardo un valor que no sale de otra casilla) [{ a, ruta }]: las casillas escritas
 //
+//   celdasIndice: (si el programa usa arreglos con un indice, v[i] o v[i + 1]) [{ a, texto, k, funcion, de? }]: las celdas de indice que se
+//              ven ahora, con lo que vale cada indice (ver celdasDeIndice)
+//
 // Cada variable o bloque es { id, nombre, tipo, dir, tam, vivo, valor }. Un valor es:
 //   { k: 'num', v, t, enum? }         un numero (t: el tipo; enum: el nombre del valor, si es de un enumerado)
 //   { k: 'sinvalor', t }              todavia sin valor
@@ -160,6 +163,70 @@ function variablesDelMarco(m) {
 export const ECO_ABRE = String.fromCharCode(0xe000);
 export const ECO_CIERRA = String.fromCharCode(0xe001);
 
+// Lo que vale cada celda de indice (ver indicesDelCodigo en interprete.js) en este momento: [{ a, texto, k, funcion, de? }], con "a" el id
+// del arreglo (o del puntero con que se lo recorre), "k" lo que vale el indice y "de" el id de la variable, si el indice es solo una
+// variable. Va la de una variable que tiene valor, en la ultima llamada de su funcion; la de una cuenta, solo mientras la funcion en
+// curso es la suya y se esta en las lineas donde esta escrita (el ciclo). null si no hay ninguna.
+function celdasDeIndice(motor, linea) {
+  const entradas = motor.indicesFijos;
+  if (!entradas || !entradas.length) return null;
+  const globales = new Map(motor.memoria.globales.filter((r) => r.clave).map((r) => [r.clave, r]));
+  const tope = motor.marcos.length - 1;
+  const salida = [];
+  for (const e of entradas) {
+    let m = -1;
+    for (let i = tope; i >= 0; i--) {
+      if (motor.marcos[i].funcion === e.funcion) {
+        m = i;
+        break;
+      }
+    }
+    if (m < 0) continue;
+    if (!e.de && (m !== tope || linea == null || linea < e.desde || linea > e.hasta)) continue;
+    const delMarco = new Map();
+    for (const a of motor.marcos[m].ambitos) for (const v of a.values()) if (v.reserva.clave) delMarco.set(v.reserva.clave, v.reserva);
+    const buscar = (clave) => delMarco.get(clave) || globales.get(clave) || null;
+    const arreglo = buscar(e.arreglo);
+    if (!arreglo) continue;
+    const k = calcularIndice(e.arbol, buscar, motor.macros);
+    if (k == null) continue;
+    const de = e.de ? buscar(e.de) : null;
+    salida.push({ a: arreglo.id, texto: e.texto, k, funcion: e.funcion, ...(de ? { de: de.id } : {}) });
+  }
+  return salida.length ? salida : null;
+}
+
+// Lo que vale un indice (el arbol de indicesDelCodigo), con la cuenta de los enteros de C; null si alguna variable no tiene valor.
+function calcularIndice(a, buscar, macros) {
+  switch (a.k) {
+    case 'num':
+      return a.v;
+    case 'var': {
+      const r = buscar(a.clave);
+      const v = r && r.raiz ? r.raiz.v : undefined;
+      return typeof v === 'number' && Number.isInteger(v) ? v : null;
+    }
+    case 'macro': {
+      const v = Number(String(macros.get(a.nombre) || '').trim());
+      return Number.isInteger(v) ? v : null;
+    }
+    case 'neg':
+    case 'pos': {
+      const x = calcularIndice(a.x, buscar, macros);
+      return x == null ? null : a.k === 'neg' ? -x : x;
+    }
+    case 'op': {
+      const l = calcularIndice(a.l, buscar, macros);
+      const r = calcularIndice(a.r, buscar, macros);
+      if (l == null || r == null) return null;
+      if ((a.op === '/' || a.op === '%') && r === 0) return null;
+      return a.op === '+' ? l + r : a.op === '-' ? l - r : a.op === '*' ? l * r : a.op === '/' ? Math.trunc(l / r) : l % r;
+    }
+    default:
+      return null;
+  }
+}
+
 export function fotografia(motor, linea) {
   return {
     linea,
@@ -172,5 +239,9 @@ export function fotografia(motor, linea) {
       variables: variablesDelMarco(m),
     })),
     monticulo: motor.memoria.monticulo.map(deLaReserva),
+    ...(() => {
+      const celdas = celdasDeIndice(motor, linea);
+      return celdas ? { celdasIndice: celdas } : {};
+    })(),
   };
 }
