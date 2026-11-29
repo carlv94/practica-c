@@ -786,7 +786,12 @@ function mezclar(a, b, k) {
 }
 
 // Una linea quebrada con las esquinas redondeadas.
-function camino(puntos) {
+function camino(todos) {
+  // (sin puntos repetidos: un ultimo tramo de largo cero deja la punta de la flecha sin direccion, y el navegador la pone hacia la
+  // derecha; pasaba al comenzar un paso, con la flecha todavia sin moverse, como en p++ sobre una cadena. Solo los repetidos: un tramo
+  // diminuto pero real conserva su direccion, y si se lo descartara la punta tomaria la del tramo anterior, que puede ir de costado)
+  const puntos = todos.filter((p, i) => i === 0 || Math.abs(p.x - todos[i - 1].x) > 1e-9 || Math.abs(p.y - todos[i - 1].y) > 1e-9);
+  if (puntos.length < 2) puntos.push(todos[todos.length - 1]);
   let d = `M${puntos[0].x},${puntos[0].y}`;
   for (let i = 1; i < puntos.length - 1; i++) {
     const a = puntos[i - 1];
