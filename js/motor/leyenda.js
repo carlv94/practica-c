@@ -148,7 +148,7 @@ export const FIGURAS = [
     id: 'indice',
     titulo: 'Celda de índice',
     texto:
-      'En la vista simplificada, debajo de un arreglo: el índice con que se lo recorre (i, o una cuenta como i + 1), bajo la casilla que indexa. Cuando el índice cambia, se desliza a su casilla nueva. Roja si se sale del arreglo. No es un puntero: no tiene flecha.',
+      'En la vista simplificada, debajo de un arreglo: el índice con que se lo recorre (i, o una cuenta como i + 1) en un globo que señala la casilla que indexa. Cuando el índice cambia, se desliza a su casilla nueva. Roja si se sale del arreglo. No es un puntero: no tiene flecha.',
     indice: 'i',
   },
 ];
@@ -252,7 +252,7 @@ function muestraDeFigura(e) {
     forma.setAttribute('class', 'rep-celda-indice');
     const t = document.createElementNS(SVG, 'text');
     t.setAttribute('x', w / 2);
-    t.setAttribute('y', 18.5);
+    t.setAttribute('y', 17.5);
     t.setAttribute('text-anchor', 'middle');
     t.setAttribute('class', 'rep-texto-indice');
     t.textContent = e.indice;

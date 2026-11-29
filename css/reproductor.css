@@ -587,21 +587,23 @@
   fill: var(--aviso);
   font-size: 10px;
 }
-/* (vista simplificada) una celda de indice, debajo de la casilla que indexa: solida, con los colores del tema invertidos (no usa ninguno
-   de los colores que ya significan algo); roja si el indice se sale del arreglo */
+/* (vista simplificada) una celda de indice, debajo de la casilla que indexa: un globo hueco, del color del texto (no usa ninguno de los
+   colores que ya significan algo); rojo si el indice se sale del arreglo */
 .rep-svg .rep-celda-indice {
-  fill: var(--texto);
+  fill: var(--panel);
+  stroke: var(--texto);
+  stroke-width: 1.2;
 }
 .rep-svg .rep-texto-indice {
-  fill: var(--panel);
+  fill: var(--texto);
   font-size: 11px;
   font-weight: 600;
 }
 .rep-svg .rep-indice-afuera .rep-celda-indice {
-  fill: var(--error);
+  stroke: var(--error);
 }
 .rep-svg .rep-indice-afuera .rep-texto-indice {
-  fill: #ffffff;
+  fill: var(--error);
 }
 .rep-marco {
   fill: var(--panel);

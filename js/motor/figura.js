@@ -52,14 +52,16 @@ const PAD = 6;
 const LETRA = 7.4; // ancho aproximado de una letra
 const MAX_ELEMENTOS = 14;
 const ENCABEZADO = 12; // lo que ocupa la direccion sobre un bloque
-// (vista simplificada) Una celda de indice: el cuerpo, la punta que senala hacia arriba y lo que ocupa cada renglon de ellas.
+// (vista simplificada) Una celda de indice: el cuerpo, la muesca que senala hacia arriba y lo que ocupa cada renglon de ellas.
 const ALTO_INDICE = 17;
-const PUNTA_INDICE = 6;
+const PUNTA_INDICE = 5;
 const RENGLON_INDICE = ALTO_INDICE + PUNTA_INDICE + 4;
-// La forma de una celda de indice: un rectangulo de puntas redondeadas abajo con un techo en punta (la referencias la dibujan igual).
+// La forma de una celda de indice: un globo de esquinas redondeadas con una muesca arriba, en el medio, que senala la casilla (las
+// referencias la dibujan igual).
 export function formaDeCeldaIndice(w, t = PUNTA_INDICE, h = ALTO_INDICE) {
   const r = 3;
-  return `M0,${t} L${w / 2},0 L${w},${t} L${w},${t + h - r} Q${w},${t + h} ${w - r},${t + h} L${r},${t + h} Q0,${t + h} 0,${t + h - r} Z`;
+  const c = w / 2;
+  return `M${r},${t} L${c - 4},${t} L${c},0 L${c + 4},${t} L${w - r},${t} Q${w},${t} ${w},${t + r} L${w},${t + h - r} Q${w},${t + h} ${w - r},${t + h} L${r},${t + h} Q0,${t + h} 0,${t + h - r} L0,${t + r} Q0,${t} ${r},${t} Z`;
 }
 const HUECO_FILAS = 54; // entre una fila de bloques y la que sigue: lugar para los carriles
 const RADIO = 7;
@@ -3258,7 +3260,7 @@ export class Figura {
       const alto = pisos.reduce((s, h) => s + h, 0) + PISO * Math.max(0, pisos.length - 1);
       return { items, pisos, alto, minX: Math.min(0, ...items.map((i) => i.x0)), maxX: Math.max(0, ...items.map((i) => i.x1)) };
     };
-    // Las celdas de indice de un arreglo: debajo de sus indices (los numeros), cada una bajo su casilla, con la punta hacia arriba. Si dos
+    // Las celdas de indice de un arreglo: debajo de sus indices (los numeros), cada una bajo su casilla, con la muesca hacia arriba. Si dos
     // chocan (dos indices en la misma casilla, o una cuenta mas ancha que una casilla), la segunda va en un renglon de mas abajo.
     // "inicio": donde empiezan las casillas. Devuelve { items: [{ texto, k, x, w, renglon, afuera }], alto } (x desde el borde izquierdo).
     const medirCeldasIndice = (id, inicio) => {
@@ -3504,7 +3506,7 @@ export class Figura {
       datos.set(x.v.id, { reserva: x.v, funcion: `${x.funcion}()`, bloque: false });
     }
     // Las celdas de indice: cada una es una pieza (asi se desliza a la casilla nueva cuando el indice cambia, aparece y se desvanece como
-    // una variable), con fondo solido y la punta hacia arriba, hacia el numero de la casilla. Si el indice se sale del arreglo, de otro color.
+    // una variable): un globo hueco con la muesca hacia arriba, hacia el numero de la casilla. Si el indice se sale del arreglo, en rojo.
     for (const [id, c] of celdasAbajo) {
       for (const it of c.medida.items) {
         const clave = `ci|${id}|${it.texto}`;
