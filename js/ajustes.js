@@ -165,7 +165,7 @@ export const HERRAMIENTAS = [
     porDefecto: false,
     nombre: 'Vista simplificada',
     titulo: 'Vista simplificada',
-    detalle: 'Una figura más simple que la memoria: sin las cajas de las funciones ni las direcciones de los bloques (con la ayuda «Brillo de los valores de una condición», aparecen un momento cuando se usan). Cada puntero va encima del nodo que señala, con una flecha corta, y avanza con él; uno en NULL lo dice en su casilla y va arriba, en la fila libre. Lo demás va en una franja arriba. Por ahora, para los programas con memoria dinámica y sin recursión; en los demás se sigue viendo la memoria.',
+    detalle: 'Una figura más simple que la memoria: sin las cajas de las funciones ni las direcciones de los bloques (con la ayuda «Brillo de los valores de una condición», aparecen un momento cuando se usan). Cada puntero va encima de lo que señala (un nodo o una casilla de un arreglo), con una flecha corta, y avanza con él; uno en NULL lo dice en su casilla y va arriba, en la fila libre. Debajo de un arreglo, una celda de índice (i, i + 1) señala la casilla que indexa y se desliza cuando el índice cambia. Lo demás va en una franja arriba. Por ahora, para los programas con memoria dinámica o que recorren arreglos, y sin recursión; en los demás se sigue viendo la memoria.',
   },
 ];
 
