@@ -1530,7 +1530,7 @@ export class Figura {
         t.style.transformOrigin = 'center';
         const halo = getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6';
         const sin = { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' };
-        const con = { transform: 'scale(1.4)', filter: `drop-shadow(0 0 5px ${halo})` };
+        const con = { transform: 'scale(1.15)', filter: `drop-shadow(0 0 5px ${halo})` };
         t.animate([{ ...sin }, { ...con, offset: 0.3 }, { ...con, offset: 0.6 }, { ...sin }], { duration: duracion, delay: retraso, easing: 'ease-in-out' });
       }
     }
@@ -1551,7 +1551,7 @@ export class Figura {
     const quieto = Math.max(en(dBrillo), en(hasta - desde));
     const halo = getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6';
     const sin = { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' };
-    const con = { transform: 'scale(1.4)', filter: `drop-shadow(0 0 5px ${halo})` };
+    const con = { transform: 'scale(1.15)', filter: `drop-shadow(0 0 5px ${halo})` };
     const cuadros = [
       { opacity: 0, ...sin, offset: 0 },
       { opacity: 1, ...con, offset: en(0.3 * dBrillo) },
@@ -1677,7 +1677,7 @@ export class Figura {
     const en = (s) => Math.max(0, Math.min(1, s / fin));
     const halo = getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6';
     const sin = { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' };
-    const con = { transform: 'scale(1.4)', filter: `drop-shadow(0 0 5px ${halo})` };
+    const con = { transform: 'scale(1.15)', filter: `drop-shadow(0 0 5px ${halo})` };
     const suave = (cuadros) => cuadros.map((c) => ({ ...c, easing: 'ease-in-out' }));
     const opciones = { duration: fin, fill: 'both' };
     // Lo que ya se veia: quieto hasta que termina el brillo del destino; despues se va.
