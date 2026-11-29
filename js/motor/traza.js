@@ -12,7 +12,9 @@
 //              { de: null, a, tipo: 'elemento' }, el de un elemento de un arreglo, v[i], que la figura usa para marcar su indice, y los de
 //              tipo "campo", el de un campo que se lee en una condicion, alumno.nota):
 //              [{ de: { a, ruta } | null, a: { a, ruta }, tipo? }], de la casilla del puntero a la casilla a la que llega;
-//              tipo 'copia': se copio ese puntero a otro (se resalta su flecha y lo que senala);
+//              tipo 'copia': se copio ese puntero a otro (se resalta su flecha y lo que senala); con devuelto: true, lo devolvio
+//              una funcion: "de" es la casilla de la que lo tomo el return (de la funcion, que se ve en la fotografia anterior) o
+//              null si no lo tomo de una (return malloc(...));
 //              (una lectura de una condicion lleva cond: true);
 //              tipo 'vieja': la flecha que tenia el puntero que se acaba de sobrescribir (destella antes del cambio);
 //              tipo 'valor': se copio el valor de una casilla en otra (de: el origen); "para" (en 'copia' y 'valor') es la

@@ -855,12 +855,15 @@ int main() {
     },
   },
   {
-    nombre: 'guardar el puntero que devuelve una funcion propia es una copia sin casilla de origen; con NULL o con malloc no',
+    nombre: 'guardar el puntero que devuelve una funcion propia es una copia desde la casilla de la que lo tomo el return (sin origen si no lo tomo de una); con NULL o con malloc no',
     codigo: String.raw`#include <stdlib.h>
 int *crear(int v) {
   int *n = malloc(sizeof(int));
   *n = v;
   return n;
+}
+int *directo(void) {
+  return malloc(sizeof(int));
 }
 int *nada(void) {
   return NULL;
@@ -870,16 +873,22 @@ int main() {
   p = crear(5);
   int *q = crear(7);
   int *r = malloc(sizeof(int));
+  int *s = directo();
   p = nada();
   free(q);
   free(r);
+  free(s);
   return 0;
 }`,
     espera: {
       traza: (traza) => {
         const copias = traza.flatMap((x) => (x.accesos || []).filter((h) => h.tipo === 'copia'));
-        if (copias.length !== 2) return 'tenia que haber dos copias (p = crear, q = crear) y hay ' + copias.length;
-        if (copias.some((c) => c.de !== null || !c.para)) return 'la copia no lleva origen y si la casilla que recibe';
+        if (copias.length !== 3) return 'tenia que haber tres copias (p = crear, q = crear, s = directo) y hay ' + copias.length;
+        if (copias.some((c) => !c.para || !c.devuelto)) return 'cada copia lleva la casilla que recibe y la marca de devuelto';
+        const [p, q, s] = copias;
+        // (p y q: desde la casilla de n en crear, que se ve en la fotografia anterior; s: return malloc(...), sin casilla)
+        if (!p.de || !q.de || p.de.ruta.length || q.de.ruta.length) return 'las copias de crear tenian que salir de la casilla de n';
+        if (s.de !== null) return 'la copia de directo (return malloc) no lleva origen';
         return null;
       },
     },

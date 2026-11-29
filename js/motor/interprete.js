@@ -576,9 +576,9 @@ class Interprete {
       return;
     }
     if (tipo.k === 'ptr' || reserva) {
-      const { rv, origen, celda, devuelto } = this.evaluarConOrigen(init, true);
+      const { rv, origen, celda, devuelto, origenDevuelto } = this.evaluarConOrigen(init, true);
       this.asignarAlmacen(st, rv);
-      if (devuelto) this.copiaDevuelta(st, reserva ? this.ubicar(reserva, st) : null);
+      if (devuelto) this.copiaDevuelta(st, reserva ? this.ubicar(reserva, st) : null, origenDevuelto);
       else this.registrarCopia(st, origen, celda, reserva ? this.ubicar(reserva, st) : null);
       if (!celda && !devuelto) this.escritura(reserva, st);
       return;
@@ -765,13 +765,14 @@ class Interprete {
     this.accesos.push({ de: origen, a: { a: s.a, ruta: s.ruta }, tipo: 'copia', para: para || null });
   }
 
-  // Una funcion devolvio un puntero y se guardo en una casilla: es una copia sin casilla de origen (la de la funcion ya
-  // no esta): parpadean el bloque al que apunta y la casilla que lo recibe. Con NULL no hay nada que senalar.
-  copiaDevuelta(st, para) {
+  // Una funcion devolvio un puntero y se guardo en una casilla: parpadean el bloque al que apunta y la casilla que lo recibe.
+  // Con NULL no hay nada que senalar. "origen": la casilla de la funcion de la que lo tomo el return (return nuevo;), que ya
+  // no esta en esta fotografia pero si en la anterior; si lo devolvio sin tomarlo de una casilla (return malloc(...)), null.
+  copiaDevuelta(st, para, origen = null) {
     if (!this.opciones.traza || !st || st.t.k !== 'ptr' || !st.v || !st.v.reserva || this.accesos.length >= 8) return;
     const s = serializarPuntero(st.v);
     if (s.k !== 'ptr') return;
-    this.accesos.push({ de: null, a: { a: s.a, ruta: s.ruta }, tipo: 'copia', para: para || null });
+    this.accesos.push({ de: origen || null, a: { a: s.a, ruta: s.ruta }, tipo: 'copia', para: para || null, devuelto: true });
   }
 
   // Se guardo en esta casilla un valor que no sale de otra casilla (un literal, una cuenta, NULL): la figura puede hacer
@@ -893,11 +894,13 @@ class Interprete {
         break;
     }
     if (!lv) {
+      this.origenDeRetorno = null;
       const rv = this.evaluar(n);
       // Un puntero que devuelve una funcion propia: la casilla de la que salio ya no esta (se retiro el marco), pero
-      // al guardarlo se muestra como una copia.
+      // al guardarlo se muestra como una copia. "origenDevuelto": esa casilla, si el return lo tomo de una (se ve en la
+      // fotografia anterior, con la caja de la funcion todavia abierta).
       const devuelto = n.type === 'call_expression' && this.funciones.has(n.childForFieldName('function').text) && Boolean(rv) && Boolean(rv.t) && rv.t.k === 'ptr';
-      return { rv, origen: null, celda: null, devuelto };
+      return { rv, origen: null, celda: null, devuelto, origenDevuelto: devuelto ? this.origenDeRetorno : null };
     }
     const sinDireccion = copia && lv.st.t && lv.st.t.k === 'ptr' && lv.st.v === undefined;
     const rv = sinDireccion ? { t: lv.st.t, v: undefined } : this.valorDe(lv, n.text);
@@ -1405,7 +1408,8 @@ class Interprete {
     let origenCopiado = null;
     let celdaCopiada = null;
     let devuelto = false;
-    if (op === '=') ({ rv, origen: origenCopiado, celda: celdaCopiada, devuelto } = this.evaluarConOrigen(n.childForFieldName('right'), true));
+    let origenDevuelto = null;
+    if (op === '=') ({ rv, origen: origenCopiado, celda: celdaCopiada, devuelto, origenDevuelto } = this.evaluarConOrigen(n.childForFieldName('right'), true));
     else rv = this.evaluar(n.childForFieldName('right'));
     if (op !== '=') {
       const actual = this.valorDe(lv, n.childForFieldName('left').text);
@@ -1414,7 +1418,7 @@ class Interprete {
     if (lv.st.t.k !== 'struct') rv = this.convertir(rv, lv.st.t);
     const viejo = lv.st.t.k === 'ptr' ? lv.st.v : undefined;
     this.escribir(lv, rv);
-    if (devuelto) this.copiaDevuelta(lv.st, this.ubicar(lv.reserva, lv.st));
+    if (devuelto) this.copiaDevuelta(lv.st, this.ubicar(lv.reserva, lv.st), origenDevuelto);
     else this.registrarCopia(lv.st, origenCopiado, celdaCopiada, this.ubicar(lv.reserva, lv.st));
     if ((op !== '=' || !celdaCopiada) && !devuelto) this.escritura(lv.reserva, lv.st);
     const sobrescrito = op === '=' && lv.st.t.k === 'ptr' ? viejo : undefined;
@@ -2202,7 +2206,15 @@ class Interprete {
         const v = n.namedChildren.find((h) => h.type !== 'comment');
         const nombre = this.marcos[this.marcos.length - 1].funcion;
         const antes = this.llamadasDe.get(nombre) || 0;
-        const devuelto = v ? this.evaluar(v) : null;
+        // Un puntero que se devuelve desde una casilla (return nuevo; return p->sig;): se anota de cual (ver origenDeRetorno), para que
+        // al guardarlo la figura muestre de donde sale la direccion. (con una variable, un campo o un elemento, evaluarConOrigen da el
+        // mismo valor que evaluar)
+        const retornoPuntero = this.funciones.get(nombre) && this.funciones.get(nombre).tipoRetorno && this.funciones.get(nombre).tipoRetorno.k === 'ptr';
+        const desdeCasilla = Boolean(v) && retornoPuntero && ['identifier', 'field_expression', 'subscript_expression', 'pointer_expression', 'parenthesized_expression'].includes(v.type);
+        let devuelto = null;
+        let origenDevuelto = null;
+        if (desdeCasilla) ({ rv: devuelto, origen: origenDevuelto } = this.evaluarConOrigen(v));
+        else devuelto = v ? this.evaluar(v) : null;
         // Una funcion que devuelve algo calculado con una llamada a si misma (una recursion): antes de cerrar su caja se
         // muestra lo que devuelve, asi las cajas se cierran de a una y se ve el valor que sube.
         const conLlamada = Boolean(devuelto) && (this.llamadasDe.get(nombre) || 0) > antes;
@@ -2222,6 +2234,8 @@ class Interprete {
           else this.anotarRetorno(actual, v, escrito, conLlamada, n);
         }
         if (conRetorno) this.fotoDeRetorno(n, escrito);
+        // (despues de evaluar: una llamada que haya dentro ya no lo pisa)
+        this.origenDeRetorno = origenDevuelto || null;
         throw new Retorno(devuelto);
       }
       case 'break_statement':
