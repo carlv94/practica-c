@@ -688,6 +688,67 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // Una copia de un puntero (aux = aux->sig): al terminar el parpadeo, la direccion aparece en la casilla de origen (y en la vista
+        // abstracta, encima del nodo); en la figura nueva sigue ahi, aparece tambien en la casilla que la recibe y, cuando terminan las
+        // animaciones, no queda ningun numero (una copia de la figura no los mostraria quietos encima del punto).
+        {
+          const titulo = 'figura: al copiar un puntero, la direccion pasa del origen a la casilla que la recibe (en las dos vistas)';
+          try {
+            const { Figura } = await import('../js/motor/figura.js');
+            const { ajustes } = await import('../js/ajustes.js');
+            const { tiempo } = await import('../js/motor/tiempo.js');
+            ajustes.fijarPerfil('explicacion');
+            const fuente = '#include <stdlib.h>\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\nint main() {\n  TNodo *lista = malloc(sizeof(TNodo));\n  lista->sig = malloc(sizeof(TNodo));\n  lista->sig->sig = NULL;\n  TNodo *aux = lista;\n  aux = aux->sig;\n  return 0;\n}';
+            const m = ejecutarMotor(analizador, fuente, { traza: true });
+            const i = m.traza.findIndex((foto) => (foto.accesos || []).some((h) => h.tipo === 'copia' && h.de && h.de.ruta && h.de.ruta.length));
+            if (i < 1) throw new Error('no se encontro la copia de aux->sig');
+            const dir = String(m.traza[i].monticulo[1].dir);
+            const probar = (vista) => {
+              const div = document.createElement('div');
+              document.body.append(div);
+              const figura = new Figura(div, { vista });
+              figura.fijarAyudas(ajustes.todos());
+              for (let k = 0; k < i; k++) figura.mostrar(m.traza[k], k ? m.traza[k - 1] : null, { animar: false });
+              figura.mostrar(m.traza[i], m.traza[i - 1], { animar: true, duracion: 1000, flujo: true });
+              tiempo.cancelar(figura.expansionPendiente);
+              const leer = () => [...div.querySelectorAll('text.rep-direccion-leida')].map((t) => ({ texto: t.textContent, enCasilla: t.classList.contains('rep-texto') }));
+              const recorrido = leer();
+              figura.terminarFlujo();
+              if (figura.raf) cancelAnimationFrame(figura.raf);
+              const nueva = leer();
+              for (const a of div.getAnimations({ subtree: true })) a.finish();
+              div.remove();
+              return { recorrido, nueva };
+            };
+            for (const vista of ['abstracta', 'memoria']) {
+              const { recorrido, nueva } = probar(vista);
+              const casillas = (lista) => lista.filter((x) => x.enCasilla && x.texto === dir).length;
+              if (casillas(recorrido) !== 1) throw new Error(vista + ': en el recorrido, el sig deberia mostrar ' + dir + ': ' + JSON.stringify(recorrido));
+              if (vista === 'abstracta' && !recorrido.some((x) => !x.enCasilla && x.texto === dir)) throw new Error('encima del nodo deberia verse ' + dir + ': ' + JSON.stringify(recorrido));
+              if (casillas(nueva) !== 2) throw new Error(vista + ': en la figura nueva, el origen y aux deberian mostrar ' + dir + ': ' + JSON.stringify(nueva));
+            }
+            // (cuando terminan las animaciones, los numeros agregados se quitan)
+            await new Promise((listo) => setTimeout(listo, 0));
+            const div = document.createElement('div');
+            document.body.append(div);
+            const figura = new Figura(div, { vista: 'abstracta' });
+            figura.fijarAyudas(ajustes.todos());
+            for (let k = 0; k < i; k++) figura.mostrar(m.traza[k], k ? m.traza[k - 1] : null, { animar: false });
+            figura.mostrar(m.traza[i], m.traza[i - 1], { animar: true, duracion: 1000, flujo: true });
+            tiempo.cancelar(figura.expansionPendiente);
+            figura.terminarFlujo();
+            if (figura.raf) cancelAnimationFrame(figura.raf);
+            for (const a of div.getAnimations({ subtree: true })) a.finish();
+            await new Promise((listo) => setTimeout(listo, 0));
+            const quedan = div.querySelectorAll('text.rep-direccion-leida').length;
+            div.remove();
+            if (quedan) throw new Error('al terminar, no deberia quedar ningun numero agregado: quedan ' + quedan);
+            anotar(true, titulo);
+          } catch (err) {
+            anotar(false, titulo, err.stack || err.message);
+          }
+        }
+
         // Vista abstracta, un return que entrega un puntero: primero la flecha llega al nodo (nada se mueve), despues se
         // desvanece lo de la funcion que termina y recien ahi todo se reubica, una sola vez.
         {

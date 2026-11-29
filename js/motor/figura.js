@@ -1062,6 +1062,7 @@ export class Figura {
     const accesosDelFlujo = (foto.accesos || []).filter(
       (h) => !h.llamada && (h.tipo === 'elemento' ? this.ayudas.resaltarIndice || conBrilloDeCondicion : h.tipo === 'campo' ? conBrilloDeCondicion : true)
     );
+    this.direccionesCopiadas = []; // (las direcciones que muestra el recorrido al copiar un puntero: ver pasarDireccion)
     const retardo =
       flujo && animar && !sinMovimiento() && u > 0 && previa && (accesosDelFlujo.length || foto.condicion || foto.muestra || foto.lectura)
         ? this.iniciarFlujo(previa, accesosDelFlujo, u, escena, foto.condicion, enciende(foto), foto.indices || [])
@@ -1351,7 +1352,9 @@ export class Figura {
       }
       marcarCambio(retardo, retardo, retardo);
       aparecerHuerfanos(retardo);
-      const dura = Math.max(hayFundido ? u : 0, this.dDestello ? this.retrasoFlechas + this.dDestello : 0, dBrillo);
+      // (una copia de un puntero cuya flecha no cambia: la direccion aparece en la casilla que la recibe enseguida)
+      const dDir = mueve ? this.pasarDireccion(escena, this.direccionesCopiadas, retardo, u) : 0;
+      const dura = Math.max(hayFundido ? u : 0, this.dDestello ? this.retrasoFlechas + this.dDestello : 0, dBrillo, dDir);
       this.dDestello = 0;
       return retardo + dura + aparte;
     }
@@ -1367,7 +1370,10 @@ export class Figura {
     const duracionA = animA ? retencion + dA : 0;
     aparecerHuerfanos(retardo + duracionA);
     // La pausa entre la flecha y la reubicacion es tambien el lugar del parpadeo de lo que la flecha acaba de alcanzar.
-    const pausa = conFlechaAntes ? (soloSalidas ? 0.2 * u : Math.max(u * 1.1, dLlegar + u * 0.2)) : 0;
+    // (una copia de un puntero: cuando la flecha llego, la direccion aparece en la casilla que la recibe y despues todas vuelven a ser
+    // puntos; los bloques se reubican recien entonces, para que los numeros no viajen con ellos)
+    const dDir = this.pasarDireccion(escena, this.direccionesCopiadas, retardo + duracionA, u);
+    const pausa = Math.max(conFlechaAntes ? (soloSalidas ? 0.2 * u : Math.max(u * 1.1, dLlegar + u * 0.2)) : 0, dDir && seMueven ? dDir + 0.1 * u : 0);
     const espera = duracionA + pausa;
     const duracionB = seMueven ? u : 0;
     const hayTarde = seMueven && escena.flechas.some((f) => f.tarde);
@@ -1422,7 +1428,7 @@ export class Figura {
       this.finAtenuado = tiempo.esperar(quitarAtenuado, Math.max((hayTarde ? pausaNuevo + u : 0) + dFinal, dPlan) + 50);
     };
     this.raf = requestAnimationFrame(paso);
-    return retardo + espera + duracionB + Math.max((hayTarde ? pausaNuevo + u : 0) + dFinal, dPlan) + (seMueven ? 0 : dLlegar);
+    return retardo + espera + duracionB + Math.max((hayTarde ? pausaNuevo + u : 0) + dFinal, dPlan) + (seMueven ? 0 : Math.max(dLlegar, dDir));
   }
 
   // ¿Cambio en este paso el valor de una casilla que no es un puntero y a la que llega alguna flecha (a ella, a la
@@ -1534,7 +1540,8 @@ export class Figura {
   // (una condicion) La direccion que guarda un puntero: aparece en su casilla en lugar del punto y, encima de lo que senala, la misma
   // direccion (en el mapa de memoria, si es un bloque, la que ya tiene escrita arriba resplandece); resplandecen como los demas valores de la condicion, se quedan a la vista hasta "hasta" (cuando se ve
   // la respuesta) y en "vuelta" vuelven de a poco a como estaban.
-  direccionLeida(clon, previa, capa, x, hasta, vuelta, u, rotuladas) {
+  // "despues" (una copia): la figura que viene, para que la direccion de encima de un nodo no quede donde va a llegar la flecha nueva.
+  direccionLeida(clon, previa, capa, x, hasta, vuelta, u, rotuladas, despues = null) {
     if (sinMovimiento()) return;
     const { punto, dir, v, desde } = x;
     const largo = Math.max(hasta + vuelta - desde, 1);
@@ -1551,9 +1558,12 @@ export class Figura {
       { opacity: 1, ...con, offset: en(0.6 * dBrillo) },
       { opacity: 1, ...sin, offset: en(dBrillo) },
       { opacity: 1, ...sin, offset: quieto },
-      { opacity: 0, ...sin, offset: 1 },
+      // (sin "vuelta", la de una copia: se queda a la vista; la figura nueva la sigue mostrando)
+      { opacity: vuelta ? 0 : 1, ...sin, offset: 1 },
     ];
-    const opciones = { duration: largo, delay: desde, easing: 'ease-in-out', fill: 'both' };
+    // (la suavidad va en cada tramo, no en toda la animacion: si no, el comienzo se estira y el punto se veia encima del numero)
+    for (const c of cuadros) c.easing = 'ease-in-out';
+    const opciones = { duration: largo, delay: desde, fill: 'both' };
     const animar = (nodo) => {
       nodo.style.transformBox = 'fill-box';
       nodo.style.transformOrigin = 'center';
@@ -1567,7 +1577,7 @@ export class Figura {
     punto.parentNode.append(numero);
     animar(numero);
     if (punto.animate) {
-      punto.animate([{ opacity: 1, offset: 0 }, { opacity: 0, offset: en(0.2 * dBrillo) }, { opacity: 0, offset: quieto }, { opacity: 1, offset: 1 }], opciones);
+      punto.animate([{ opacity: 1, offset: 0 }, { opacity: 0, offset: en(0.2 * dBrillo) }, { opacity: 0, offset: quieto }, { opacity: vuelta ? 1 : 0, offset: 1 }].map((c) => ({ ...c, easing: 'ease-in-out' })), opciones);
     }
     // Encima de lo que senala (una vez, aunque lo senalen dos punteros de la condicion): su direccion.
     const llave = clave(v.a, v.ruta);
@@ -1587,10 +1597,162 @@ export class Figura {
     // (sobre la linea de arriba del bloque, si es un nodo; si es una variable, sobre su casilla)
     const bloque = previa.bloques.get(v.a);
     const borde = bloque && bloque.g && bloque.actual ? bloque.g.querySelector('rect.rep-bloque') : null;
-    const arriba = borde ? { x: bloque.actual.x + Number(borde.getAttribute('x') || 0), y: bloque.actual.y + Number(borde.getAttribute('y') || 0) } : { x: caja.x, y: caja.y };
-    const rotulo = texto(arriba.x + 2, arriba.y - 4, String(dir), 'rep-direccion rep-direccion-leida');
+    // (en un nodo, sobre la linea de arriba, donde no lo tape la punta de una flecha)
+    const lugar = borde ? this.lugarDeDireccion(previa, v.a, borde, dir, false, null, despues) : null;
+    if (lugar) x.lugar = lugar.anchor; // (la figura nueva lo deja ahi si puede: ver pasarDireccion)
+    const rotulo = borde
+      ? texto(bloque.actual.x + lugar.x, bloque.actual.y + Number(borde.getAttribute('y') || 0) - 4, String(dir), 'rep-direccion rep-direccion-leida', { 'text-anchor': lugar.anchor })
+      : texto(caja.x + 2, caja.y - 4, String(dir), 'rep-direccion rep-direccion-leida');
     capa.append(rotulo);
     animar(rotulo);
+  }
+
+  // (vista abstracta) Donde va la direccion encima de un nodo: sobre su linea de arriba, donde no llega la punta de ninguna flecha (a
+  // la izquierda; si no, a la derecha; si no, al medio; si no hay lugar, a la izquierda). "conPrevio": tambien donde llegaban las flechas
+  // antes (en la figura nueva, mientras se redirigen). Devuelve { x, anchor }, contado desde el borde izquierdo del bloque.
+  // "preferido": el anchor del lugar donde ya se veia (en la figura anterior): si sigue libre, se queda ahi.
+  // "despues": la figura que viene (en el recorrido, antes de que se dibuje): tambien cuentan las flechas que van a llegar.
+  lugarDeDireccion(escena, id, borde, dir, conPrevio = false, preferido = null, despues = null) {
+    const bx = Number(borde.getAttribute('x') || 0);
+    const bw = Number(borde.getAttribute('width') || 0);
+    const puntas = [];
+    const medir = (esc, momentos, lugarDe = null) => {
+      const bloque = esc.bloques.get(id);
+      if (!bloque) return;
+      // (la figura que viene se mide con los bloques donde todavia estan mientras se dibuja la flecha: donde estaban en esta)
+      const guardadas = lugarDe ? [...esc.bloques.values()].map((b) => [b, b.actual]) : [];
+      for (const [b] of guardadas) b.actual = lugarDe(b);
+      try {
+        const arriba = bloque.actual.y + Number(borde.getAttribute('y') || 0);
+        const izquierda = bloque.actual.x + bx;
+        for (const f of esc.flechas || []) {
+          if (f.a !== id || f.muerto || f.fuera) continue;
+          for (const [d, filas] of momentos(f)) {
+            if (!d) continue;
+            let puntos = null;
+            try {
+              puntos = this.rutaPuntos(f, d, filas, esc);
+            } catch {
+              continue;
+            }
+            const p = puntos && puntos[puntos.length - 1];
+            if (p && Math.abs(p.y - arriba) < 14) puntas.push(p.x - izquierda);
+          }
+        }
+      } finally {
+        for (const [b, actual] of guardadas) b.actual = actual;
+      }
+    };
+    medir(escena, (f) => (conPrevio ? [[f.final, escena.filas], [f.previo, escena.filasPrevias || escena.filas]] : [[f.final, escena.filas]]));
+    if (despues) {
+      const lugarDe = (b) => {
+        const antes = escena.bloques.get(b.id);
+        if (!antes || !antes.actual) return b.hasta;
+        const corrimiento = antes.wNombre != null && b.wNombre != null ? antes.wNombre - b.wNombre : 0;
+        return { x: despues.x0 + (antes.actual.x - escena.x0) + corrimiento, y: antes.actual.y };
+      };
+      medir(despues, (f) => [[f.final, despues.filas]], lugarDe);
+    }
+    const ancho = String(dir).length * 6.2 + 2;
+    const lugares = [
+      { x: bx + 2, anchor: 'start', desde: 2, hasta: 2 + ancho },
+      { x: bx + bw - 2, anchor: 'end', desde: bw - 2 - ancho, hasta: bw - 2 },
+      { x: bx + bw / 2, anchor: 'middle', desde: (bw - ancho) / 2, hasta: (bw + ancho) / 2 },
+    ];
+    const estaLibre = (l) => puntas.every((px) => px < l.desde - 8 || px > l.hasta + 8);
+    const anterior = preferido ? lugares.find((l) => l.anchor === preferido) : null;
+    if (anterior && estaLibre(anterior)) return anterior;
+    return lugares.find(estaLibre) || anterior || lugares[0];
+  }
+
+  // (una copia de un puntero, en la figura nueva) La direccion que se copia (ver recorrer en iniciarFlujo) sigue a la vista en la casilla
+  // de origen y encima de lo que senala mientras se dibuja la flecha nueva. En "t5", cuando la flecha llego, aparece con su brillo en la
+  // casilla que la recibe (y la de encima del bloque resplandece otra vez); despues todas vuelven de a poco a ser puntos. Devuelve lo que
+  // dura desde "t5" (0 si no hay nada que mostrar).
+  pasarDireccion(escena, copiadas, t5, u) {
+    if (!copiadas || !copiadas.length || sinMovimiento() || !escena.svg) return 0;
+    const dBrillo = 0.8 * u;
+    const vuelta = 0.6 * u;
+    const fin = t5 + dBrillo + vuelta;
+    const en = (s) => Math.max(0, Math.min(1, s / fin));
+    const halo = getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6';
+    const sin = { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' };
+    const con = { transform: 'scale(1.4)', filter: `drop-shadow(0 0 5px ${halo})` };
+    const suave = (cuadros) => cuadros.map((c) => ({ ...c, easing: 'ease-in-out' }));
+    const opciones = { duration: fin, fill: 'both' };
+    // Lo que ya se veia: quieto hasta que termina el brillo del destino; despues se va.
+    const queda = suave([{ opacity: 1, ...sin, offset: 0 }, { opacity: 1, ...sin, offset: en(t5) }, { opacity: 1, ...con, offset: en(t5 + 0.3 * dBrillo) }, { opacity: 1, ...con, offset: en(t5 + 0.6 * dBrillo) }, { opacity: 1, ...sin, offset: en(t5 + dBrillo) }, { opacity: 0, ...sin, offset: 1 }]);
+    const quedaSinBrillo = suave([{ opacity: 1, offset: 0 }, { opacity: 1, offset: en(t5 + dBrillo) }, { opacity: 0, offset: 1 }]);
+    // Lo que aparece en el destino.
+    const aparece = suave([{ opacity: 0, ...sin, offset: 0 }, { opacity: 0, ...sin, offset: en(t5) }, { opacity: 1, ...con, offset: en(t5 + 0.3 * dBrillo) }, { opacity: 1, ...con, offset: en(t5 + 0.6 * dBrillo) }, { opacity: 1, ...sin, offset: en(t5 + dBrillo) }, { opacity: 0, ...sin, offset: 1 }]);
+    const animar = (nodo, cuadros) => {
+      nodo.style.transformBox = 'fill-box';
+      nodo.style.transformOrigin = 'center';
+      return nodo.animate ? nodo.animate(cuadros, opciones) : null;
+    };
+    // Lo que se agrega esta oculto por si mismo (lo muestra su animacion) y se quita cuando termina: si no, una copia de la figura
+    // (el recorrido del paso siguiente, lo que se desvanece) lo mostraria quieto encima del punto.
+    const agregado = (nodo, cuadros) => {
+      nodo.style.opacity = '0';
+      const a = animar(nodo, cuadros);
+      if (a) a.finished.then(() => nodo.remove(), () => {});
+      else nodo.remove();
+    };
+    const numeroEn = (punto, dir, cuadros) => {
+      const n = texto(Number(punto.getAttribute('cx')), Number(punto.getAttribute('cy')) + 4, String(dir), 'rep-texto rep-direccion-leida', { 'text-anchor': 'middle' });
+      punto.parentNode.append(n);
+      agregado(n, cuadros);
+    };
+    const punto = (k) => escena.svg.querySelector(`circle.rep-punto[data-k="${k}"]`);
+    const rotuladas = new Set();
+    let hay = 0;
+    for (const x of copiadas) {
+      const origen = punto(x.k);
+      const destino = punto(clave(x.para.a, x.para.ruta));
+      if (origen) {
+        numeroEn(origen, x.dir, quedaSinBrillo);
+        if (origen.animate) origen.animate(suave([{ opacity: 0, offset: 0 }, { opacity: 0, offset: en(t5 + dBrillo) }, { opacity: 1, offset: 1 }]), opciones);
+        hay++;
+      }
+      if (destino) {
+        numeroEn(destino, x.dir, aparece);
+        if (destino.animate) destino.animate(suave([{ opacity: 1, offset: 0 }, { opacity: 1, offset: en(t5) }, { opacity: 0, offset: en(t5 + 0.2 * dBrillo) }, { opacity: 0, offset: en(t5 + dBrillo) }, { opacity: 1, offset: 1 }]), opciones);
+        hay++;
+      }
+      // Encima de lo que senala (una vez por bloque): en el mapa de memoria resplandece la direccion que ya tiene escrita; en la vista
+      // abstracta, la que se puso en el recorrido sigue en su lugar (dentro del bloque: si el bloque se mueve, va con el).
+      const llave = clave(x.v.a, x.v.ruta);
+      if (rotuladas.has(llave)) continue;
+      rotuladas.add(llave);
+      const bloque = escena.bloques.get(x.v.a);
+      if (!bloque || !bloque.g) {
+        // (una variable de la pila, en el mapa de memoria: encima de su casilla)
+        const ancla = escena.anclas && (escena.anclas.get(llave) || escena.anclas.get(clave(x.v.a, [])));
+        const caja = ancla ? this.absolutoDe(escena, ancla) : null;
+        if (!caja || !escena.capaResalte) continue;
+        const rotulo = texto(caja.x + 2, caja.y - 4, String(x.dir), 'rep-direccion rep-direccion-leida');
+        escena.capaResalte.append(rotulo);
+        agregado(rotulo, queda);
+        continue;
+      }
+      const escrita = escena.vista !== 'abstracta' ? bloque.g.querySelector(':scope > text.rep-direccion') : null;
+      if (escrita) {
+        animar(escrita, queda.map(({ opacity, ...resto }) => resto));
+        continue;
+      }
+      const borde = bloque.g.querySelector('rect.rep-bloque');
+      if (!borde) continue;
+      // (sobre la linea de arriba, donde no lo tape la punta de una flecha: la que se esta dibujando o las que ya estaban)
+      const lugar = this.lugarDeDireccion(escena, x.v.a, borde, x.dir, true, x.lugar);
+      const rotulo = texto(lugar.x, Number(borde.getAttribute('y') || 0) - 4, String(x.dir), 'rep-direccion rep-direccion-leida', { 'text-anchor': lugar.anchor });
+      bloque.g.append(rotulo);
+      agregado(rotulo, queda);
+    }
+    if (!hay) return 0;
+    const recibe = copiadas.map((x) => this.nombreCelda(escena, x.para.a, x.para.ruta)).join(' y ');
+    this.anotar(t5, `Aparece la dirección en ${recibe}, que la recibe`);
+    this.anotar(t5 + dBrillo, 'Las direcciones vuelven a ser puntos');
+    return dBrillo + vuelta;
   }
 
   // El trazo de una flecha que parpadea (como cuando un acceso la recorre).
@@ -1772,7 +1934,8 @@ export class Figura {
     const dResalte = 0.5 * u;
     const clon = previa.svg.cloneNode(true);
     // Los velos de un fundido que ya termino no se copian: la figura anterior se ve como quedo.
-    for (const e of clon.querySelectorAll('.rep-fundido, .rep-fundido-bloque, .rep-acceso:not(.rep-consulta)')) e.remove();
+    // (tampoco las direcciones que mostro el paso anterior, si todavia no se habian ido)
+    for (const e of clon.querySelectorAll('.rep-fundido, .rep-fundido-bloque, .rep-acceso:not(.rep-consulta), .rep-direccion-leida')) e.remove();
     // Lo que cambio en el paso anterior (en ambar) ya no es novedad: en este paso se ve con el color de siempre.
     for (const g of clon.querySelectorAll('.rep-flecha-g.rep-nueva')) {
       g.classList.remove('rep-nueva');
@@ -2022,6 +2185,21 @@ export class Figura {
           }
           this.parpadeo(capa, casilla, dParpadeo, t);
           t += dParpadeo;
+          // Termina el parpadeo y, en la casilla del puntero que se copia, aparece la direccion que guarda (y encima de lo que senala,
+          // la misma). Se quedan a la vista mientras se resalta la casilla que la recibe y se dibuja su flecha (ya en la figura nueva:
+          // ver pasarDireccion); despues aparece tambien en esa casilla y al final vuelven a ser puntos.
+          if (h.de && h.para && this.ayudas.brilloCondiciones && !sinMovimiento()) {
+            const k = clave(h.de.a, h.de.ruta);
+            const punto = clon.querySelector(`circle.rep-punto[data-k="${k}"]`);
+            const v = valorEnEscena(previa, h.de.a, h.de.ruta);
+            const dir = direccionEnEscena(previa, v);
+            if (punto && dir != null && k !== clave(h.para.a, h.para.ruta) && !direcciones.some((x) => x.k === k)) {
+              direcciones.push({ k, punto, dir, v, desde: t, copia: true, para: h.para });
+              this.anotar(t, `Aparece la dirección que guarda ${this.nombreCelda(previa, h.de.a, h.de.ruta)}`);
+              this.destello = { fin: t + 0.8 * u, meseta: t + 0.6 * 0.8 * u };
+              t += 0.8 * u;
+            }
+          }
           continue;
         }
         if (flecha) {
@@ -2121,13 +2299,20 @@ export class Figura {
       // (con el detalle, la respuesta se deja mas tiempo a la vista: el rotulo explica lo que se acaba de resolver)
       t += detalle ? 1.5 * u : 0.8 * u;
     }
-    if (direcciones.length) {
+    const leidas = direcciones.filter((x) => !x.copia);
+    if (leidas.length) {
       const vuelta = 0.6 * u;
       const desdeVuelta = tRespuesta ?? t;
       this.anotar(desdeVuelta, 'Las direcciones vuelven a ser puntos');
       t = Math.max(t, desdeVuelta + vuelta);
       const rotuladas = new Set();
-      for (const x of direcciones) this.direccionLeida(clon, previa, capa, x, desdeVuelta, vuelta, u, rotuladas);
+      for (const x of leidas) this.direccionLeida(clon, previa, capa, x, desdeVuelta, vuelta, u, rotuladas);
+    }
+    // (las de una copia se quedan hasta el final del recorrido: siguen en la figura nueva, ver pasarDireccion)
+    this.direccionesCopiadas = direcciones.filter((x) => x.copia);
+    if (this.direccionesCopiadas.length) {
+      const rotuladas = new Set();
+      for (const x of this.direccionesCopiadas) this.direccionLeida(clon, previa, capa, x, t + 0.1 * u, 0, u, rotuladas, escena);
     }
     if (!t) return 0;
     const total = t + 0.1 * u;
