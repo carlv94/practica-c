@@ -792,7 +792,29 @@ function camino(todos) {
   // (sin puntos repetidos: un ultimo tramo de largo cero deja la punta de la flecha sin direccion, y el navegador la pone hacia la
   // derecha; pasaba al comenzar un paso, con la flecha todavia sin moverse, como en p++ sobre una cadena. Solo los repetidos: un tramo
   // diminuto pero real conserva su direccion, y si se lo descartara la punta tomaria la del tramo anterior, que puede ir de costado)
-  const puntos = todos.filter((p, i) => i === 0 || Math.abs(p.x - todos[i - 1].x) > 1e-9 || Math.abs(p.y - todos[i - 1].y) > 1e-9);
+  const unicos = todos.filter((p, i) => i === 0 || Math.abs(p.x - todos[i - 1].x) > 1e-9 || Math.abs(p.y - todos[i - 1].y) > 1e-9);
+  // (sin los puntos intermedios de un tramo casi recto: una flecha que se deforma de un recorrido a otro tiene decenas de puntos muy juntos,
+  // y con tramos tan cortos sus esquinas no se redondeaban. Se conservan el primero, el ultimo y los dobleces.)
+  const puntos = unicos.length <= 3 ? unicos : [unicos[0]];
+  if (unicos.length > 3) {
+    for (let i = 1; i < unicos.length - 1; i++) {
+      const a = puntos[puntos.length - 1];
+      const b = unicos[i];
+      const c = unicos[i + 1];
+      const ab = Math.atan2(b.y - a.y, b.x - a.x);
+      const bc = Math.atan2(c.y - b.y, c.x - b.x);
+      let giro = Math.abs(bc - ab);
+      if (giro > Math.PI) giro = 2 * Math.PI - giro;
+      if (giro > 0.05) puntos.push(b);
+    }
+    puntos.push(unicos[unicos.length - 1]);
+    // (un doblez que quedo partido en dos puntos casi juntos, uno a cada lado de la esquina: uno solo, en el medio, asi se redondea)
+    for (let i = 1; i < puntos.length - 2; i++) {
+      const p = puntos[i];
+      const q = puntos[i + 1];
+      if (Math.hypot(q.x - p.x, q.y - p.y) < 3) puntos.splice(i, 2, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+    }
+  }
   if (puntos.length < 2) puntos.push(todos[todos.length - 1]);
   let d = `M${puntos[0].x},${puntos[0].y}`;
   for (let i = 1; i < puntos.length - 1; i++) {
