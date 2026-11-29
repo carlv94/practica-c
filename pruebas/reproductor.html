@@ -262,6 +262,25 @@ int main() {
   printf("%d\\n", *p);
   return 0;
 }`,
+        'Recorrer una cadena con un índice y con un puntero (vista simplificada)': `#include <stdio.h>
+
+int main() {
+  char nombre[12] = "Hola";
+  char saludo[20] = "chau";
+  int largo = 0;
+  int i;
+  char *p;
+  for (i = 0; nombre[i] != '\\0'; i++) {
+    largo++;
+  }
+  p = nombre;
+  while (*p != '\\0') {
+    p++;
+  }
+  nombre[0] = 'h';
+  printf("%s %s %d\\n", nombre, saludo, largo);
+  return 0;
+}`,
         'Recorrer hasta el tamaño y no hasta la cantidad (error, vista simplificada)': `#include <stdio.h>
 #define MAX 7
 

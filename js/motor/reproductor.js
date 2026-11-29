@@ -711,9 +711,24 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   dibujo.conArreglos = traza.some((f) => {
     if (f.celdasIndice && f.celdasIndice.length) return true;
     const variables = [...f.globales, ...f.marcos.flatMap((m) => m.variables)];
-    const arreglos = new Set(variables.filter((v) => v.valor.k === 'arr' && v.valor.texto === undefined).map((v) => v.id));
+    const arreglos = new Set(variables.filter((v) => v.valor.k === 'arr').map((v) => v.id));
     return variables.some((v) => v.valor.k === 'ptr' && arreglos.has(v.valor.a));
   });
+  // (las cadenas que el programa recorre letra por letra: con una celda de indice, s[i], o senaladas por un puntero; la vista simplificada
+  // las dibuja partidas en letras, en todo el programa: 'funcion|nombre')
+  dibujo.cadenasRecorridas = new Set();
+  for (const f of traza) {
+    const variables = [...f.globales.map((v) => ({ v, funcion: 'global' })), ...f.marcos.flatMap((m) => m.variables.map((v) => ({ v, funcion: m.funcion })))];
+    const porId = new Map(variables.map((x) => [x.v.id, x]));
+    const marcar = (id) => {
+      let x = porId.get(id);
+      if (x && x.v.valor.k === 'ptr') x = porId.get(x.v.valor.a);
+      const v = x && x.v.valor;
+      if (v && v.k === 'arr' && v.elems.length && v.elems.every((e) => e.t === 'char')) dibujo.cadenasRecorridas.add(`${x.funcion}|${x.v.nombre}`);
+    };
+    for (const c of f.celdasIndice || []) marcar(c.a);
+    for (const x of variables) if (x.v.valor.k === 'ptr') marcar(x.v.valor.a);
+  }
   const nivelBase = registros.length ? Math.min(...registros.map((r) => r.nivel)) : 0;
   // Con dos llamadas en el mismo return (un arbol) la sangria ayuda a ver que cuelga de que; si no, todo va a la izquierda.
   const ramifica = registros.some((r) => r.ida && r.ida.texto.split(r.funcion + '(').length > 2);

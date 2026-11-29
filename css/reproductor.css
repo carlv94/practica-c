@@ -587,6 +587,18 @@
   fill: var(--aviso);
   font-size: 10px;
 }
+/* (vista simplificada) una cadena partida en letras: el \0 tenue y en cursiva (donde terminan los recorridos); lo que sigue al primer
+   \0, mas tenue todavia */
+.rep-svg .rep-texto-fin {
+  fill: var(--suave);
+  font-style: italic;
+}
+.rep-celda.rep-tras-fin {
+  opacity: 0.55;
+}
+.rep-svg .rep-texto-tras-fin {
+  opacity: 0.55;
+}
 /* (vista simplificada) una celda de indice, debajo de la casilla que indexa: un globo hueco, del color del texto (no usa ninguno de los
    colores que ya significan algo); punteado y gris si senala una casilla sin valor o fuera del arreglo (como las casillas sin valor), y
    rojo si en el paso se accedio ahi con error */

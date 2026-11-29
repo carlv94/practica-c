@@ -52,6 +52,22 @@ const PAD = 6;
 const LETRA = 7.4; // ancho aproximado de una letra
 const MAX_ELEMENTOS = 14;
 const ENCABEZADO = 12; // lo que ocupa la direccion sobre un bloque
+// (vista simplificada) Una cadena que el programa recorre letra por letra se dibuja con una casilla angosta por letra.
+const CL = 26;
+// ¿Es un arreglo de letras (una cadena, o un char[] que todavia no la tiene)?
+const esDeLetras = (v) => v.k === 'arr' && v.elems.length > 0 && v.elems.every((e) => (e.k === 'num' || e.k === 'sinvalor') && e.t === 'char');
+// La cadena partida en letras: el mismo arreglo, sin el texto (asi no es una casilla sola) y marcado (casillas angostas).
+const enLetras = (v) => ({ k: 'arr', t: v.t, elems: v.elems, letras: true });
+// Cuantas letras se dibujan: hasta el primer \0 y dos mas (lo que sigue rara vez importa); si no hay \0, como un arreglo.
+function cantidadDeLetras(v) {
+  const fin = v.elems.findIndex((e) => e.k === 'num' && e.v === 0);
+  if (fin >= 0) return Math.min(v.elems.length, fin + 3);
+  let ultima = -1;
+  v.elems.forEach((e, i) => {
+    if (e.k !== 'sinvalor') ultima = i;
+  });
+  return Math.min(v.elems.length, MAX_ELEMENTOS, Math.max(FILAS_MINIMAS, ultima + 2));
+}
 // (vista simplificada) Una celda de indice: el cuerpo, la muesca que senala hacia arriba y lo que ocupa cada renglon de ellas.
 const ALTO_INDICE = 17;
 const PUNTA_INDICE = 5;
@@ -149,6 +165,7 @@ const hojaDeTabla = (v) => (esCadenaSinValor(v) ? { k: 'sinvalor', t: 'char' } :
 const tieneValor = (v) => (v.k === 'sinvalor' ? false : v.k === 'est' ? v.campos.some((c) => tieneValor(c.v)) : v.k === 'arr' ? v.elems.some(tieneValor) : true);
 // Cuantas filas se dibujan: 8 (casi nunca se usan mas) o hasta la ultima que ya recibio algun valor, con un tope.
 const filasDeTabla = (v) => {
+  if (v.letras) return cantidadDeLetras(v);
   let ultima = -1;
   v.elems.forEach((e, i) => {
     if (tieneValor(e)) ultima = i;
@@ -212,7 +229,7 @@ function medir(v) {
     let w = 0;
     let h = CH;
     for (let i = 0; i < n; i++) {
-      const m = medir(v.elems[i]);
+      const m = v.letras ? { w: CL, h: CH } : medir(v.elems[i]);
       w += m.w + 2;
       h = Math.max(h, m.h);
     }
@@ -229,7 +246,11 @@ function planoDe(foto) {
   const plano = new Map();
   const recorrer = (v, id, ruta) => {
     if (v.k === 'est') v.campos.forEach((c) => recorrer(c.v, id, [...ruta, c.n]));
-    else if (esCadena(v)) plano.set(clave(id, ruta), `c${v.texto}`); // (una cadena es una sola casilla: cambia cuando cambia su texto)
+    else if (esCadena(v)) {
+      plano.set(clave(id, ruta), `c${v.texto}`); // (una cadena es una sola casilla: cambia cuando cambia su texto)
+      // (y cada letra, por si se la dibuja partida: ver enLetras)
+      v.elems.forEach((e, i) => plano.set(clave(id, [...ruta, i]), e.k === 'num' ? `n${e.v}` : e.k));
+    }
     else if (v.k === 'arr') {
       // (una cadena sin valor, dentro de una tabla, tambien es una sola casilla)
       if (esCadenaSinValor(v)) plano.set(clave(id, ruta), 'cs');
@@ -607,9 +628,11 @@ class Pintor {
     if (v.k === 'arr') {
       let cx = x;
       const n = filasDeTabla(v); // (8 casillas, o hasta la ultima que ya recibio un valor: ver filasDeTabla)
+      const fin = v.letras ? v.elems.findIndex((e) => e.k === 'num' && e.v === 0) : -1;
       for (let i = 0; i < n; i++) {
-        const mi = medir(v.elems[i]);
-        this.valor(v.elems[i], cx, y, id, [...ruta, i]);
+        const mi = v.letras ? { w: CL, h: CH } : medir(v.elems[i]);
+        if (v.letras) this.letra(v.elems[i], cx, y, id, [...ruta, i], fin >= 0 && i > fin);
+        else this.valor(v.elems[i], cx, y, id, [...ruta, i]);
         this.capa.append(texto(cx + mi.w / 2, y + m.h - 2, String(i), 'rep-indice', { 'text-anchor': 'middle', 'data-i': clave(id, [...ruta, i]) }));
         cx += mi.w + 2;
       }
@@ -665,6 +688,19 @@ class Pintor {
     const clase = v.k === 'sinvalor' ? 'rep-vacia' : v.k === 'nulo' ? 'rep-nulo' : '';
     this.casilla(x, y, m.w, CH, etiqueta(v), clase, k);
     return m;
+  }
+
+  // (vista simplificada) Una letra de una cadena que se recorre: casilla angosta, la letra sin comillas; el \0 escrito asi, tenue y en
+  // cursiva (es donde terminan los recorridos); lo que esta despues del primer \0 ("despues"), tenue.
+  letra(v, x, y, id, ruta, despues) {
+    const k = clave(id, ruta);
+    this.ancla(id, ruta, x, y, CL, CH);
+    const fin = v.k === 'num' && v.v === 0;
+    const contenido = v.k === 'sinvalor' ? '?' : fin ? '\\0' : v.v >= 32 && v.v < 127 ? String.fromCharCode(v.v) : String(v.v);
+    const clase = 'rep-letra' + (v.k === 'sinvalor' ? ' rep-vacia' : '') + (fin ? ' rep-fin-cadena' : '') + (despues ? ' rep-tras-fin' : '');
+    this.casilla(x, y, CL, CH, '', clase, k);
+    const marca = (fin ? ' rep-texto-fin' : '') + (despues ? ' rep-texto-tras-fin' : '');
+    this.capa.append(texto(x + CL / 2, y + CH / 2 + 4, contenido, 'rep-texto' + marca, { 'text-anchor': 'middle', 'data-k': k }));
   }
 
   casilla(x, y, w, h, contenido, clase, k) {
@@ -862,6 +898,7 @@ export class Figura {
     this.kA = 1; // cuanto de esa animacion (0 a 1)
     this.mostrarNombres = false;
     this.sinMonticulo = false; // el programa nunca pide memoria: la figura no reserva la columna del monticulo (lo decide quien conoce la traza entera)
+    this.cadenasRecorridas = new Set(); // las cadenas que el programa recorre letra por letra ('funcion|nombre'; idem): se dibujan partidas
     this.conArreglos = false; // el programa recorre un arreglo con un indice o lo senala con un puntero (idem): la vista simplificada vale aunque no pida memoria
     this.ayudas = { brilloCopias: true, brilloAsignaciones: false, brilloCondiciones: false, detalleCondiciones: false }; // ayudas visuales que se pueden apagar (ver js/ajustes.js)
     this.enfoqueFlecha = null; // la flecha que se esta senalando
@@ -3106,6 +3143,8 @@ export class Figura {
       if (!ps.length) return null;
       return ps.every((q) => q.a === ps[0].a) && enVista.has(ps[0].a) ? ps[0].a : null;
     };
+    // Una cadena que el programa recorre letra por letra (s[i], o un puntero que avanza por ella): partida en letras, como un arreglo.
+    for (const x of todas) if (esDeLetras(x.v.valor) && this.cadenasRecorridas.has(`${x.funcion}|${x.v.nombre}`)) x.v = { ...x.v, valor: enLetras(x.v.valor) };
     // ---- (arreglos) Un arreglo de una dimension, de casillas simples (no una cadena ni una tabla): los punteros a sus elementos van encima
     // de la casilla que senalan y sus celdas de indice, debajo. Todos van en la zona de la lista, como un nodo.
     const lineal = (v) => Boolean(v) && v.k === 'arr' && !esCadena(v) && v.elems.length > 0 && v.elems.every((e) => e.k !== 'arr' && e.k !== 'est');
@@ -3244,10 +3283,11 @@ export class Figura {
       if (k < 0) return -2 - CW / 2;
       const n = filasDeTabla(v);
       let x = 0;
-      for (let i = 0; i < Math.min(k, n); i++) x += medir(v.elems[i]).w + 2;
-      if (k < n) return x + medir(v.elems[k]).w / 2;
+      const ancho = (i) => (v.letras ? CL : medir(v.elems[i]).w);
+      for (let i = 0; i < Math.min(k, n); i++) x += ancho(i) + 2;
+      if (k < n) return x + ancho(k) / 2;
       if (k < v.elems.length) return x + 8;
-      return x + (v.elems.length > n ? 22 : 0) + CW / 2;
+      return x + (v.elems.length > n ? 22 : 0) + (v.letras ? CL : CW) / 2;
     };
     const PISO = 12; // (entre dos pisos de lo que va encima de un arreglo)
     // Los punteros a los elementos de un arreglo, cada uno sobre su casilla (si dos van a la misma, el segundo a la derecha del primero). Si
