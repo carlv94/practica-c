@@ -1231,6 +1231,26 @@ export class Figura {
     const animA = mueve && (seMueven ? hayA : escena.flechas.some((f) => f.cambio) || hayRetiradas);
     this.animandoA = animA;
     this.kA = animA ? 0 : 1;
+    // (con la misma ayuda) Un puntero que recibe una direccion que no sale de la casilla de otro puntero (p = malloc(...), q = &x, el
+    // return malloc(...) de una funcion): solo los pasos 4 a 6 de una copia (ver pasarDireccion). Si su flecha va a un bloque que acaba
+    // de aparecer, se dibuja al final (es "tarde") y la direccion llega despues de ella; si no, como en una copia.
+    const direccionesTardias = [];
+    if (mueve && flujo && this.ayudas.brilloCondiciones) {
+      const ya = new Set(this.direccionesCopiadas.map((x) => clave(x.para.a, x.para.ruta)));
+      const recibidas = [...(foto.escrituras || []), ...(foto.accesos || []).filter((h) => !h.llamada && h.tipo === 'copia' && !h.de && h.para).map((h) => h.para)];
+      for (const c of recibidas) {
+        const k = clave(c.a, c.ruta);
+        if (ya.has(k)) continue;
+        ya.add(k);
+        const v = valorEnEscena(escena, c.a, c.ruta);
+        const dir = direccionEnEscena(escena, v);
+        if (dir == null) continue;
+        const flecha = escena.flechas.find((f) => clave(f.deId, f.rutaOrigen) === k);
+        const x = { k: null, dir, v, para: { a: c.a, ruta: c.ruta }, sinOrigen: true };
+        if (flecha && flecha.tarde && seMueven) direccionesTardias.push(x);
+        else this.direccionesCopiadas.push(x);
+      }
+    }
     // Lo que no interviene se atenua mientras dura el paso (hay flechas que se animan o que cambian).
     const quitarAtenuado = () => escena.svg.classList.remove('rep-atenua');
     const atenuar = mueve && (seMueven || animA) && (this.involucradas.size > 0 || escena.flechas.some((f) => f.cambio) || escena.retiradas.length > 0);
@@ -1379,6 +1399,9 @@ export class Figura {
     const hayTarde = seMueven && escena.flechas.some((f) => f.tarde);
     // Entre que aparece el bloque y se dibuja la flecha que lo apunta, una pausa corta.
     const pausaNuevo = 0.2 * u;
+    // (la direccion que recibe un puntero cuya flecha va a un bloque nuevo: cuando esa flecha termina de dibujarse)
+    const tTardia = retardo + espera + duracionB + pausaNuevo + u;
+    const dDirTarde = hayTarde ? this.pasarDireccion(escena, direccionesTardias, tTardia, u) : 0;
     marcarCambio(retardo + retencion, retardo + espera + duracionB + pausaNuevo, retardo + espera);
     if (plan) for (const e of plan.etapas) this.anotar(retardo + espera + duracionB + e.t, e.nombre);
     const inicio = tiempo.ahora() + retardo;
@@ -1428,7 +1451,7 @@ export class Figura {
       this.finAtenuado = tiempo.esperar(quitarAtenuado, Math.max((hayTarde ? pausaNuevo + u : 0) + dFinal, dPlan) + 50);
     };
     this.raf = requestAnimationFrame(paso);
-    return retardo + espera + duracionB + Math.max((hayTarde ? pausaNuevo + u : 0) + dFinal, dPlan) + (seMueven ? 0 : Math.max(dLlegar, dDir));
+    return Math.max(retardo + espera + duracionB + Math.max((hayTarde ? pausaNuevo + u : 0) + dFinal, dPlan) + (seMueven ? 0 : Math.max(dLlegar, dDir)), dDirTarde ? tTardia + dDirTarde : 0);
   }
 
   // ¿Cambio en este paso el valor de una casilla que no es un puntero y a la que llega alguna flecha (a ella, a la
@@ -1707,7 +1730,8 @@ export class Figura {
     const rotuladas = new Set();
     let hay = 0;
     for (const x of copiadas) {
-      const origen = punto(x.k);
+      // (sin origen: una direccion que no sale de la casilla de otro puntero, como la de malloc o la de &x)
+      const origen = x.k ? punto(x.k) : null;
       const destino = punto(clave(x.para.a, x.para.ruta));
       if (origen) {
         numeroEn(origen, x.dir, quedaSinBrillo);
@@ -1725,6 +1749,8 @@ export class Figura {
       if (rotuladas.has(llave)) continue;
       rotuladas.add(llave);
       const bloque = escena.bloques.get(x.v.a);
+      // Sin origen, la de encima aparece junto con la del destino; salvo la de un bloque nuevo (malloc), que aparece con el bloque.
+      const rotulo0 = x.sinOrigen && !(bloque && bloque.nuevo) ? aparece : queda;
       if (!bloque || !bloque.g) {
         // (una variable de la pila, en el mapa de memoria: encima de su casilla)
         const ancla = escena.anclas && (escena.anclas.get(llave) || escena.anclas.get(clave(x.v.a, [])));
@@ -1732,7 +1758,7 @@ export class Figura {
         if (!caja || !escena.capaResalte) continue;
         const rotulo = texto(caja.x + 2, caja.y - 4, String(x.dir), 'rep-direccion rep-direccion-leida');
         escena.capaResalte.append(rotulo);
-        agregado(rotulo, queda);
+        agregado(rotulo, rotulo0);
         continue;
       }
       const escrita = escena.vista !== 'abstracta' ? bloque.g.querySelector(':scope > text.rep-direccion') : null;
@@ -1741,12 +1767,20 @@ export class Figura {
         continue;
       }
       const borde = bloque.g.querySelector('rect.rep-bloque');
-      if (!borde) continue;
+      if (!borde) {
+        // (una variable de la vista simplificada, como x en q = &x: encima de su casilla, igual que en una condicion; va con ella si se mueve)
+        const celda = bloque.g.querySelector('rect.rep-celda');
+        if (!celda) continue;
+        const rotulo = texto(Number(celda.getAttribute('x') || 0) + 2, Number(celda.getAttribute('y') || 0) - 4, String(x.dir), 'rep-direccion rep-direccion-leida');
+        bloque.g.append(rotulo);
+        agregado(rotulo, rotulo0);
+        continue;
+      }
       // (sobre la linea de arriba, donde no lo tape la punta de una flecha: la que se esta dibujando o las que ya estaban)
       const lugar = this.lugarDeDireccion(escena, x.v.a, borde, x.dir, true, x.lugar);
       const rotulo = texto(lugar.x, Number(borde.getAttribute('y') || 0) - 4, String(x.dir), 'rep-direccion rep-direccion-leida', { 'text-anchor': lugar.anchor });
       bloque.g.append(rotulo);
-      agregado(rotulo, queda);
+      agregado(rotulo, rotulo0);
     }
     if (!hay) return 0;
     const recibe = copiadas.map((x) => this.nombreCelda(escena, x.para.a, x.para.ruta)).join(' y ');
@@ -3112,7 +3146,8 @@ export class Figura {
     const disponible = this.anchoDisponible();
     const LIMITE = disponible - 8;
     const filas = [];
-    let y = 10;
+    // (12 px mas que lo justo: el lugar de la direccion que aparece encima de una variable de la primera fila, como x en q = &x)
+    let y = 22;
 
     // ---- la zona de datos: nombre y valor, uno al lado del otro (siempre con el alto de una fila, aunque este vacia: asi la zona de la
     // lista no sube y baja al entrar y salir de las funciones)
