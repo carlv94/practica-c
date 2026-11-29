@@ -716,7 +716,8 @@ class Pintor {
 // retira y la que acaba de pasar a rojo son mas gruesas (3), y la cabeza escala con el grosor (6 o 7 veces).
 function medidasDeCabeza(f) {
   const llega = Boolean(f.cambio) && !f.retirada;
-  const gruesa = llega || Boolean(f.retirada) || Boolean(f.recienLiberada && f.muerto);
+  // (la de un puntero sin direccion, hacia un "?", se retira con su grosor: es corta y sale del medio de la casilla)
+  const gruesa = llega || (Boolean(f.retirada) && !f.incierta) || Boolean(f.recienLiberada && f.muerto);
   const grosor = gruesa ? 3 : 1.6;
   return { grosor, cabeza: (llega ? 6 : 7) * grosor };
 }
@@ -1286,6 +1287,7 @@ export class Figura {
     const animA = mueve && (seMueven ? hayA : escena.flechas.some((f) => f.cambio) || hayRetiradas);
     this.animandoA = animA;
     this.kA = animA ? 0 : 1;
+    this.kPre = 0;
     // (con la misma ayuda) Un puntero que recibe una direccion que no sale de la casilla de otro puntero (p = malloc(...), q = &x, el
     // return malloc(...) de una funcion): solo los pasos 4 a 6 de una copia (ver pasarDireccion). Si su flecha va a un bloque que acaba
     // de aparecer, se dibuja al final (es "tarde") y la direccion llega despues de ella; si no, como en una copia.
@@ -1451,7 +1453,16 @@ export class Figura {
     // (solo las flechas que se contraen o se redirigen se ven antes, resaltadas y quietas; lo que se desvanece no)
     const hayFlechaPrevia = escena.flechas.some((f) => f.cambio && f.viejo) || escena.retiradas.some((r) => r.viejo && !r.seVa);
     const hayVieja = retardo > 0 && (foto.accesos || []).some((h) => h.tipo === 'vieja');
-    const retencion = animA && hayFlechaPrevia && !hayVieja ? u * 0.6 : 0;
+    // (la de un puntero sin direccion que recibe una, siempre: en ese tiempo pasa a continua y ambar y se ensancha, ver pintarFlechas)
+    const conIncierta = escena.flechas.some((f) => f.desdeIncierto && f.viejo);
+    const retencion = animA && hayFlechaPrevia && (!hayVieja || conIncierta) ? u * 0.6 : 0;
+    if (mueve && retencion && conIncierta) {
+      for (const f of escena.flechas.filter((x) => x.desdeIncierto && x.viejo)) {
+        const nombre = this.nombreCelda(escena, f.deId, f.rutaOrigen);
+        this.anotar(retardo, `La flecha de ${nombre} al «?» pasa a continua y ámbar: ya tiene una dirección`);
+        this.anotar(retardo + retencion / 2, `La flecha de ${nombre} se ensancha`);
+      }
+    }
     // Si en el tiempo A solo se desvanece lo que sale (no se dibuja, contrae ni redirige nada), es mas corto.
     const soloSalidas = animA && !hayFlechaPrevia && !escena.flechas.some((f) => f.cambio && !f.tarde);
     // La flecha cuyo destino se va: primero se desvanece lo que se va (hasta el 40 %) y despues la flecha retrocede (desde el 50 %).
@@ -1478,6 +1489,7 @@ export class Figura {
       const t = tiempo.ahora(ahora) - inicio;
       if (this.animandoA && t < duracionA) {
         this.kA = suavizar(Math.max(0, t - retencion) / dA);
+        this.kPre = retencion ? Math.max(0, Math.min(1, t / retencion)) : 1; // (la retencion: ver flechaDesdeIncierta)
         this.pintarFlechas();
         this.raf = requestAnimationFrame(paso);
         return;
@@ -2795,7 +2807,20 @@ export class Figura {
         g.style.visibility = trozo ? '' : 'hidden';
         // El nombre de la flecha aparece cuando ya llego.
         for (const r of g.querySelectorAll('.rep-etiqueta-g')) r.style.visibility = k < 1 ? 'hidden' : '';
-        if (trozo) for (const trazo of g.querySelectorAll('.rep-flecha')) trazo.setAttribute('d', camino(trozo));
+        if (trozo) {
+          // (sin punta mientras la flecha es mas corta que ella: ver grupoDeFlecha)
+          const corta = largoDe(trozo) < 20;
+          for (const trazo of g.querySelectorAll('.rep-flecha')) {
+            trazo.setAttribute('d', camino(trozo));
+            if (corta && trazo.hasAttribute('marker-end')) {
+              trazo.dataset.punta = trazo.getAttribute('marker-end');
+              trazo.removeAttribute('marker-end');
+            } else if (!corta && trazo.dataset.punta) {
+              trazo.setAttribute('marker-end', trazo.dataset.punta);
+              delete trazo.dataset.punta;
+            }
+          }
+        }
       }
       return vivas && k < 1;
     };
@@ -2877,7 +2902,7 @@ export class Figura {
     let anchoPila = 150;
     raiz.append(texto(8, 14, 'Pila', 'rep-titulo'));
     const cajas = [];
-    if (foto.globales.length) cajas.push({ clave: 'globales', titulo: 'globales', variables: foto.globales });
+    if (foto.globales.length) cajas.push({ clave: 'globales', titulo: 'globales', variables: foto.globales.map((v) => (esDeLetras(v.valor) && this.cadenasRecorridas.has(`global|${v.nombre}`) ? { ...v, valor: enLetras(v.valor) } : v)) });
     // (con la ayuda "Plegar las cajas de una recursion", las mas viejas de una recursion son UN solo bloque con un renglon por llamada, sin variables ni
     // flechas; con muchas llamadas, los renglones de las mas cercanas y "... y N mas": la altura no crece con la profundidad)
     const plegadas = this.ayudas.plegarPila ? marcosAPlegar(foto) : new Set();
@@ -2902,7 +2927,9 @@ export class Figura {
         i = k;
         continue;
       }
-      cajas.push({ clave: `${i}:${m.funcion}`, titulo: `${m.funcion}()`, variables: m.variables, actual: i === foto.marcos.length - 1 });
+      // (una cadena que el programa recorre letra por letra: partida en letras, como en la vista simplificada; ver cadenasRecorridas)
+      const variables = m.variables.map((v) => (esDeLetras(v.valor) && this.cadenasRecorridas.has(`${m.funcion}|${v.nombre}`) ? { ...v, valor: enLetras(v.valor) } : v));
+      cajas.push({ clave: `${i}:${m.funcion}`, titulo: `${m.funcion}()`, variables, actual: i === foto.marcos.length - 1 });
     }
     const marcosG = new Map();
     // Una flecha de la pila que apunta dentro de una variable de la pila (un elemento de un arreglo, un campo) llega desde arriba, por un
@@ -3734,10 +3761,12 @@ export class Figura {
     for (const fl of flechas) {
       if (!fl.cambio) continue;
       const prev = p.previos.get(fl.claveOrigen);
-      // Un puntero que no tenia direccion (su flecha iba a un "?") y ahora apunta a algo: la punta se desliza del "?" al destino.
+      // Un puntero que no tenia direccion (su flecha iba a un "?") y ahora apunta a algo: la flecha del "?" pasa a continua y ambar, se
+      // ensancha (con la punta chica: el recorrido al "?" es corto) y se redirige al destino, con la punta creciendo (ver pintarFlechas).
+      // Si el destino acaba de aparecer (la flecha es "tarde", se dibuja al final), la del "?" se recoge y la nueva nace al final.
       if (!prev && p.eraIncierto.has(fl.claveOrigen)) {
-        fl.viejo = describirEn({ ...fl, a: null, ruta: [] }, bloquesViejos, ctViejo, marcosViejos);
         fl.desdeIncierto = true;
+        if (!fl.tarde) fl.viejo = describirEn({ ...fl, a: null, ruta: [] }, bloquesViejos, ctViejo, marcosViejos);
         continue;
       }
       if (!prev || (prev.a === fl.a && prev.ruta.join('/') === fl.ruta.join('/'))) continue;
@@ -3758,9 +3787,10 @@ export class Figura {
       r.viejo = describirEn(r, bloquesViejos, ctViejo, marcosViejos);
       retiradas.push(r);
     }
-    // Un puntero que no tenia direccion (su flecha iba a un "?") y ahora es NULL: esa flecha tambien se contrae.
+    // Un puntero que no tenia direccion (su flecha iba a un "?") y ahora es NULL o apunta a algo: esa flecha tambien se contrae.
+    const desdeIncierto = new Set(flechas.filter((f) => f.desdeIncierto && f.tarde).map((f) => f.claveOrigen));
     for (const llave of p.eraIncierto) {
-      if (!p.cambios.has(llave) || conFlecha.has(llave)) continue;
+      if (!p.cambios.has(llave) || (conFlecha.has(llave) && !desdeIncierto.has(llave))) continue;
       const origen = p.anclas.get(llave);
       if (!origen) continue;
       const r = { origen, deId: null, nombre: null, a: null, ruta: [], muerto: false, fuera: false, cambio: true, tarde: false, retirada: true, incierta: true, marcaFija: true, claveOrigen: llave, haciaNulo: p.ahoraNulo.has(llave) };
@@ -3981,7 +4011,7 @@ export class Figura {
     // La que acaba de pasar a rojo porque se libero el bloque que apunta: queda mas gruesa mientras se ve este paso.
     const rojaNueva = f.recienLiberada && f.muerto && d.tipo !== 'perdida' && !retirada;
     const g = el('g', {
-      class: 'rep-flecha-g' + (f.cambio && !retirada ? ' rep-nueva' : '') + (retirada ? ' rep-retirada' : '') + (rojaNueva ? ' rep-roja-nueva' : '') + (f.tarde ? ' rep-tarde' : ''),
+      class: 'rep-flecha-g' + (f.cambio && !retirada ? ' rep-nueva' : '') + (retirada && !f.incierta ? ' rep-retirada' : '') + (rojaNueva ? ' rep-roja-nueva' : '') + (f.tarde ? ' rep-tarde' : ''),
       'data-o': f.deId,
       'data-d': f.a,
       'data-i': indice,
@@ -4007,11 +4037,14 @@ export class Figura {
     const trazado = camino(puntos);
     // Un trazo invisible y ancho, para poder senalarla con el cursor o con el dedo.
     g.append(el('path', { d: trazado, class: 'rep-flecha-zona' }));
+    // (mientras la flecha mide menos que su punta, se dibuja sin ella: si no, la punta se dibuja hacia atras desde el extremo y tapa la
+    // casilla de la que sale; pasa mientras una flecha nace o se recoge)
+    const sinPunta = largoDe(puntos) < medidasDeCabeza(f).cabeza + 2;
     g.append(
       el('path', {
         d: trazado,
         class: 'rep-flecha' + (incierta ? ' rep-flecha-incierta' : punteada ? ' rep-flecha-mala' : liberada ? ' rep-flecha-liberada' : ''),
-        'marker-end': incierta ? 'url(#rep-punta-incierta)' : punteada || liberada ? 'url(#rep-punta-mala)' : marcaNormal,
+        ...(sinPunta ? {} : { 'marker-end': incierta ? 'url(#rep-punta-incierta)' : punteada || liberada ? 'url(#rep-punta-mala)' : marcaNormal }),
       })
     );
     // En el paso en que se libera el bloque, la flecha pasa de azul a rojo con un fundido.
@@ -4144,6 +4177,87 @@ export class Figura {
     return true;
   }
 
+  // La flecha de un puntero que no tenia direccion (iba a un "?") y recibe una. Durante la retencion (kPre): en la primera mitad la flecha
+  // del "?" pasa de magenta punteada a ambar continua (y el punto hueco de la casilla, a lleno); en la segunda, el cuerpo se ensancha,
+  // con la punta de su tamano de siempre (el recorrido al "?" es corto: una punta grande lo taparia). Despues (kA) se redirige al
+  // destino y la punta crece hasta la de una flecha nueva. El "?" se queda en su lugar y se desvanece mientras se redirige.
+  flechaDesdeIncierta(f, d, filas, indice, hijos) {
+    const pre = this.kPre ?? 1;
+    const color = Math.min(1, pre / 0.5);
+    const ancho = Math.max(0, Math.min(1, (pre - 0.5) / 0.5));
+    const vieja = this.rutaPuntos(f, f.viejo, filas);
+    const nueva = this.rutaPuntos(f, d, filas);
+    // (se deforma de un recorrido al otro, recorriendolos por partes iguales: asi la punta gira de a poco de la derecha, hacia el "?", a
+    // la direccion en que llega al destino; uniendo punto con punto, el ultimo tramo tomaba enseguida la direccion final, de golpe)
+    const puntos = pre < 1 ? vieja : mezclar(vieja, nueva, this.kA);
+    const { grosor: GRUESO, cabeza: CABEZA } = medidasDeCabeza({ cambio: true });
+    const NORMAL = medidasDeCabeza({}).grosor;
+    const chica = medidasDeCabeza({}).cabeza;
+    // la punta: chica mientras se ensancha; crece mientras se redirige. Va en la direccion del tramo final del recorrido (la cuerda de
+    // lo que ocupa la punta, que cambia sin saltos).
+    const largo = pre < 1 ? chica : chica + (CABEZA - chica) * this.kA;
+    const total = largoDe(puntos);
+    const fin = puntos[puntos.length - 1];
+    const conPunta = total > largo + 2;
+    let ux = 1;
+    let uy = 0;
+    let cuerpo = puntos;
+    if (conPunta) {
+      const hasta = recortar(puntos, total - largo * 0.8);
+      const atras = hasta ? hasta[hasta.length - 1] : puntos[0];
+      const l = Math.hypot(fin.x - atras.x, fin.y - atras.y) || 1;
+      ux = (fin.x - atras.x) / l;
+      uy = (fin.y - atras.y) / l;
+      // el cuerpo termina adentro de la punta, asi no asoma por los costados de ella
+      cuerpo = recortar(puntos, total - largo * 0.5) || puntos;
+    }
+    // la flecha ambar, sin su punta (va aparte, del tamano que corresponde)
+    const grupo = this.grupoDeFlecha(f, d, cuerpo, indice);
+    const trazo = grupo.querySelector('path.rep-flecha');
+    if (trazo) {
+      trazo.removeAttribute('marker-end');
+      trazo.style.strokeWidth = String(NORMAL + (GRUESO - NORMAL) * ancho);
+    }
+    grupo.style.opacity = String(color);
+    if (conPunta) {
+      const bx = fin.x - ux * largo;
+      const by = fin.y - uy * largo;
+      const m = largo / 2;
+      grupo.append(el('path', { d: `M${fin.x},${fin.y} L${bx - uy * m},${by + ux * m} L${bx + uy * m},${by - ux * m} z`, class: 'rep-cabeza-nueva' }));
+    }
+    // la flecha del "?" como era (magenta punteada), que se desvanece mientras aparece la ambar
+    if (color < 1) {
+      const antes = this.grupoDeFlecha({ ...f, cambio: false, incierta: true, marcaFija: true }, f.viejo, vieja, -1);
+      antes.style.opacity = String(1 - color);
+      hijos.push(antes);
+    }
+    hijos.push(grupo);
+    const punta = vieja[vieja.length - 1];
+    const marca = texto(punta.x + 6, punta.y + 4, '?', 'rep-incierto-texto');
+    marca.style.opacity = String(pre < 1 ? 1 : Math.max(0, 1 - this.kA));
+    hijos.push(marca);
+    // el punto de la casilla: hueco (magenta) -> lleno
+    const punto = this.escena.svg && this.escena.svg.querySelector(`circle.rep-punto[data-k="${f.claveOrigen}"]`);
+    if (punto) {
+      punto.style.opacity = color < 1 ? String(color) : '';
+      if (color < 1) {
+        const hueco = el('circle', { cx: punto.getAttribute('cx'), cy: punto.getAttribute('cy'), r: 4, class: 'rep-punto rep-punto-incierto' });
+        // (la casilla puede estar en una pieza que se mueve: el punto hueco va en la capa de las flechas, en coordenadas de la figura)
+        const caja = punto.getCTM && this.escena.capaFlechas.getCTM ? punto.getCTM() : null;
+        const capa = this.escena.capaFlechas.getCTM ? this.escena.capaFlechas.getCTM() : null;
+        if (caja && capa) {
+          const q = capa.inverse().multiply(caja);
+          const cx = Number(punto.getAttribute('cx'));
+          const cy = Number(punto.getAttribute('cy'));
+          hueco.setAttribute('cx', q.a * cx + q.c * cy + q.e);
+          hueco.setAttribute('cy', q.b * cx + q.d * cy + q.f);
+        }
+        hueco.style.opacity = String(1 - color);
+        hijos.push(hueco);
+      }
+    }
+  }
+
   pintarFlechas() {
     const { flechas, capaFlechas } = this.escena;
     // Los bloques que se van de la vista se desvanecen en el tiempo A, a la vez que la flecha que los senalaba.
@@ -4177,6 +4291,11 @@ export class Figura {
           puntos = mezclar(antes, despues, this.kB ?? 1);
         } else puntos = mezclar(this.rutaPuntos(f, f.previo, this.escena.filasPrevias), puntos, this.kB ?? 1);
       }
+      // Un puntero que no tenia direccion y recibe una: la flecha del "?" (1) pasa a continua y ambar, (2) se ensancha y (3) se redirige.
+      if (this.animandoA && f.desdeIncierto && f.viejo) {
+        this.flechaDesdeIncierta(f, d, filas, indice, hijos);
+        return;
+      }
       if (this.animandoA && f.cambio) {
         // La flecha que cambio: si iba a otro lado, la punta se desliza del destino viejo al nuevo;
         // si no iba a ninguno, se va dibujando (si el puntero era NULL, primero la palabra da paso al punto).
@@ -4188,13 +4307,6 @@ export class Figura {
         if (!puntos) return;
       }
       const grupo = this.grupoDeFlecha(f, d, puntos, indice);
-      // La flecha que iba a un "?": el "?" se queda donde estaba y se desvanece mientras la punta se desliza.
-      if (this.animandoA && f.desdeIncierto && f.viejo) {
-        const vieja = this.rutaPuntos(f, f.viejo, filas);
-        const marca = texto(vieja[vieja.length - 1].x + 6, vieja[vieja.length - 1].y + 4, '?', 'rep-incierto-texto');
-        marca.style.opacity = String(Math.max(0, 1 - this.kA));
-        grupo.append(marca);
-      }
       hijos.push(grupo);
     });
     // Las flechas que se retiran, resaltadas antes (ver "retencion" en mostrar). Si el puntero sigue ahi y su flecha termina
