@@ -56,6 +56,7 @@ const ENCABEZADO = 12; // lo que ocupa la direccion sobre un bloque
 const ALTO_INDICE = 17;
 const PUNTA_INDICE = 5;
 const RENGLON_INDICE = ALTO_INDICE + PUNTA_INDICE + 4;
+const SEPARACION_INDICE = 5; // (entre los numeros de las casillas y la muesca: el numero crece cuando se lo resalta)
 // La forma de una celda de indice: un globo de esquinas redondeadas con una muesca arriba, en el medio, que senala la casilla (las
 // referencias la dibujan igual).
 export function formaDeCeldaIndice(w, t = PUNTA_INDICE, h = ALTO_INDICE) {
@@ -1544,7 +1545,7 @@ export class Figura {
     if (!raiz || !objetivo || !objetivo.ruta || !duracion || sinMovimiento()) return 0;
     const halo = getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6';
     const sin = { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' };
-    const con = { transform: 'scale(1.9)', fill: halo, filter: `drop-shadow(0 0 4px ${halo})` };
+    const con = { transform: 'scale(1.4)', fill: halo, filter: `drop-shadow(0 0 4px ${halo})` };
     let animados = 0;
     for (let n = 1; n <= objetivo.ruta.length; n++) {
       if (typeof objetivo.ruta[n - 1] !== 'number') continue;
@@ -1555,6 +1556,20 @@ export class Figura {
         x.style.transformBox = 'fill-box';
         x.style.transformOrigin = 'center';
         x.animate([{ ...sin }, { ...con, offset: 0.3 }, { ...con, offset: 0.7 }, { ...sin }], { duration: duracion, delay: retraso, easing: 'ease-in-out' });
+      }
+      // (vista simplificada) La celda de indice que senala esa casilla, a la par: crece desde la muesca, resplandece y toma el mismo color.
+      for (const g of raiz.querySelectorAll(`g.rep-indice-g[data-i="${k}"]`)) {
+        const cuerpo = g.querySelector('.rep-indice-cuerpo');
+        if (!cuerpo || !cuerpo.animate) continue;
+        cuerpo.style.transformBox = 'fill-box';
+        cuerpo.style.transformOrigin = 'center top';
+        const opciones = { duration: duracion, delay: retraso, easing: 'ease-in-out' };
+        const crece = { transform: 'scale(1.08)', filter: `drop-shadow(0 0 3px ${halo})` };
+        cuerpo.animate([{ ...sin }, { ...crece, offset: 0.3 }, { ...crece, offset: 0.7 }, { ...sin }], opciones);
+        const borde = cuerpo.querySelector('.rep-celda-indice');
+        const letra = cuerpo.querySelector('.rep-texto-indice');
+        if (borde) borde.animate([{}, { stroke: halo, offset: 0.3 }, { stroke: halo, offset: 0.7 }, {}], opciones);
+        if (letra) letra.animate([{}, { fill: halo, offset: 0.3 }, { fill: halo, offset: 0.7 }, {}], opciones);
       }
     }
     return animados;
@@ -3087,7 +3102,7 @@ export class Figura {
       return ps.every((q) => q.a === ps[0].a) && enVista.has(ps[0].a) ? ps[0].a : null;
     };
     // ---- (arreglos) Un arreglo de una dimension, de casillas simples (no una cadena ni una tabla): los punteros a sus elementos van encima
-    // de la casilla que senalan (un arreglo de la pila asi va en la zona de la lista, como un nodo) y sus celdas de indice, debajo.
+    // de la casilla que senalan y sus celdas de indice, debajo. Todos van en la zona de la lista, como un nodo.
     const lineal = (v) => Boolean(v) && v.k === 'arr' && !esCadena(v) && v.elems.length > 0 && v.elems.every((e) => e.k !== 'arr' && e.k !== 'est');
     const porIdVar = new Map(todas.map((x) => [x.v.id, x]));
     const bloquePorId = new Map(visibles.map((b) => [b.id, b]));
@@ -3122,11 +3137,9 @@ export class Figura {
     for (const lista of celdasIndice.values()) {
       for (const c of lista) if (lista.some((o) => o !== c && o.texto === c.texto)) c.rotulo = `${c.texto} (${c.funcion})`;
     }
-    const arreglosEnLista = new Set();
-    for (const x of todas) {
-      const c = x.v.valor.k === 'ptr' ? celdaDePuntero(x.v.valor) : null;
-      if (c && c.pila) arreglosEnLista.add(c.a);
-    }
+    // (todos los arreglos de una dimension van en la zona de la lista, recorridos o no: asi no cambian de zona cuando un puntero empieza
+    // a senalarlos)
+    const arreglosEnLista = new Set(todas.filter((x) => lineal(x.v.valor)).map((x) => x.v.id));
     const arreglosPila = [];
     const datosZona = [];
     const punteros = [];
@@ -3281,7 +3294,7 @@ export class Figura {
         it.renglon = r;
         renglones = Math.max(renglones, r + 1);
       }
-      return { items, alto: 2 + renglones * RENGLON_INDICE, minX: Math.min(0, ...items.map((i) => i.x)), maxX: Math.max(0, ...items.map((i) => i.x + i.w)) };
+      return { items, alto: SEPARACION_INDICE + renglones * RENGLON_INDICE, minX: Math.min(0, ...items.map((i) => i.x)), maxX: Math.max(0, ...items.map((i) => i.x + i.w)) };
     };
     const celdasAbajo = new Map(); // id del arreglo -> { medida, x, y }: donde va el borde izquierdo del arreglo y donde empiezan sus celdas
     // (con lugar, siempre, para la del indice que se pasa por uno: asi lo que sigue no se corre cuando el ciclo termina)
@@ -3509,16 +3522,20 @@ export class Figura {
     // una variable): un globo hueco con la muesca hacia arriba, hacia el numero de la casilla. Si el indice se sale del arreglo, en rojo.
     for (const [id, c] of celdasAbajo) {
       for (const it of c.medida.items) {
-        const clave = `ci|${id}|${it.texto}`;
+        const llave = `ci|${id}|${it.texto}`;
         const w = it.w;
         const t = PUNTA_INDICE;
         const h = ALTO_INDICE;
-        const g = el('g', { class: 'rep-pieza rep-indice-g' + (it.afuera ? ' rep-indice-afuera' : ''), 'data-celda-indice': clave });
+        // ("data-i": la casilla que senala, con la misma clave que su numero, para resaltarla junto con el: ver pulsarIndice)
+        const g = el('g', { class: 'rep-pieza rep-indice-g' + (it.afuera ? ' rep-indice-afuera' : ''), 'data-celda-indice': llave, 'data-i': clave(id, [it.k]) });
         raiz.append(g);
-        g.append(el('path', { d: formaDeCeldaIndice(w, t, h), class: 'rep-celda-indice' }));
-        g.append(texto(w / 2, t + h / 2 + 4, it.texto, 'rep-texto-indice', { 'text-anchor': 'middle' }));
-        const hasta = { x: c.x + it.x, y: c.y + 2 + it.renglon * RENGLON_INDICE };
-        bloques.set(clave, { id: clave, g, hasta, ...hasta, w, h: t + h, fila: null, columna: null, celdaIndice: true });
+        // (el globo y el texto van en un grupo propio, sin la posicion de la pieza: asi se lo puede agrandar desde la muesca)
+        const cuerpo = el('g', { class: 'rep-indice-cuerpo' });
+        g.append(cuerpo);
+        cuerpo.append(el('path', { d: formaDeCeldaIndice(w, t, h), class: 'rep-celda-indice' }));
+        cuerpo.append(texto(w / 2, t + h / 2 + 4, it.texto, 'rep-texto-indice', { 'text-anchor': 'middle' }));
+        const hasta = { x: c.x + it.x, y: c.y + SEPARACION_INDICE + it.renglon * RENGLON_INDICE };
+        bloques.set(llave, { id: llave, g, hasta, ...hasta, w, h: t + h, fila: null, columna: null, celdaIndice: true });
       }
     }
     return { marcosG: new Map(), bloques, filas, alto, ancho, x0: X0, derechaPila: 0, huerfanos, visibles, anchoDisponible: disponible };
