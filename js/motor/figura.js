@@ -714,12 +714,13 @@ class Pintor {
 
 // Cuanto mide la cabeza de una flecha (y de que grosor es su trazo) segun como se dibuja (ver grupoDeFlecha): la que llega (ambar), la que se
 // retira y la que acaba de pasar a rojo son mas gruesas (3), y la cabeza escala con el grosor (6 o 7 veces).
+const PUNTA_GRUESA = 14; // (la punta de una flecha gruesa, en px: ver los marcadores "-gruesa" en construir)
 function medidasDeCabeza(f) {
   const llega = Boolean(f.cambio) && !f.retirada;
   // (la de un puntero sin direccion, hacia un "?", se retira con su grosor: es corta y sale del medio de la casilla)
   const gruesa = llega || (Boolean(f.retirada) && !f.incierta) || Boolean(f.recienLiberada && f.muerto);
   const grosor = gruesa ? 3 : 1.6;
-  return { grosor, cabeza: (llega ? 6 : 7) * grosor };
+  return { grosor, gruesa, cabeza: gruesa ? PUNTA_GRUESA : 7 * grosor };
 }
 
 const largoDe = (puntos) => puntos.slice(1).reduce((suma, p, i) => suma + Math.hypot(p.x - puntos[i].x, p.y - puntos[i].y), 0);
@@ -2094,6 +2095,7 @@ export class Figura {
     for (const g of clon.querySelectorAll('.rep-flecha-g.rep-nueva')) {
       g.classList.remove('rep-nueva');
       for (const p of g.querySelectorAll('[marker-end="url(#rep-punta-nueva)"]')) p.setAttribute('marker-end', 'url(#rep-punta)');
+      for (const p of g.querySelectorAll('[marker-end$="-gruesa)"]')) p.setAttribute('marker-end', p.getAttribute('marker-end').replace('-gruesa)', ')'));
     }
     for (const e of clon.querySelectorAll('.rep-etiqueta-nueva')) e.classList.remove('rep-etiqueta-nueva');
     for (const e of clon.querySelectorAll('.rep-celda.rep-cambio')) e.classList.remove('rep-cambio');
@@ -2103,6 +2105,8 @@ export class Figura {
     for (const g of gruesas) {
       g.classList.remove('rep-retirada', 'rep-roja-nueva');
       for (const trazo of g.querySelectorAll('.rep-flecha')) {
+        const marca = trazo.getAttribute('marker-end');
+        if (marca && marca.endsWith('-gruesa)')) trazo.setAttribute('marker-end', marca.replace('-gruesa)', ')'));
         if (trazo.animate) trazo.animate([{ strokeWidth: '3px' }, { strokeWidth: '1.6px' }], { duration: 0.2 * u, easing: 'ease-out' });
       }
     }
@@ -3661,7 +3665,15 @@ export class Figura {
       '<marker id="rep-punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza"/></marker>' +
       '<marker id="rep-punta-mala" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-mala"/></marker>' +
       '<marker id="rep-punta-incierta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-incierta"/></marker>' +
-      '<marker id="rep-punta-nueva" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-nueva"/></marker>' +
+      // (las puntas de las flechas gruesas, la que llega, la que se retira y la que acaba de pasar a roja, miden 14 px fijos: no crecen con
+      // el trazo, que las hacia de 18 a 21 px y en una flecha corta tapaban el cuerpo)
+      '<marker id="rep-punta-nueva" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="' + PUNTA_GRUESA + '" markerHeight="' + PUNTA_GRUESA + '" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-nueva"/></marker>' +
+      // (la del trazo azul que se expande y se desvanece al liberar el bloque: de tamano fijo, el de una punta normal; si creciera con el
+      // trazo, por un instante seria enorme)
+      '<marker id="rep-punta-fija" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11.2" markerHeight="11.2" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza"/></marker>' +
+      '<marker id="rep-punta-gruesa" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="' + PUNTA_GRUESA + '" markerHeight="' + PUNTA_GRUESA + '" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza"/></marker>' +
+      '<marker id="rep-punta-mala-gruesa" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="' + PUNTA_GRUESA + '" markerHeight="' + PUNTA_GRUESA + '" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-mala"/></marker>' +
+      '<marker id="rep-punta-incierta-gruesa" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="' + PUNTA_GRUESA + '" markerHeight="' + PUNTA_GRUESA + '" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-incierta"/></marker>' +
       '<marker id="rep-punta-vieja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-vieja"/></marker>' +
       // El rayado de los bloques liberados: lineas diagonales, para que no dependa solo del color.
       '<pattern id="rep-rayado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="rep-rayado-linea"/></pattern>';
@@ -4068,16 +4080,19 @@ export class Figura {
     // (mientras la flecha mide menos que su punta, se dibuja sin ella: si no, la punta se dibuja hacia atras desde el extremo y tapa la
     // casilla de la que sale; pasa mientras una flecha nace o se recoge)
     const sinPunta = largoDe(puntos) < medidasDeCabeza(f).cabeza + 2;
+    // (una flecha gruesa lleva la punta de su tamano fijo: ver PUNTA_GRUESA)
+    const gruesa = medidasDeCabeza(f).gruesa && (f.cambio || retirada || rojaNueva);
+    const conGrosor = (marca) => (gruesa && marca !== 'url(#rep-punta-nueva)' && marca !== 'url(#rep-punta-vieja)' ? marca.replace(')', '-gruesa)') : marca);
     g.append(
       el('path', {
         d: trazado,
         class: 'rep-flecha' + (incierta ? ' rep-flecha-incierta' : punteada ? ' rep-flecha-mala' : liberada ? ' rep-flecha-liberada' : ''),
-        ...(sinPunta ? {} : { 'marker-end': incierta ? 'url(#rep-punta-incierta)' : punteada || liberada ? 'url(#rep-punta-mala)' : marcaNormal }),
+        ...(sinPunta ? {} : { 'marker-end': conGrosor(incierta ? 'url(#rep-punta-incierta)' : punteada || liberada ? 'url(#rep-punta-mala)' : marcaNormal) }),
       })
     );
     // En el paso en que se libera el bloque, la flecha pasa de azul a rojo con un fundido.
     if (liberada && f.recienLiberada && this.fundir && this.fase === 'FIN') {
-      g.append(el('path', { d: trazado, class: 'rep-flecha rep-fundido', 'marker-end': 'url(#rep-punta)' }));
+      g.append(el('path', { d: trazado, class: 'rep-flecha rep-fundido', 'marker-end': 'url(#rep-punta-fija)' }));
     }
     // Al final de la que no sabe adonde va, un "?" (magenta); al final de la que apunta a algo que ya no esta, una "×" (roja):
     // no se sabe frente a no hay nada. El "✗" queda para el falso de una condicion.

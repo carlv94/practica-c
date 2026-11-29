@@ -197,8 +197,11 @@ function muestraDeFlecha(e) {
   const s = svgDe(132, 26);
   const id = `ley-punta-${++contador}`;
   const [clasePunta, tam] = PUNTAS[e.punta];
+  // (las flechas gruesas, la que llega y la que se retira, con la punta de 14 px fijos, como en la figura)
+  const gruesa = e.grupo === 'rep-nueva' || e.grupo === 'rep-retirada';
+  const medida = gruesa ? 'markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14"' : `markerWidth="${tam}" markerHeight="${tam}"`;
   const defs = document.createElementNS(SVG, 'defs');
-  defs.innerHTML = `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${tam}" markerHeight="${tam}" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="${clasePunta}"/></marker>`;
+  defs.innerHTML = `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" ${medida} orient="auto"><path d="M0,0 L10,5 L0,10 z" class="${clasePunta}"/></marker>`;
   s.append(defs);
   const g = document.createElementNS(SVG, 'g');
   g.setAttribute('class', 'rep-flecha-g' + (e.grupo ? ' ' + e.grupo : ''));

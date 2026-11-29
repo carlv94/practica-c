@@ -1673,7 +1673,8 @@ import { corregir } from '../js/corrector.js';
                 // la bajada es lo que mide la cabeza (menos medio trazo): la base de la cabeza queda a la altura del borde de arriba del carril
                 const gruesa = Boolean(f.cambio && !f.retirada) || Boolean(f.retirada) || Boolean(f.recienLiberada && f.muerto);
                 const grosor = gruesa ? 3 : 1.6;
-                const minima = ((f.cambio && !f.retirada ? 6 : 7) * grosor) - grosor / 2;
+                // (la punta de una flecha gruesa mide 14 px fijos; la de una normal, 7 veces el trazo)
+                const minima = (gruesa ? 14 : 7 * grosor) - grosor / 2;
                 if (b.y - a.y < minima - 0.6) throw new Error('la bajada final (' + (b.y - a.y) + ') tiene que alcanzar a la cabeza (' + minima + ')');
                 // el carril horizontal queda encima de la fila (no a la altura de las casillas)
                 const antes = puntos[puntos.length - 3];
