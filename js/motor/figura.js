@@ -4025,7 +4025,9 @@ export class Figura {
         if (y1 <= T.y) {
           // (la columna por donde entra es la de la casilla llevada al nodo: si la casilla se corre de a poco, la flecha tambien)
           const xl = Math.max(T.x + 8 + lado, Math.min(T.x + T.w - 8 - lado, sx));
-          const doblez = y1 + Math.min((T.y - y1) / 2, 13);
+          // (el tramo final, el que baja al destino, mide al menos lo que la punta: si no, el cuerpo dobla por debajo de la base de la punta y
+          // se lo ve al costado de ella, como pasaba con la punta gruesa mientras la casilla se corre, en p++ por una cadena)
+          const doblez = Math.max(y1 + 3, Math.min(y1 + Math.min((T.y - y1) / 2, 13), T.y - medidasDeCabeza(f).cabeza - 2));
           const directa = Math.abs(xl - sx) < 0.5 ? [{ x: sx, y: y1 }, { x: sx, y: T.y }] : [{ x: sx, y: y1 }, { x: sx, y: doblez }, { x: xl, y: doblez }, { x: xl, y: T.y }];
           // Si una casilla que se corre empieza a pasar por encima de algo que esta quieto, la flecha no cambia de golpe al rodeo:
           // pasa de a poco, a medida que la columna se mete en lo que estorba (del todo a los 40 px).
@@ -4348,7 +4350,10 @@ export class Figura {
       if (this.animandoA && f.cambio) {
         // La flecha que cambio: si iba a otro lado, la punta se desliza del destino viejo al nuevo;
         // si no iba a ninguno, se va dibujando (si el puntero era NULL, primero la palabra da paso al punto).
-        if (f.viejo) puntos = unir(this.rutaPuntos(f, f.viejo, filas), puntos, this.kA);
+        // (de una flecha corta a otra, en la vista simplificada, como p++ o aux = aux->sig: se deforma de un recorrido al otro; uniendo punto
+        // con punto, el tramo que baja al destino empezaba casi sin largo y el cuerpo doblaba por debajo de la base de la punta)
+        if (f.viejo && f.viejo.tipo === 'encima' && d.tipo === 'encima' && this.escena.vista === 'abstracta') puntos = mezclar(this.rutaPuntos(f, f.viejo, filas), puntos, this.kA);
+        else if (f.viejo) puntos = unir(this.rutaPuntos(f, f.viejo, filas), puntos, this.kA);
         else if (f.desdeNulo && !f.tarde) {
           this.nuloQueSale(f, Math.min(1, this.kA / 0.25), hijos);
           puntos = recortar(puntos, largoDe(puntos) * Math.max(0, (this.kA - 0.25) / 0.75));
