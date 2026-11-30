@@ -55,6 +55,11 @@ export const CASOS_DEL_MOTOR = [
   // --------------------------------------------------------------- lectura
   { nombre: 'scanf de enteros y decimales', codigo: `int main() { int a; float b; double c; scanf("%d %f %lf", &a, &b, &c); printf("%d %.1f %.2f", a, b, c); return 0; }`, entrada: '4 2.5 7.25', espera: { salida: '4 2.5 7.25' } },
   { nombre: 'scanf de una cadena', codigo: `int main() { char nombre[20]; scanf("%s", nombre); printf("Hola %s", nombre); return 0; }`, entrada: 'Ana', espera: { salida: 'Hola Ana' } },
+  { nombre: 'gets lee la linea completa, con sus espacios (tambien los del final)', codigo: `int main() { char t[51]; gets(t); printf("[%s]", t); return 0; }`, entrada: '  el   gobierno anuncia  \notra', espera: { salida: '[  el   gobierno anuncia  ]' } },
+  { nombre: 'gets despues de scanf("%d") toma el Enter que quedo: una linea vacia', codigo: `int main() { int n; char t[20]; scanf("%d", &n); gets(t); printf("%d [%s]", n, t); gets(t); printf(" [%s]", t); return 0; }`, entrada: '20\nNuevas \n', espera: { salida: '20 [] [Nuevas ]' } },
+  { nombre: 'gets sin nada que leer devuelve NULL y no cambia la cadena', codigo: `int main() { char t[10] = "hola"; if (gets(t) == NULL) printf("NULL %s", t); return 0; }`, entrada: '', espera: { salida: 'NULL hola' } },
+  { nombre: 'gets con una linea que no entra es un error', codigo: `int main() { char t[4]; gets(t); return 0; }`, entrada: 'demasiado', espera: { error: 'FUERA_DE_RANGO' } },
+  { nombre: 'ctype.h: toupper, tolower e is...', codigo: `#include <ctype.h>\nint main() { printf("%c%c%c %d%d%d%d%d%d%d", toupper('a'), tolower('Q'), toupper('3'), isupper('A'), islower('A'), isalpha('z'), isdigit('7'), isspace('\\t'), isalnum('_'), ispunct('!')); return 0; }`, espera: { salida: 'Aq3 1011101' } },
   {
     nombre: 'la consola intercala lo que se tipeo: cada linea entera, cuando se lee su primer valor (la salida no cambia)',
     codigo: `int main() { int n; int a; int b; printf("N: "); scanf("%d", &n); printf("Datos: "); scanf("%d", &a); scanf("%d", &b); printf("%d", n + a + b); return 0; }`,

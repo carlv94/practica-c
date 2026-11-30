@@ -142,6 +142,17 @@ export class Entrada {
     return this.texto.slice(inicio, this.pos);
   }
 
+  // (gets) La linea que sigue, hasta el Enter (que se consume y no se devuelve); null si no queda nada. Un Enter que quedo sin leer
+  // (despues de un scanf("%d")) es una linea vacia.
+  linea() {
+    if (this.agotada) return null;
+    const fin = this.texto.indexOf('\n', this.pos);
+    const hasta = fin < 0 ? this.texto.length : fin;
+    const texto = this.texto.slice(this.pos, hasta);
+    this.pos = fin < 0 ? hasta : fin + 1;
+    return texto;
+  }
+
   caracter() {
     if (this.agotada) return null;
     return this.texto[this.pos++];

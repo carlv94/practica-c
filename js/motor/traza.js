@@ -49,8 +49,9 @@
 //              de cada vuelta (i++), que se acaba de ejecutar
 //   errorEn:   (solo en la fotografia de un error que lo sabe: leer una casilla sin valor, llegar afuera de un arreglo) { a, ruta }: la casilla
 //              donde ocurrio
-//   celdasIndice: (si el programa usa arreglos con un indice, v[i] o v[i + 1]) [{ a, texto, k, funcion, de? }]: las celdas de indice que se
-//              ven ahora, con lo que vale cada indice (ver celdasDeIndice)
+//   celdasIndice: (si el programa usa arreglos con un indice, v[i] o v[i + 1]) [{ a, texto, k, funcion, de?, fila }]: las celdas de indice
+//              que se ven ahora, con lo que vale cada indice y su renglon (ver celdasDeIndice y tramosDeIndice)
+//   filasIndice: { id del arreglo: renglones }: el lugar que reserva cada arreglo para sus celdas de indice (ver tramosDeIndice)
 //
 // Cada variable o bloque es { id, nombre, tipo, dir, tam, vivo, valor }. Un valor es:
 //   { k: 'num', v, t, enum? }         un numero (t: el tipo; enum: el nombre del valor, si es de un enumerado)
@@ -167,17 +168,18 @@ function variablesDelMarco(m) {
 export const ECO_ABRE = String.fromCharCode(0xe000);
 export const ECO_CIERRA = String.fromCharCode(0xe001);
 
-// Lo que vale cada celda de indice (ver indicesDelCodigo en interprete.js) en este momento: [{ a, texto, k, funcion, de? }], con "a" el id
-// del arreglo (o del puntero con que se lo recorre), "k" lo que vale el indice y "de" el id de la variable, si el indice es solo una
-// variable. Va la de una variable que tiene valor, en la ultima llamada de su funcion; la de una cuenta, solo mientras la funcion en
-// curso es la suya y se esta en las lineas donde esta escrita (el ciclo). null si no hay ninguna.
+// Lo que vale cada celda de indice (ver indicesDelCodigo en interprete.js) en este momento: [{ a, texto, k, funcion, de?, e, estado }],
+// con "a" el id del arreglo (o del puntero con que se lo recorre), "k" lo que vale el indice, "de" el id de la variable, si el indice es
+// solo una variable, "e" el numero de la celda (su lugar en indicesFijos) y "estado": 'dentro' si la funcion en curso es la suya y se
+// esta en uno de sus lugares (el ciclo donde se usa, o la sentencia), 'llamada' si su funcion llamo a otra, 'fuera' si no. Son las
+// candidatas: todas las que se pueden calcular (en la ultima llamada de su funcion); al terminar, tramosDeIndice deja las que se ven.
 function celdasDeIndice(motor, linea) {
   const entradas = motor.indicesFijos;
   if (!entradas || !entradas.length) return null;
   const globales = new Map(motor.memoria.globales.filter((r) => r.clave).map((r) => [r.clave, r]));
   const tope = motor.marcos.length - 1;
   const salida = [];
-  for (const e of entradas) {
+  for (const [ne, e] of entradas.entries()) {
     let m = -1;
     for (let i = tope; i >= 0; i--) {
       if (motor.marcos[i].funcion === e.funcion) {
@@ -186,7 +188,7 @@ function celdasDeIndice(motor, linea) {
       }
     }
     if (m < 0) continue;
-    if (!e.de && (m !== tope || linea == null || linea < e.desde || linea > e.hasta)) continue;
+    const estado = m !== tope ? 'llamada' : linea != null && e.lugares.some((l) => linea >= l.desde && linea <= l.hasta) ? 'dentro' : 'fuera';
     const delMarco = new Map();
     for (const a of motor.marcos[m].ambitos) for (const v of a.values()) if (v.reserva.clave) delMarco.set(v.reserva.clave, v.reserva);
     const buscar = (clave) => delMarco.get(clave) || globales.get(clave) || null;
@@ -195,9 +197,113 @@ function celdasDeIndice(motor, linea) {
     const k = calcularIndice(e.arbol, buscar, motor.macros);
     if (k == null) continue;
     const de = e.de ? buscar(e.de) : null;
-    salida.push({ a: arreglo.id, texto: e.texto, k, funcion: e.funcion, ...(de ? { de: de.id } : {}) });
+    salida.push({ a: arreglo.id, texto: e.texto, k, funcion: e.funcion, ...(de ? { de: de.id } : {}), e: ne, estado });
   }
   return salida.length ? salida : null;
+}
+
+// Al terminar la ejecucion: de las celdas candidatas de cada fotografia, deja las que se ven, cada una con su renglon ("fila"), y en
+// "filasIndice" ({ id del arreglo: renglones }) el lugar que reserva cada arreglo. Una celda se ve en sus tramos: desde que se entra a uno
+// de sus lugares (el ciclo de mas afuera donde se usa, o la sentencia) hasta que se sale (sus llamadas cuentan como adentro). Entre dos
+// tramos sigue a la vista si en el medio no se uso otra celda del mismo arreglo (una sin variables en comun: j - 1 no cuenta contra j); si
+// se uso, desaparece y vuelve en el tramo siguiente.
+// Antes del primero y despues del ultimo no se ve. Cada celda conserva su renglon mientras se ve, y el arreglo reserva, desde que aparece
+// su primera celda hasta que se va la ultima, los renglones de la mayor cantidad de celdas que tiene a la vez: asi la figura no salta.
+export function tramosDeIndice(traza, entradas) {
+  const n = traza.length;
+  // (dos celdas con una variable en comun, como j y j - 1, no son "otro indice": una no hace desaparecer a la otra)
+  const variables = (a) => (a.k === 'var' ? [a.clave] : a.k === 'op' ? [...variables(a.l), ...variables(a.r)] : a.x ? variables(a.x) : []);
+  const deCelda = entradas.map((e) => new Set(variables(e.arbol)));
+  const compartenVariable = (e1, e2) => [...deCelda[e1]].some((v) => deCelda[e2].has(v));
+  // de cada celda y cada arreglo (una celda puede llegar a distintos arreglos: un parametro, en dos llamadas): sus estados, paso a paso
+  const series = new Map(); // `${e}|${a}` -> { e, a, estados: [] }
+  traza.forEach((f, t) => {
+    for (const c of f.celdasIndice || []) {
+      const llave = `${c.e}|${c.a}`;
+      if (!series.has(llave)) series.set(llave, { e: c.e, a: c.a, estados: new Array(n).fill(null) });
+      series.get(llave).estados[t] = c.estado;
+    }
+  });
+  // los tramos: [desde, hasta] (fotografias), de 'dentro' a 'dentro', pasando por 'llamada', sin cortes
+  for (const s of series.values()) {
+    s.tramos = [];
+    let inicio = -1;
+    let ultimo = -1;
+    for (let t = 0; t <= n; t++) {
+      const st = t < n ? s.estados[t] : null;
+      if (st === 'dentro') {
+        if (inicio < 0) inicio = t;
+        ultimo = t;
+      } else if (st !== 'llamada' && inicio >= 0) {
+        s.tramos.push([inicio, ultimo]);
+        inicio = -1;
+      }
+    }
+  }
+  const porArreglo = new Map();
+  for (const s of series.values()) {
+    if (!porArreglo.has(s.a)) porArreglo.set(s.a, []);
+    porArreglo.get(s.a).push(s);
+  }
+  const visible = new Map(); // llave -> Set de fotografias
+  for (const lista of porArreglo.values()) {
+    for (const s of lista) {
+      const ve = new Set();
+      s.tramos.forEach(([d, h], i) => {
+        for (let t = d; t <= h; t++) ve.add(t);
+        const sig = s.tramos[i + 1];
+        if (!sig) return;
+        // el hueco hasta el tramo siguiente: se llena si la celda sigue calculandose y ninguna otra del arreglo tuvo un tramo ahi
+        let lleno = true;
+        for (let t = h + 1; t < sig[0] && lleno; t++) if (s.estados[t] == null) lleno = false;
+        if (lleno) lleno = !lista.some((o) => o !== s && !compartenVariable(o.e, s.e) && o.tramos.some(([od, oh]) => od < sig[0] && oh > h));
+        if (lleno) for (let t = h + 1; t < sig[0]; t++) ve.add(t);
+      });
+      visible.set(`${s.e}|${s.a}`, ve);
+    }
+  }
+  // los renglones: el de una celda que ya se veia se conserva; una que aparece toma el primero libre
+  const filaDe = new Map(); // llave -> renglon (mientras se ve)
+  const reserva = new Map(); // arreglo -> { renglones, desde, hasta }
+  traza.forEach((f, t) => {
+    if (!f.celdasIndice) return;
+    const quedan = f.celdasIndice.filter((c) => visible.get(`${c.e}|${c.a}`).has(t));
+    for (const c of f.celdasIndice) if (!quedan.includes(c)) filaDe.delete(`${c.e}|${c.a}`);
+    const usadas = new Map(); // arreglo -> Set de renglones
+    const ocupar = (c, r) => {
+      if (!usadas.has(c.a)) usadas.set(c.a, new Set());
+      usadas.get(c.a).add(r);
+      c.fila = r;
+      filaDe.set(`${c.e}|${c.a}`, r);
+      const rv = reserva.get(c.a) || { renglones: 0, desde: t, hasta: t };
+      rv.renglones = Math.max(rv.renglones, r + 1);
+      rv.hasta = t;
+      reserva.set(c.a, rv);
+    };
+    const nuevas = [];
+    for (const c of quedan) {
+      const r = filaDe.get(`${c.e}|${c.a}`);
+      if (r != null) ocupar(c, r);
+      else nuevas.push(c);
+    }
+    for (const c of nuevas) {
+      let r = 0;
+      while (usadas.has(c.a) && usadas.get(c.a).has(r)) r++;
+      ocupar(c, r);
+    }
+    for (const c of quedan) {
+      delete c.e;
+      delete c.estado;
+    }
+    if (quedan.length) f.celdasIndice = quedan;
+    else delete f.celdasIndice;
+  });
+  for (const [a, rv] of reserva) {
+    for (let t = rv.desde; t <= rv.hasta; t++) {
+      if (!traza[t].filasIndice) traza[t].filasIndice = {};
+      traza[t].filasIndice[a] = rv.renglones;
+    }
+  }
 }
 
 // Lo que vale un indice (el arbol de indicesDelCodigo), con la cuenta de los enteros de C; null si alguna variable no tiene valor.

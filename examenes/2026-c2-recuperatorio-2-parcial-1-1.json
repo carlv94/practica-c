@@ -1,0 +1,382 @@
+{
+  "id": "2026-c2-recuperatorio-2-parcial-1-1",
+  "titulo": "Programación — 2.º recuperatorio del 1.er parcial (1)",
+  "detalle": "2.º cuatrimestre de 2026.",
+  "fecha": "2026-11-27",
+  "visibleDesde": "2026-11-28",
+  "ejercicios": [
+    {
+      "id": "ej1",
+      "titulo": "Los titulares del diario",
+      "puntos": 30,
+      "resumen": "Una cadena, sin funciones: quitar los espacios de más, poner mayúsculas e insertar una palabra corriendo los caracteres.",
+      "enunciado": "El diario digital de Orán revisa los titulares que cargan sus periodistas antes de publicarlos, ya que muchos llegan con espacios de más, mayúsculas mal colocadas o palabras faltantes.\n\nSe pide escribir un programa completo en lenguaje C que lea un titular (`CADENA` de hasta 50 caracteres) y realice lo siguiente:",
+      "ejemplo": "Titular ingresado:  \"  el   gobierno  anuncia obras  \"\nLuego de a):        \"el gobierno anuncia obras\"\nLuego de b):        \"El Gobierno Anuncia Obras\"\nLuego de c), con palabra \"Nuevas \" y posición 20:\n                    \"El Gobierno Anuncia Nuevas Obras\"",
+      "modulos": [
+        {
+          "id": "inicio",
+          "titulo": "Declaraciones y lectura",
+          "enunciado": "Leer un titular (`CADENA` de hasta 50 caracteres).",
+          "solucion": "  CADENA titular;\n  CADENA palabra;\n  int i;\n  int j;\n  int pos;\n  int largo;\n  int largoPalabra;\n\n  printf(\"Titular: \");\n  gets(titular);",
+          "explicacion": "Sin funciones, todas las variables del programa se declaran al comienzo del `main`. `CADENA` es un arreglo de 51 caracteres: 50 letras y el `'\\0'` del final. El titular se lee con `gets`, que lee la línea completa, con sus espacios, hasta el Enter. `scanf(\"%s\")` no sirve: se detiene en el primer espacio y dejaría solo la primera palabra (y sin los espacios de más que el inciso a) tiene que quitar). Ojo: `gets` no controla el tamaño de la cadena; si se escribe un texto más largo, escribe fuera del arreglo. El enunciado garantiza que el texto entra."
+        },
+        {
+          "id": "a",
+          "titulo": "Eliminar espacios duplicados",
+          "puntos": 9,
+          "enunciado": "Eliminar los espacios duplicados del titular, incluidos los del principio y del final, y mostrar el resultado.",
+          "solucion": "  i = 0;\n  j = 0;\n\n  while (titular[i] != '\\0') {\n    if (titular[i] != ' ' || (j > 0 && titular[j - 1] != ' ')) {\n      titular[j] = titular[i];\n      j++;\n    }\n\n    i++;\n  }\n\n  if (j > 0 && titular[j - 1] == ' ') {\n    j--;\n  }\n\n  titular[j] = '\\0';\n  printf(\"Luego de a): \\\"%s\\\"\\n\", titular);",
+          "explicacion": "Se recorre el titular con dos índices sobre la misma cadena: `i` lee cada carácter y `j` marca dónde se escribe el próximo que se conserva. Una letra se conserva siempre. Un espacio, solo si ya se escribió algo (`j > 0`: así se descartan los del principio) y lo último que se escribió no es un espacio (así se descartan los repetidos). Como `j` nunca pasa a `i`, se escribe sobre lo que ya se leyó y no se pierde nada. Al terminar puede quedar un espacio al final (si el titular terminaba en espacios): se lo descarta retrocediendo `j`. Por último, el `'\\0'` en `titular[j]` cierra la cadena; lo que queda después ya no forma parte de ella.",
+          "tituloDibujos": "Seguimiento de la cadena",
+          "introDibujos": "Un ejemplo corto: el titular `\"  el   sol \"`. ␣ marca un espacio, y en amarillo, lo que se acaba de escribir.",
+          "dibujos": [
+            {
+              "titulo": "El titular leído:",
+              "valores": [
+                "␣",
+                "␣",
+                "e",
+                "l",
+                "␣",
+                "␣",
+                "␣",
+                "s",
+                "o",
+                "l",
+                "␣",
+                "\\0"
+              ],
+              "texto": "`i` recorre todos los caracteres; `j` empieza en 0. Los dos primeros espacios se descartan: todavía no se escribió nada (`j` vale 0)."
+            },
+            {
+              "titulo": "Con `i` en 3:",
+              "valores": [
+                "e",
+                "l",
+                "e",
+                "l",
+                "␣",
+                "␣",
+                "␣",
+                "s",
+                "o",
+                "l",
+                "␣",
+                "\\0"
+              ],
+              "marca": [
+                0,
+                1
+              ],
+              "texto": "La `e` y la `l` se copiaron al comienzo, en las posiciones 0 y 1. `j` vale 2."
+            },
+            {
+              "titulo": "Con `i` en 6:",
+              "valores": [
+                "e",
+                "l",
+                "␣",
+                "l",
+                "␣",
+                "␣",
+                "␣",
+                "s",
+                "o",
+                "l",
+                "␣",
+                "\\0"
+              ],
+              "marca": [
+                2
+              ],
+              "texto": "El primer espacio después de `el` se conserva: lo último que se escribió es una letra. Los dos siguientes se descartan, porque lo último que se escribió es ese espacio. `j` vale 3."
+            },
+            {
+              "titulo": "Al terminar el recorrido:",
+              "valores": [
+                "e",
+                "l",
+                "␣",
+                "s",
+                "o",
+                "l",
+                "␣",
+                "s",
+                "o",
+                "l",
+                "␣",
+                "\\0"
+              ],
+              "marca": [
+                3,
+                4,
+                5,
+                6
+              ],
+              "texto": "Se copiaron `sol` y el espacio que la sigue. `j` vale 7."
+            },
+            {
+              "titulo": "Después del recorrido:",
+              "valores": [
+                "e",
+                "l",
+                "␣",
+                "s",
+                "o",
+                "l",
+                "\\0",
+                "s",
+                "o",
+                "l",
+                "␣",
+                "\\0"
+              ],
+              "marca": [
+                6
+              ],
+              "texto": "Lo último escrito es un espacio: `j` retrocede a 6 y ahí va el `'\\0'`. La cadena es `\"el sol\"`; lo que sigue al `'\\0'` quedó de antes y ya no cuenta."
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "titulo": "Capitalizar",
+          "puntos": 9,
+          "enunciado": "Capitalizar el titular: la primera letra de cada palabra en mayúscula y el resto en minúscula. Mostrar el resultado.",
+          "solucion": "  i = 0;\n\n  while (titular[i] != '\\0') {\n    if (i == 0 || titular[i - 1] == ' ') {\n      titular[i] = toupper(titular[i]);\n    } else {\n      titular[i] = tolower(titular[i]);\n    }\n\n    i++;\n  }\n\n  printf(\"Luego de b): \\\"%s\\\"\\n\", titular);",
+          "explicacion": "Una letra es la primera de una palabra si está al comienzo (`i == 0`) o después de un espacio: después del inciso a) no hay espacios al principio y las palabras están separadas por uno solo. Esa letra pasa a mayúscula con `toupper` y todas las demás pasan a minúscula con `tolower` (las dos son de la biblioteca `ctype.h`). Los espacios quedan como estaban, porque `toupper` y `tolower` devuelven sin cambios lo que no es una letra."
+        },
+        {
+          "id": "c",
+          "titulo": "Insertar una palabra",
+          "puntos": 12,
+          "enunciado": "Solicitar una palabra y una posición (comenzando desde 0) e insertar la palabra en el titular en dicha posición. Si la posición es mayor que la longitud del titular, la palabra se agrega al final. Si la posición es negativa, no se realiza la inserción. Puede asumir que el resultado cabe en la cadena. Este inciso debe resolverse **sin utilizar funciones de la biblioteca string.h**.",
+          "solucion": "  printf(\"Palabra: \");\n  gets(palabra);\n  printf(\"Posicion: \");\n  scanf(\"%d\", &pos);\n\n  if (pos < 0) {\n    printf(\"Posicion negativa: no se inserta la palabra\\n\");\n  } else {\n    largo = 0;\n\n    while (titular[largo] != '\\0') {\n      largo++;\n    }\n\n    largoPalabra = 0;\n\n    while (palabra[largoPalabra] != '\\0') {\n      largoPalabra++;\n    }\n\n    if (pos > largo) {\n      pos = largo;\n    }\n\n    for (i = largo; i >= pos; i--) {\n      titular[i + largoPalabra] = titular[i];\n    }\n\n    i = 0;\n\n    while (palabra[i] != '\\0') {\n      titular[pos + i] = palabra[i];\n      i++;\n    }\n\n    printf(\"Luego de c): \\\"%s\\\"\\n\", titular);\n  }",
+          "explicacion": "La palabra se lee con `gets` porque puede terminar en un espacio (`\"Nuevas \"`), que `scanf(\"%s\")` descartaría. Como no se pueden usar funciones de `string.h`, los largos del titular y de la palabra se cuentan con un `while` que avanza hasta el `'\\0'`. Una posición negativa no inserta nada, y una mayor que el largo se cambia por el largo: así la palabra va al final. Para abrir lugar, los caracteres desde `pos` hasta el `'\\0'` se corren `largoPalabra` lugares a la derecha, empezando por el último: si se empezara por el primero, se pisaría lo que todavía falta correr. Después, la palabra se copia en el hueco. El `'\\0'` se corrió junto con el resto, así que la cadena queda cerrada.",
+          "tituloDibujos": "Seguimiento de la cadena",
+          "introDibujos": "Un ejemplo corto: insertar `\"Gran \"` (con su espacio, 5 letras) en `\"El Sol\"` en la posición 3. ␣ marca un espacio, ? lo que no se sabe y en amarillo, lo que se acaba de escribir.",
+          "dibujos": [
+            {
+              "titulo": "Antes de insertar:",
+              "valores": [
+                "E",
+                "l",
+                "␣",
+                "S",
+                "o",
+                "l",
+                "\\0",
+                "?",
+                "?",
+                "?",
+                "?",
+                "?"
+              ],
+              "marca": [
+                3
+              ],
+              "texto": "`largo` vale 6 y `largoPalabra` vale 5. La palabra va en la posición 3, donde ahora está la `S`."
+            },
+            {
+              "titulo": "Después de correr los caracteres:",
+              "valores": [
+                "E",
+                "l",
+                "␣",
+                "S",
+                "o",
+                "l",
+                "\\0",
+                "?",
+                "S",
+                "o",
+                "l",
+                "\\0"
+              ],
+              "marca": [
+                8,
+                9,
+                10,
+                11
+              ],
+              "texto": "Desde el `'\\0'` (posición 6) hasta la posición 3, cada carácter se copió 5 lugares más adelante, empezando por el último. Las posiciones 3 a 7 tienen lo que había antes: se van a pisar."
+            },
+            {
+              "titulo": "Después de copiar la palabra:",
+              "valores": [
+                "E",
+                "l",
+                "␣",
+                "G",
+                "r",
+                "a",
+                "n",
+                "␣",
+                "S",
+                "o",
+                "l",
+                "\\0"
+              ],
+              "marca": [
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "texto": "La palabra ocupa las posiciones 3 a 7. El titular es `\"El Gran Sol\"`."
+            }
+          ]
+        }
+      ],
+      "programa": "#include <stdio.h>\n#include <ctype.h>\n\ntypedef char CADENA[51];\n\nint main() {\n  CADENA titular;\n  CADENA palabra;\n  int i;\n  int j;\n  int pos;\n  int largo;\n  int largoPalabra;\n\n  printf(\"Titular: \");\n  gets(titular);\n\n  /* a) Eliminar los espacios duplicados */\n  i = 0;\n  j = 0;\n\n  while (titular[i] != '\\0') {\n    if (titular[i] != ' ' || (j > 0 && titular[j - 1] != ' ')) {\n      titular[j] = titular[i];\n      j++;\n    }\n\n    i++;\n  }\n\n  if (j > 0 && titular[j - 1] == ' ') {\n    j--;\n  }\n\n  titular[j] = '\\0';\n  printf(\"Luego de a): \\\"%s\\\"\\n\", titular);\n\n  /* b) Capitalizar el titular */\n  i = 0;\n\n  while (titular[i] != '\\0') {\n    if (i == 0 || titular[i - 1] == ' ') {\n      titular[i] = toupper(titular[i]);\n    } else {\n      titular[i] = tolower(titular[i]);\n    }\n\n    i++;\n  }\n\n  printf(\"Luego de b): \\\"%s\\\"\\n\", titular);\n\n  /* c) Insertar una palabra en una posicion */\n  printf(\"Palabra: \");\n  gets(palabra);\n  printf(\"Posicion: \");\n  scanf(\"%d\", &pos);\n\n  if (pos < 0) {\n    printf(\"Posicion negativa: no se inserta la palabra\\n\");\n  } else {\n    largo = 0;\n\n    while (titular[largo] != '\\0') {\n      largo++;\n    }\n\n    largoPalabra = 0;\n\n    while (palabra[largoPalabra] != '\\0') {\n      largoPalabra++;\n    }\n\n    if (pos > largo) {\n      pos = largo;\n    }\n\n    for (i = largo; i >= pos; i--) {\n      titular[i + largoPalabra] = titular[i];\n    }\n\n    i = 0;\n\n    while (palabra[i] != '\\0') {\n      titular[pos + i] = palabra[i];\n      i++;\n    }\n\n    printf(\"Luego de c): \\\"%s\\\"\\n\", titular);\n  }\n\n  return 0;\n}\n",
+      "entrada": "  el   gobierno  anuncia obras  \nNuevas \n20\n",
+      "nota": "La entrada de ejemplo es la del enunciado: el titular con espacios de más, la palabra `\"Nuevas \"` (con su espacio final) y la posición 20.",
+      "salida": "Titular: Luego de a): \"el gobierno anuncia obras\"\nLuego de b): \"El Gobierno Anuncia Obras\"\nPalabra: Posicion: Luego de c): \"El Gobierno Anuncia Nuevas Obras\"\n"
+    },
+    {
+      "id": "ej2",
+      "titulo": "La liga de fútbol barrial",
+      "puntos": 30,
+      "resumen": "Un vector de estructuras, sin funciones: carga con campos calculados, ordenamiento con desempate y un porcentaje.",
+      "enunciado": "La liga de fútbol barrial de Orán registra los resultados de la temporada en curso de sus N equipos (2 <= N <= 20).\n\nConsidere las siguientes declaraciones de tipos de referencia:",
+      "codigoDado": "typedef char CADENA[31];\ntypedef struct {\n  CADENA nombre;\n  int pj, pg, pe, pp; // jugados, ganados, empatados, perdidos\n  int gf, gc; // goles a favor y en contra\n  int puntos;\n  int difGol;\n} EQUIPO;",
+      "continua": "Se pide escribir un programa completo en lenguaje C que realice lo siguiente:",
+      "modulos": [
+        {
+          "id": "inicio",
+          "titulo": "Declaraciones",
+          "enunciado": "Escribir un programa completo en lenguaje C con las declaraciones de tipos de referencia.",
+          "solucion": "  EQUIPO equipos[20];\n  EQUIPO aux;\n  int n;\n  int i;\n  int j;\n  float efectividad;",
+          "explicacion": "Sin funciones, todas las variables del programa se declaran al comienzo del `main`: el vector con lugar para 20 equipos (el máximo de N) y `n`, la cantidad que se usa; los índices `i` y `j`; `aux`, para intercambiar dos equipos al ordenar; y `efectividad`, que es `float` porque es un porcentaje con decimales."
+        },
+        {
+          "id": "a",
+          "titulo": "Cargar los equipos",
+          "puntos": 12,
+          "enunciado": "Solicitar N (validado entre 2 y 20) y cargar un vector de `EQUIPO` ingresando, para cada equipo, los campos `nombre`, `pg`, `pe`, `pp`, `gf` y `gc`. En el mismo ciclo de carga, calcular los campos restantes: `pj` (`pg + pe + pp`), `puntos` (3 por partido ganado y 1 por empatado) y `difGol` (`gf − gc`). Se supone que todos los equipos jugaron al menos un partido.",
+          "solucion": "  do {\n    printf(\"Cantidad de equipos (2 a 20): \");\n    scanf(\"%d\", &n);\n  } while (n < 2 || n > 20);\n\n  for (i = 0; i < n; i++) {\n    while (getchar() != '\\n');\n    printf(\"Nombre del equipo %d: \", i + 1);\n    gets(equipos[i].nombre);\n    printf(\"Partidos ganados: \");\n    scanf(\"%d\", &equipos[i].pg);\n    printf(\"Partidos empatados: \");\n    scanf(\"%d\", &equipos[i].pe);\n    printf(\"Partidos perdidos: \");\n    scanf(\"%d\", &equipos[i].pp);\n    printf(\"Goles a favor: \");\n    scanf(\"%d\", &equipos[i].gf);\n    printf(\"Goles en contra: \");\n    scanf(\"%d\", &equipos[i].gc);\n    equipos[i].pj = equipos[i].pg + equipos[i].pe + equipos[i].pp;\n    equipos[i].puntos = 3 * equipos[i].pg + equipos[i].pe;\n    equipos[i].difGol = equipos[i].gf - equipos[i].gc;\n  }",
+          "explicacion": "N se pide con un `do...while` hasta que esté entre 2 y 20. En el ciclo de carga, el nombre se lee con `gets` porque puede tener espacios (`Los Pumas`), y antes se descarta el Enter que dejó el último `scanf` (`while (getchar() != '\\n');`): si no, `gets` lo tomaría como una línea vacía. Ojo: `gets` no controla el tamaño de la cadena; si se escribe un texto más largo, escribe fuera del arreglo. El enunciado garantiza que el texto entra. Los campos calculados se completan en el mismo ciclo, con los que se acaban de leer: `pj` es la suma de los partidos, `puntos` vale 3 por cada ganado y 1 por cada empatado, y `difGol` es la resta de los goles."
+        },
+        {
+          "id": "b",
+          "titulo": "Ordenar",
+          "puntos": 10,
+          "enunciado": "Ordenar el vector por puntos de mayor a menor. En caso de igualdad de puntos, ordenar por diferencia de gol de mayor a menor.",
+          "solucion": "  for (i = 0; i < n - 1; i++) {\n    for (j = 0; j < n - 1 - i; j++) {\n      if (equipos[j].puntos < equipos[j + 1].puntos || (equipos[j].puntos == equipos[j + 1].puntos && equipos[j].difGol < equipos[j + 1].difGol)) {\n        aux = equipos[j];\n        equipos[j] = equipos[j + 1];\n        equipos[j + 1] = aux;\n      }\n    }\n  }",
+          "explicacion": "Es un ordenamiento por burbujeo: en cada pasada se comparan equipos vecinos y se intercambian si están en el orden equivocado. Al terminar cada pasada, el último de los que quedan ya está en su lugar, por eso el `for` de adentro llega cada vez un lugar antes (`n - 1 - i`). Un equipo tiene que ir antes que el siguiente si tiene más puntos o, con los mismos puntos, más diferencia de gol; la condición dice lo contrario, cuándo hay que intercambiarlos. Las estructuras se intercambian completas, con una asignación cada una, usando `aux`. Si dos equipos empatan en puntos y en diferencia de gol, quedan en el orden en que estaban."
+        },
+        {
+          "id": "c",
+          "titulo": "Tabla y candidatos",
+          "puntos": 8,
+          "enunciado": "Mostrar la tabla de posiciones completa y listar los equipos con altas probabilidades de salir campeones, que son aquellos cuya efectividad supera el 70%, calculada como: *efectividad = puntos / (pj * 3) * 100*.",
+          "solucion": "  printf(\"\\nTabla de posiciones\\n\");\n  printf(\"Pos Equipo PJ PG PE PP GF GC DG Pts\\n\");\n\n  for (i = 0; i < n; i++) {\n    printf(\"%d %s %d %d %d %d %d %d %d %d\\n\", i + 1, equipos[i].nombre, equipos[i].pj, equipos[i].pg, equipos[i].pe, equipos[i].pp, equipos[i].gf, equipos[i].gc, equipos[i].difGol, equipos[i].puntos);\n  }\n\n  printf(\"\\nCon altas probabilidades de salir campeones:\\n\");\n\n  for (i = 0; i < n; i++) {\n    efectividad = (float) equipos[i].puntos / (equipos[i].pj * 3) * 100;\n\n    if (efectividad > 70) {\n      printf(\"%s (%.1f%%)\\n\", equipos[i].nombre, efectividad);\n    }\n  }",
+          "explicacion": "La tabla se muestra recorriendo el vector ya ordenado, así que la posición de cada equipo es `i + 1`. En la efectividad hay una trampa: `puntos` y `pj * 3` son enteros, y la división entre enteros descarta los decimales (`16 / 18` da 0, y la efectividad saldría 0). Por eso `puntos` se convierte a `float` antes de dividir: `(float) equipos[i].puntos`. Como todos jugaron al menos un partido, `pj * 3` nunca es 0. En el `printf`, `%%` muestra el signo de porcentaje."
+        }
+      ],
+      "programa": "#include <stdio.h>\n\ntypedef char CADENA[31];\ntypedef struct {\n  CADENA nombre;\n  int pj, pg, pe, pp; // jugados, ganados, empatados, perdidos\n  int gf, gc; // goles a favor y en contra\n  int puntos;\n  int difGol;\n} EQUIPO;\n\nint main() {\n  EQUIPO equipos[20];\n  EQUIPO aux;\n  int n;\n  int i;\n  int j;\n  float efectividad;\n\n  /* a) Cargar los equipos */\n  do {\n    printf(\"Cantidad de equipos (2 a 20): \");\n    scanf(\"%d\", &n);\n  } while (n < 2 || n > 20);\n\n  for (i = 0; i < n; i++) {\n    while (getchar() != '\\n');\n    printf(\"Nombre del equipo %d: \", i + 1);\n    gets(equipos[i].nombre);\n    printf(\"Partidos ganados: \");\n    scanf(\"%d\", &equipos[i].pg);\n    printf(\"Partidos empatados: \");\n    scanf(\"%d\", &equipos[i].pe);\n    printf(\"Partidos perdidos: \");\n    scanf(\"%d\", &equipos[i].pp);\n    printf(\"Goles a favor: \");\n    scanf(\"%d\", &equipos[i].gf);\n    printf(\"Goles en contra: \");\n    scanf(\"%d\", &equipos[i].gc);\n    equipos[i].pj = equipos[i].pg + equipos[i].pe + equipos[i].pp;\n    equipos[i].puntos = 3 * equipos[i].pg + equipos[i].pe;\n    equipos[i].difGol = equipos[i].gf - equipos[i].gc;\n  }\n\n  /* b) Ordenar por puntos y por diferencia de gol */\n  for (i = 0; i < n - 1; i++) {\n    for (j = 0; j < n - 1 - i; j++) {\n      if (equipos[j].puntos < equipos[j + 1].puntos || (equipos[j].puntos == equipos[j + 1].puntos && equipos[j].difGol < equipos[j + 1].difGol)) {\n        aux = equipos[j];\n        equipos[j] = equipos[j + 1];\n        equipos[j + 1] = aux;\n      }\n    }\n  }\n\n  /* c) Mostrar la tabla y los candidatos */\n  printf(\"\\nTabla de posiciones\\n\");\n  printf(\"Pos Equipo PJ PG PE PP GF GC DG Pts\\n\");\n\n  for (i = 0; i < n; i++) {\n    printf(\"%d %s %d %d %d %d %d %d %d %d\\n\", i + 1, equipos[i].nombre, equipos[i].pj, equipos[i].pg, equipos[i].pe, equipos[i].pp, equipos[i].gf, equipos[i].gc, equipos[i].difGol, equipos[i].puntos);\n  }\n\n  printf(\"\\nCon altas probabilidades de salir campeones:\\n\");\n\n  for (i = 0; i < n; i++) {\n    efectividad = (float) equipos[i].puntos / (equipos[i].pj * 3) * 100;\n\n    if (efectividad > 70) {\n      printf(\"%s (%.1f%%)\\n\", equipos[i].nombre, efectividad);\n    }\n  }\n\n  return 0;\n}\n",
+      "entrada": "5\nLos Pumas\n5\n1\n0\n14\n4\nJuventud Oran\n4\n0\n2\n9\n6\nSan Martin\n4\n0\n2\n11\n6\nEl Tribuno\n1\n1\n4\n5\n12\nAtletico Norte\n5\n0\n1\n13\n5\n",
+      "nota": "La entrada de ejemplo carga 5 equipos. `Juventud Oran` y `San Martin` empatan en 12 puntos: los ordena la diferencia de gol.",
+      "salida": "Cantidad de equipos (2 a 20): Nombre del equipo 1: Partidos ganados: Partidos empatados: Partidos perdidos: Goles a favor: Goles en contra: Nombre del equipo 2: Partidos ganados: Partidos empatados: Partidos perdidos: Goles a favor: Goles en contra: Nombre del equipo 3: Partidos ganados: Partidos empatados: Partidos perdidos: Goles a favor: Goles en contra: Nombre del equipo 4: Partidos ganados: Partidos empatados: Partidos perdidos: Goles a favor: Goles en contra: Nombre del equipo 5: Partidos ganados: Partidos empatados: Partidos perdidos: Goles a favor: Goles en contra: \nTabla de posiciones\nPos Equipo PJ PG PE PP GF GC DG Pts\n1 Los Pumas 6 5 1 0 14 4 10 16\n2 Atletico Norte 6 5 0 1 13 5 8 15\n3 San Martin 6 4 0 2 11 6 5 12\n4 Juventud Oran 6 4 0 2 9 6 3 12\n5 El Tribuno 6 1 1 4 5 12 -7 4\n\nCon altas probabilidades de salir campeones:\nLos Pumas (88.9%)\nAtletico Norte (83.3%)\n"
+    },
+    {
+      "id": "ej3",
+      "titulo": "Las notas del parcial",
+      "puntos": 40,
+      "resumen": "Un TAD lista enlazada en tres archivos: insertar al comienzo y al final, y recorrer con obtenerPos.",
+      "enunciado": "La cátedra de Programación registra las notas del parcial en una lista enlazada simple de enteros. Para facilitar la revisión, las notas de los alumnos aprobados (nota >= 6) se ubican al inicio de la lista y las de los desaprobados al final.",
+      "modulos": [
+        {
+          "id": "a",
+          "titulo": "libTADLista.h",
+          "puntos": 6,
+          "archivo": "libTADLista.h",
+          "enunciado": "Definir en `libTADLista.h` los tipos de datos (`BOOLEANO`, `NODO` con un campo entero `dato` y un puntero `sig`, y `LISTA`) y la interfaz del TAD con las operaciones sobre una `LISTA`.",
+          "solucion": "#ifndef LIBTADLISTA_H\n#define LIBTADLISTA_H\n\ntypedef enum {\n  FALSO,\n  VERDADERO\n} BOOLEANO;\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} NODO;\n\ntypedef NODO *LISTA;\n\nvoid crearLista(LISTA *lista);\nBOOLEANO esVacia(LISTA lista);\nvoid insertarInicio(LISTA *lista, int dato);\nvoid insertarFinal(LISTA *lista, int dato);\nBOOLEANO obtenerPos(LISTA lista, int pos, int *dato);\nvoid mostrarLista(LISTA lista);\nvoid liberarLista(LISTA *lista);\n\n#endif",
+          "explicacion": "Un TAD separa la interfaz de la implementación: este archivo declara los tipos y las operaciones, y `libTADLista.c` dice cómo se hacen. Las guardas (`#ifndef`, `#define`, `#endif`) evitan que el archivo se incluya dos veces. `NODO` es una estructura autorreferida: necesita un nombre (`struct nodo`) para declarar su campo `sig`, un puntero al nodo siguiente. Una `LISTA` es un puntero al primer nodo, que vale `NULL` si la lista está vacía. Las operaciones que pueden cambiar el comienzo de la lista (`crearLista`, las de insertar y `liberarLista`) la reciben por referencia (`LISTA *`); las que solo la recorren, por valor. `obtenerPos` devuelve el dato por referencia (`int *dato`) porque su valor de retorno ya dice si la posición existe."
+        },
+        {
+          "id": "b",
+          "titulo": "crearLista y esVacia",
+          "puntos": 4,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **crearLista**: inicializa una lista vacía; **esVacia**: retorna `VERDADERO` si la lista no tiene elementos.",
+          "solucion": "void crearLista(LISTA *lista) {\n  *lista = NULL;\n}\n\nBOOLEANO esVacia(LISTA lista) {\n  if (lista == NULL) {\n    return VERDADERO;\n  }\n\n  return FALSO;\n}",
+          "explicacion": "`crearLista` pone el puntero en `NULL`: una lista vacía no tiene ningún nodo. La recibe por referencia para cambiar la variable de quien llama. `esVacia` solo pregunta si ese puntero es `NULL`, y por eso la recibe por valor."
+        },
+        {
+          "id": "c",
+          "titulo": "insertarInicio",
+          "puntos": 5,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **insertarInicio**: recibe una lista por referencia y un entero, y lo inserta al comienzo de la lista.",
+          "solucion": "void insertarInicio(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}",
+          "explicacion": "Se pide memoria para un nodo nuevo con `malloc`; si no hay memoria, no se inserta nada. El nodo nuevo apunta al que era el primero (`nuevo->sig = *lista`) y pasa a ser el primero (`*lista = nuevo`). El orden de esas dos asignaciones importa: si se cambiara primero `*lista`, se perdería el resto de la lista. Con la lista vacía funciona igual: el nuevo nodo apunta a `NULL`."
+        },
+        {
+          "id": "d",
+          "titulo": "insertarFinal",
+          "puntos": 6,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **insertarFinal**: recibe una lista por referencia y un entero, y lo inserta al final de la lista.",
+          "solucion": "void insertarFinal(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n  NODO *aux;\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n  nuevo->sig = NULL;\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n  } else {\n    aux = *lista;\n\n    while (aux->sig != NULL) {\n      aux = aux->sig;\n    }\n\n    aux->sig = nuevo;\n  }\n}",
+          "explicacion": "El nodo nuevo va a ser el último, así que su `sig` es `NULL`. Si la lista está vacía, pasa a ser el primero. Si no, un puntero auxiliar recorre la lista hasta el último nodo (el que tiene `sig` en `NULL`) y el nuevo se enlaza ahí. Se recorre con `aux` y no con `*lista`: si se avanzara con `*lista`, se perdería el comienzo de la lista de quien llama."
+        },
+        {
+          "id": "e",
+          "titulo": "obtenerPos",
+          "puntos": 6,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **obtenerPos**: recibe una lista, una posición (comenzando desde 1) y un entero por referencia donde guarda el dato ubicado en esa posición; retorna `FALSO` si la posición no existe.",
+          "solucion": "BOOLEANO obtenerPos(LISTA lista, int pos, int *dato) {\n  int i = 1;\n\n  while (lista != NULL && i < pos) {\n    lista = lista->sig;\n    i++;\n  }\n\n  if (lista == NULL || pos < 1) {\n    return FALSO;\n  }\n\n  *dato = lista->dato;\n\n  return VERDADERO;\n}",
+          "explicacion": "Avanza por la lista contando las posiciones desde 1, hasta llegar a `pos` o al final. Si la lista se terminó antes (o la posición es menor que 1), la posición no existe y retorna `FALSO`. Si no, guarda el dato en la variable de quien llama, que llega por referencia (`*dato = ...`), y retorna `VERDADERO`. `lista` es una copia del puntero: avanzar con ella no cambia la lista de quien llama."
+        },
+        {
+          "id": "f",
+          "titulo": "mostrarLista y liberarLista",
+          "puntos": 4,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **mostrarLista**: muestra todos los elementos de la lista; **liberarLista**: libera la memoria de todos los nodos.",
+          "solucion": "void mostrarLista(LISTA lista) {\n  printf(\"Lista:\");\n\n  while (lista != NULL) {\n    printf(\" %d\", lista->dato);\n    lista = lista->sig;\n  }\n\n  printf(\"\\n\");\n}\n\nvoid liberarLista(LISTA *lista) {\n  NODO *aux;\n\n  while (*lista != NULL) {\n    aux = *lista;\n    *lista = (*lista)->sig;\n    free(aux);\n  }\n}",
+          "explicacion": "`mostrarLista` recorre los nodos con la copia del puntero que recibe, mostrando cada dato; la lista de quien llama no cambia. `liberarLista` libera los nodos de a uno: guarda el primero en `aux`, pasa el comienzo al siguiente y recién entonces lo libera, porque después de `free` ya no se puede leer su `sig`. Al terminar, la lista de quien llama queda en `NULL`: vacía, y no apuntando a memoria liberada."
+        },
+        {
+          "id": "g",
+          "titulo": "main: cargar las notas",
+          "puntos": 5,
+          "archivo": "main.c",
+          "enunciado": "En `main()`: solicitar N (N > 0) y cargar N notas validadas entre 1 y 10, insertando los aprobados al inicio y los desaprobados al final de la lista. Mostrar la lista resultante.",
+          "solucion": "  LISTA lista;\n  int n;\n  int i;\n  int nota;\n\n  crearLista(&lista);\n\n  do {\n    printf(\"Cantidad de notas: \");\n    scanf(\"%d\", &n);\n  } while (n <= 0);\n\n  for (i = 0; i < n; i++) {\n    do {\n      printf(\"Nota %d (1 a 10): \", i + 1);\n      scanf(\"%d\", &nota);\n    } while (nota < 1 || nota > 10);\n\n    if (nota >= 6) {\n      insertarInicio(&lista, nota);\n    } else {\n      insertarFinal(&lista, nota);\n    }\n  }\n\n  mostrarLista(lista);",
+          "explicacion": "Se crea la lista vacía y se pide N hasta que sea mayor que 0. Cada nota se pide hasta que esté entre 1 y 10. Una nota aprobada (6 o más) se inserta al comienzo y una desaprobada al final: así los aprobados quedan adelante y los desaprobados atrás. Los aprobados quedan en el orden inverso al de la carga, porque cada uno se pone delante de los anteriores."
+        },
+        {
+          "id": "h",
+          "titulo": "main: contar",
+          "puntos": 4,
+          "archivo": "main.c",
+          "enunciado": "En `main()`: recorrer la lista mediante las operaciones del TAD (sin acceder directamente a los nodos), contar cuántos alumnos aprobaron y cuántos desaprobaron, y mostrar el resultado. Al finalizar, liberar la lista.",
+          "solucion": "  int pos = 1;\n  int aprobados = 0;\n  int desaprobados = 0;\n\n  while (obtenerPos(lista, pos, &nota) == VERDADERO) {\n    if (nota >= 6) {\n      aprobados++;\n    } else {\n      desaprobados++;\n    }\n\n    pos++;\n  }\n\n  printf(\"Aprobados: %d\\n\", aprobados);\n  printf(\"Desaprobados: %d\\n\", desaprobados);\n  liberarLista(&lista);",
+          "explicacion": "Sin acceder a los nodos, la única forma de recorrer la lista es `obtenerPos`, con las posiciones 1, 2, 3... hasta que retorna `FALSO`, que es cuando la posición ya no existe. Cada nota obtenida se cuenta como aprobada o desaprobada. Cada llamada a `obtenerPos` recorre la lista desde el comienzo, así que este recorrido es más lento que uno directo por los nodos: es el costo de usar solo la interfaz del TAD. Al final se libera la lista."
+        }
+      ],
+      "archivos": [
+        {
+          "nombre": "libTADLista.h",
+          "codigo": "#ifndef LIBTADLISTA_H\n#define LIBTADLISTA_H\n\ntypedef enum {\n  FALSO,\n  VERDADERO\n} BOOLEANO;\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} NODO;\n\ntypedef NODO *LISTA;\n\nvoid crearLista(LISTA *lista);\nBOOLEANO esVacia(LISTA lista);\nvoid insertarInicio(LISTA *lista, int dato);\nvoid insertarFinal(LISTA *lista, int dato);\nBOOLEANO obtenerPos(LISTA lista, int pos, int *dato);\nvoid mostrarLista(LISTA lista);\nvoid liberarLista(LISTA *lista);\n\n#endif\n"
+        },
+        {
+          "nombre": "libTADLista.c",
+          "codigo": "#include <stdio.h>\n#include <stdlib.h>\n#include \"libTADLista.h\"\n\nvoid crearLista(LISTA *lista) {\n  *lista = NULL;\n}\n\nBOOLEANO esVacia(LISTA lista) {\n  if (lista == NULL) {\n    return VERDADERO;\n  }\n\n  return FALSO;\n}\n\nvoid insertarInicio(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid insertarFinal(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n  NODO *aux;\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n  nuevo->sig = NULL;\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n  } else {\n    aux = *lista;\n\n    while (aux->sig != NULL) {\n      aux = aux->sig;\n    }\n\n    aux->sig = nuevo;\n  }\n}\n\nBOOLEANO obtenerPos(LISTA lista, int pos, int *dato) {\n  int i = 1;\n\n  while (lista != NULL && i < pos) {\n    lista = lista->sig;\n    i++;\n  }\n\n  if (lista == NULL || pos < 1) {\n    return FALSO;\n  }\n\n  *dato = lista->dato;\n\n  return VERDADERO;\n}\n\nvoid mostrarLista(LISTA lista) {\n  printf(\"Lista:\");\n\n  while (lista != NULL) {\n    printf(\" %d\", lista->dato);\n    lista = lista->sig;\n  }\n\n  printf(\"\\n\");\n}\n\nvoid liberarLista(LISTA *lista) {\n  NODO *aux;\n\n  while (*lista != NULL) {\n    aux = *lista;\n    *lista = (*lista)->sig;\n    free(aux);\n  }\n}\n"
+        },
+        {
+          "nombre": "main.c",
+          "codigo": "#include <stdio.h>\n#include \"libTADLista.h\"\n\nint main() {\n  LISTA lista;\n  int n;\n  int i;\n  int nota;\n\n  crearLista(&lista);\n\n  do {\n    printf(\"Cantidad de notas: \");\n    scanf(\"%d\", &n);\n  } while (n <= 0);\n\n  for (i = 0; i < n; i++) {\n    do {\n      printf(\"Nota %d (1 a 10): \", i + 1);\n      scanf(\"%d\", &nota);\n    } while (nota < 1 || nota > 10);\n\n    if (nota >= 6) {\n      insertarInicio(&lista, nota);\n    } else {\n      insertarFinal(&lista, nota);\n    }\n  }\n\n  mostrarLista(lista);\n\n  int pos = 1;\n  int aprobados = 0;\n  int desaprobados = 0;\n\n  while (obtenerPos(lista, pos, &nota) == VERDADERO) {\n    if (nota >= 6) {\n      aprobados++;\n    } else {\n      desaprobados++;\n    }\n\n    pos++;\n  }\n\n  printf(\"Aprobados: %d\\n\", aprobados);\n  printf(\"Desaprobados: %d\\n\", desaprobados);\n  liberarLista(&lista);\n\n  return 0;\n}\n"
+        }
+      ],
+      "entrada": "5\n7\n4\n11\n9\n2\n6\n",
+      "nota": "Los tres archivos son la resolución. La entrada de ejemplo carga 5 notas: 7, 4, 9, 2 y 6 (el 11 está fuera de rango y la nota se vuelve a pedir).",
+      "salida": "Cantidad de notas: Nota 1 (1 a 10): Nota 2 (1 a 10): Nota 3 (1 a 10): Nota 3 (1 a 10): Nota 4 (1 a 10): Nota 5 (1 a 10): Lista: 6 9 7 4 2\nAprobados: 3\nDesaprobados: 2\n"
+    }
+  ]
+}

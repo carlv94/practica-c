@@ -20,7 +20,7 @@ import {
   Memoria, almacen, ceros, copiar, punteroA, punteroEnArreglo, mismoDestino, direccionDe,
 } from './memoria.js';
 import { formatear, Entrada, piezasDeScanf } from './biblioteca.js';
-import { deLaReserva, ECO_ABRE, ECO_CIERRA, fotografia, rutaDe, serializarPuntero } from './traza.js';
+import { deLaReserva, ECO_ABRE, ECO_CIERRA, fotografia, rutaDe, serializarPuntero, tramosDeIndice } from './traza.js';
 
 const TAMANO_T = { k: 'int', nombre: 'unsigned long', bytes: 8, sinSigno: true };
 const MAX_PASOS = 200000;
@@ -186,6 +186,8 @@ class Interprete {
         this.error = { codigo: 'INTERNO', mensaje: String(e && e.message), fila: this.fila, datos: { pila: e && e.stack } };
       }
     }
+    // (las celdas de indice que se ven: hace falta saber si se van a volver a usar)
+    if (this.opciones.traza && this.indicesFijos) tramosDeIndice(this.traza, this.indicesFijos);
   }
 
   resultado() {
@@ -2404,6 +2406,51 @@ class Interprete {
       }
       case 'scanf':
         return this.leer(nodos);
+      case 'gets': {
+        // Lee la linea completa, con sus espacios, hasta el Enter (que no se guarda). Si quedo un Enter sin leer (despues de un
+        // scanf("%d")), esa es la linea: vacia. Sin nada que leer devuelve NULL y no cambia la cadena. No controla el tamano: si la
+        // linea no entra, es un error (lo que en C escribe fuera del arreglo).
+        const destino = arg(0);
+        if (destino.t.k !== 'ptr') throw new ErrorDelMotor('SIN_VERIFICAR', 'gets recibe algo que no es una cadena');
+        const inicio = this.entrada.pos;
+        const linea = this.entrada.linea();
+        if (linea !== null) this.escribirCadena(destino.v, linea);
+        if (this.opciones.traza && this.opciones.preguntas) {
+          const s = serializarPuntero(destino.v);
+          this.lecturaHecha = { desde: inicio, hasta: this.entrada.pos, inicio, celdas: linea !== null && s.k === 'ptr' ? [{ a: s.a, ruta: s.ruta }] : [], agotada: linea === null };
+        }
+        this.ecoDeLaEntrada();
+        return linea === null ? { t: puntero(CHAR), v: null } : destino;
+      }
+      // (ctype.h) Las letras sin acentos ni enies, como en C con la configuracion de siempre.
+      case 'toupper':
+      case 'tolower': {
+        const c = arg(0).v;
+        if (nombre === 'toupper') return entero(c >= 97 && c <= 122 ? c - 32 : c);
+        return entero(c >= 65 && c <= 90 ? c + 32 : c);
+      }
+      case 'isupper':
+      case 'islower':
+      case 'isalpha':
+      case 'isdigit':
+      case 'isalnum':
+      case 'isspace':
+      case 'ispunct': {
+        const c = arg(0).v;
+        const mayuscula = c >= 65 && c <= 90;
+        const minuscula = c >= 97 && c <= 122;
+        const digito = c >= 48 && c <= 57;
+        const es = {
+          isupper: mayuscula,
+          islower: minuscula,
+          isalpha: mayuscula || minuscula,
+          isdigit: digito,
+          isalnum: mayuscula || minuscula || digito,
+          isspace: c === 32 || (c >= 9 && c <= 13),
+          ispunct: c > 32 && c < 127 && !mayuscula && !minuscula && !digito,
+        }[nombre];
+        return entero(es ? 1 : 0);
+      }
       case 'getchar': {
         // Un caracter de la entrada (el Enter tambien), o -1 (EOF) si no queda nada.
         const inicio = this.entrada.pos;
@@ -2630,8 +2677,9 @@ class Interprete {
 // su declarador en el texto (una variable, local o global) o "p" y la de su declarador en la lista de parametros (un parametro); es la
 // "clave" de su reserva. Devuelve [{ arreglo (clave del arreglo, o del puntero con que se lo recorre: w[i] con int *w o con un parametro
 // int v[]), texto (el indice, con un espacio a cada lado de cada operador), arbol (para calcularlo: ver celdasDeIndice en traza.js), de (la
-// clave de la variable, si el indice es solo una variable), funcion, desde, hasta (las lineas del ciclo mas de adentro donde esta escrito,
-// o de la funcion si no esta en un ciclo: una cuenta se ve solo mientras se ejecuta esa parte) }].
+// clave de la variable, si el indice es solo una variable), funcion, lugares ([{ desde, hasta }]: de cada lugar donde esta escrito, las
+// lineas del ciclo mas de afuera de la funcion que lo contiene o, fuera de los ciclos, las de su sentencia: la celda se ve mientras se
+// ejecuta alguno; ver tramosDeIndice en traza.js) }].
 function indicesDelCodigo(raiz, esMacro) {
   const celdas = new Map();
   const ambitos = [new Map()];
@@ -2687,6 +2735,14 @@ function indicesDelCodigo(raiz, esMacro) {
   const DECLARADORES = ['identifier', 'init_declarator', 'pointer_declarator', 'array_declarator', 'parenthesized_declarator'];
   const CICLOS = ['for_statement', 'while_statement', 'do_statement'];
   const filas = (n) => ({ desde: n.startPosition.row + 1, hasta: n.endPosition.row + 1 });
+  // (fuera de un ciclo: la sentencia simple donde esta el acceso; en la condicion de un if o de un switch, el acceso mismo)
+  const sentenciaDe = (n) => {
+    for (let p = n.parent; p; p = p.parent) {
+      if (['expression_statement', 'return_statement', 'declaration'].includes(p.type)) return p;
+      if (p.type.endsWith('_statement') || p.type === 'function_definition') break;
+    }
+    return n;
+  };
   const recorrer = (n) => {
     if (n.type === 'function_definition') {
       ambitos.push(new Map());
@@ -2734,8 +2790,10 @@ function indicesDelCodigo(raiz, esMacro) {
         const indice = sinParentesis(n.childForFieldName('index'));
         const solo = indice.type === 'identifier' && arbol.k === 'var';
         const llave = ka + '|' + arbol.texto;
-        const lugar = solo ? funcion : ciclos[ciclos.length - 1] || funcion;
-        if (!celdas.has(llave)) celdas.set(llave, { arreglo: ka, texto: solo ? indice.text : arbol.texto, arbol, de: solo ? arbol.clave : null, funcion: funcion.nombre, desde: lugar.desde, hasta: lugar.hasta });
+        if (!celdas.has(llave)) celdas.set(llave, { arreglo: ka, texto: solo ? indice.text : arbol.texto, arbol, de: solo ? arbol.clave : null, funcion: funcion.nombre, lugares: [] });
+        const lugar = ciclos[0] || filas(sentenciaDe(n));
+        const lugares = celdas.get(llave).lugares;
+        if (!lugares.some((l) => l.desde === lugar.desde && l.hasta === lugar.hasta)) lugares.push(lugar);
       }
     }
     for (const h of n.namedChildren) recorrer(h);

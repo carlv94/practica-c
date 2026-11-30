@@ -4,7 +4,7 @@
 //
 // Qué exámenes hay lo dice examenes/indice.json; cada uno es un archivo (examenes/2026-c2-parcial-2.json) con esta forma:
 //   { id, titulo, detalle, fecha, visibleDesde,
-//     ejercicios: [{ id, titulo, puntos, resumen?, enunciado, codigoDado?, continua?, dibujos?: [{ titulo, valores }],
+//     ejercicios: [{ id, titulo, puntos, resumen?, enunciado, codigoDado?, continua?, ejemplo? (el "Por ejemplo" del examen), dibujos?: [{ titulo, valores }],
 //                    modulos: [{ id, titulo, puntos, enunciado, solucion, explicacion, tituloDibujos?, introDibujos?, dibujos?: [{ titulo, valores | digitos, indices?, marca?, texto? }] }],
 //                    programa, entrada, salida?, nota? }] }
 // "programa" es el programa completo que se ejecuta paso a paso, y cada "solucion" tiene que estar escrita igual adentro (lo comprueba
@@ -398,6 +398,11 @@ function ejercicioA(examen, ejercicio, alCambiar) {
   if (ejercicio.codigoDado) codigoA(enunciado, ejercicio.codigoDado);
   for (const d of ejercicio.dibujos || []) arregloA(enunciado, d);
   if (ejercicio.continua) enunciadoA(enunciado, ejercicio.continua);
+  // (el ejemplo del enunciado, tal como esta en el examen: varias lineas con sus espacios)
+  if (ejercicio.ejemplo) {
+    enunciado.appendChild(conTexto('p', null, 'Por ejemplo:'));
+    enunciado.appendChild(nodo('pre', 'ejemplo-enunciado', ejercicio.ejemplo));
+  }
   pagina.appendChild(enunciado);
 
   const items = ejercicio.modulos.map((m) => {
@@ -434,7 +439,9 @@ function ejercicioA(examen, ejercicio, alCambiar) {
       if (cajas.length > 1) paginarA(seguimiento.cuerpo, cajas);
       p.appendChild(seguimiento.caja);
     }
-    return { id: m.id, etiqueta: [`${m.id}) `, nodo('span', 'solapa-nombre', m.titulo)], panel: p };
+    // (una parte que no es un inciso del examen, como las declaraciones de un programa sin funciones, va sin letra)
+    const conLetra = /^[a-z]$/.test(m.id);
+    return { id: m.id, etiqueta: [conLetra ? `${m.id}) ` : '', nodo('span', 'solapa-nombre', m.titulo)], panel: p };
   });
   const interior = solapas('Módulos del ejercicio', items, 'solapas-partes', alCambiar);
   pagina.appendChild(interior.lista);

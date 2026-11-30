@@ -1,0 +1,270 @@
+{
+  "id": "2026-c2-recuperatorio-2-parcial-1-2",
+  "titulo": "Programación — 2.º recuperatorio del 1.er parcial (2)",
+  "detalle": "2.º cuatrimestre de 2026.",
+  "fecha": "2026-11-27",
+  "visibleDesde": "2026-11-28",
+  "ejercicios": [
+    {
+      "id": "ej1",
+      "titulo": "Las credenciales",
+      "puntos": 30,
+      "resumen": "Una cadena, sin funciones: contar palabras, armar las iniciales y eliminar una subcadena corriendo los caracteres.",
+      "enunciado": "La secretaría académica de la Facultad confecciona las credenciales de los alumnos a partir de su nombre completo, que se ingresa como una `CADENA` de hasta 50 caracteres.\n\nSe pide escribir un programa completo en lenguaje C que lea el nombre completo de un alumno y realice lo siguiente:",
+      "ejemplo": "Nombre ingresado:   \"maria laura gomez\"\nResultado de a):    3 palabras\nResultado de b):    \"M.L.G.\"\nResultado de c), con subcadena \"laura \":\n                    \"maria gomez\"",
+      "modulos": [
+        {
+          "id": "inicio",
+          "titulo": "Declaraciones y lectura",
+          "enunciado": "Leer el nombre completo de un alumno (`CADENA` de hasta 50 caracteres).",
+          "solucion": "  CADENA nombre;\n  CADENA iniciales;\n  CADENA subcadena;\n  int i;\n  int j;\n  int k;\n  int palabras;\n  int pos;\n  int largoSub;\n\n  printf(\"Nombre completo: \");\n  gets(nombre);",
+          "explicacion": "Sin funciones, todas las variables del programa se declaran al comienzo del `main`. `nombre`, `iniciales` y `subcadena` son `CADENA`: arreglos de 51 caracteres, 50 letras y el `'\\0'` del final. El nombre se lee con `gets`, que lee la línea completa, con sus espacios, hasta el Enter; `scanf(\"%s\")` se detendría en el primer espacio y dejaría solo el primer nombre. Ojo: `gets` no controla el tamaño de la cadena; si se escribe un texto más largo, escribe fuera del arreglo. El enunciado garantiza que el texto entra."
+        },
+        {
+          "id": "a",
+          "titulo": "Contar las palabras",
+          "puntos": 9,
+          "enunciado": "Contar e informar la cantidad de palabras que contiene el nombre, teniendo en cuenta que entre palabra y palabra puede haber uno o más espacios.",
+          "solucion": "  palabras = 0;\n  i = 0;\n\n  while (nombre[i] != '\\0') {\n    if (nombre[i] != ' ' && (i == 0 || nombre[i - 1] == ' ')) {\n      palabras++;\n    }\n\n    i++;\n  }\n\n  printf(\"Resultado de a): %d palabras\\n\", palabras);",
+          "explicacion": "Se cuentan los comienzos de palabra: un carácter que no es un espacio y que está al principio (`i == 0`) o justo después de un espacio. Así no importa cuántos espacios haya entre dos palabras, ni si hay espacios al principio o al final: cada palabra se cuenta una sola vez, en su primera letra. Contar los espacios no serviría, justamente porque puede haber más de uno entre dos palabras."
+        },
+        {
+          "id": "b",
+          "titulo": "Generar las iniciales",
+          "puntos": 9,
+          "enunciado": "Generar en otra cadena las iniciales del nombre en mayúscula, cada una seguida de un punto, y mostrarla.",
+          "solucion": "  i = 0;\n  j = 0;\n\n  while (nombre[i] != '\\0') {\n    if (nombre[i] != ' ' && (i == 0 || nombre[i - 1] == ' ')) {\n      iniciales[j] = toupper(nombre[i]);\n      iniciales[j + 1] = '.';\n      j += 2;\n    }\n\n    i++;\n  }\n\n  iniciales[j] = '\\0';\n  printf(\"Resultado de b): \\\"%s\\\"\\n\", iniciales);",
+          "explicacion": "Las iniciales son las primeras letras de cada palabra: las mismas que cuenta el inciso a). Cada una se escribe en `iniciales` en mayúscula (con `toupper`, de la biblioteca `ctype.h`), seguida de un punto, y `j` avanza de a dos. Al terminar, el `'\\0'` en `iniciales[j]` cierra la cadena: sin él, `printf` seguiría mostrando lo que hubiera después en la memoria."
+        },
+        {
+          "id": "c",
+          "titulo": "Eliminar una subcadena",
+          "puntos": 12,
+          "enunciado": "Solicitar una subcadena y eliminar su primera aparición dentro del nombre, mostrando el resultado. Si la subcadena no aparece, informarlo. Este inciso debe resolverse **sin utilizar funciones de la biblioteca string.h**.",
+          "solucion": "  printf(\"Subcadena: \");\n  gets(subcadena);\n  largoSub = 0;\n\n  while (subcadena[largoSub] != '\\0') {\n    largoSub++;\n  }\n\n  pos = -1;\n  i = 0;\n\n  while (pos == -1 && nombre[i] != '\\0') {\n    k = 0;\n\n    while (k < largoSub && nombre[i + k] == subcadena[k]) {\n      k++;\n    }\n\n    if (k == largoSub) {\n      pos = i;\n    }\n\n    i++;\n  }\n\n  if (pos == -1) {\n    printf(\"La subcadena no aparece en el nombre\\n\");\n  } else {\n    i = pos;\n\n    while (nombre[i + largoSub] != '\\0') {\n      nombre[i] = nombre[i + largoSub];\n      i++;\n    }\n\n    nombre[i] = '\\0';\n    printf(\"Resultado de c): \\\"%s\\\"\\n\", nombre);\n  }",
+          "explicacion": "La subcadena se lee con `gets` porque puede terminar en un espacio (`\"laura \"`). Sin funciones de `string.h`, su largo se cuenta con un `while` hasta el `'\\0'`. La búsqueda prueba cada posición `i` del nombre: compara la subcadena carácter por carácter (con `k`) mientras coincidan; si `k` llegó a `largoSub`, la subcadena empieza en `i`. La condición `pos == -1` detiene la búsqueda en la primera aparición. Para eliminarla, cada carácter desde `pos + largoSub` se copia `largoSub` lugares a la izquierda, hasta el final del nombre, y después se pone el `'\\0'`.",
+          "tituloDibujos": "Seguimiento de la cadena",
+          "introDibujos": "Un ejemplo corto: eliminar `\"luz \"` (con su espacio, 4 letras) de `\"ana luz paz\"`. ␣ marca un espacio, y en amarillo, lo que se busca o lo que se acaba de escribir.",
+          "dibujos": [
+            {
+              "titulo": "La subcadena, encontrada:",
+              "valores": [
+                "a",
+                "n",
+                "a",
+                "␣",
+                "l",
+                "u",
+                "z",
+                "␣",
+                "p",
+                "a",
+                "z",
+                "\\0"
+              ],
+              "marca": [
+                4,
+                5,
+                6,
+                7
+              ],
+              "texto": "Las posiciones 0 a 3 no coinciden con la `l`. En la 4 coinciden los 4 caracteres: `pos` vale 4."
+            },
+            {
+              "titulo": "Después de correr lo que sigue:",
+              "valores": [
+                "a",
+                "n",
+                "a",
+                "␣",
+                "p",
+                "a",
+                "z",
+                "␣",
+                "p",
+                "a",
+                "z",
+                "\\0"
+              ],
+              "marca": [
+                4,
+                5,
+                6
+              ],
+              "texto": "Cada carácter desde la posición 8 se copió 4 lugares a la izquierda: `paz` ocupa ahora las posiciones 4 a 6."
+            },
+            {
+              "titulo": "Con el `'\\0'`:",
+              "valores": [
+                "a",
+                "n",
+                "a",
+                "␣",
+                "p",
+                "a",
+                "z",
+                "\\0",
+                "p",
+                "a",
+                "z",
+                "\\0"
+              ],
+              "marca": [
+                7
+              ],
+              "texto": "El `'\\0'` en la posición 7 cierra la cadena: el nombre es `\"ana paz\"`. Lo que sigue quedó de antes y ya no cuenta."
+            }
+          ]
+        }
+      ],
+      "programa": "#include <stdio.h>\n#include <ctype.h>\n\ntypedef char CADENA[51];\n\nint main() {\n  CADENA nombre;\n  CADENA iniciales;\n  CADENA subcadena;\n  int i;\n  int j;\n  int k;\n  int palabras;\n  int pos;\n  int largoSub;\n\n  printf(\"Nombre completo: \");\n  gets(nombre);\n\n  /* a) Contar las palabras */\n  palabras = 0;\n  i = 0;\n\n  while (nombre[i] != '\\0') {\n    if (nombre[i] != ' ' && (i == 0 || nombre[i - 1] == ' ')) {\n      palabras++;\n    }\n\n    i++;\n  }\n\n  printf(\"Resultado de a): %d palabras\\n\", palabras);\n\n  /* b) Generar las iniciales */\n  i = 0;\n  j = 0;\n\n  while (nombre[i] != '\\0') {\n    if (nombre[i] != ' ' && (i == 0 || nombre[i - 1] == ' ')) {\n      iniciales[j] = toupper(nombre[i]);\n      iniciales[j + 1] = '.';\n      j += 2;\n    }\n\n    i++;\n  }\n\n  iniciales[j] = '\\0';\n  printf(\"Resultado de b): \\\"%s\\\"\\n\", iniciales);\n\n  /* c) Eliminar la primera aparicion de una subcadena */\n  printf(\"Subcadena: \");\n  gets(subcadena);\n  largoSub = 0;\n\n  while (subcadena[largoSub] != '\\0') {\n    largoSub++;\n  }\n\n  pos = -1;\n  i = 0;\n\n  while (pos == -1 && nombre[i] != '\\0') {\n    k = 0;\n\n    while (k < largoSub && nombre[i + k] == subcadena[k]) {\n      k++;\n    }\n\n    if (k == largoSub) {\n      pos = i;\n    }\n\n    i++;\n  }\n\n  if (pos == -1) {\n    printf(\"La subcadena no aparece en el nombre\\n\");\n  } else {\n    i = pos;\n\n    while (nombre[i + largoSub] != '\\0') {\n      nombre[i] = nombre[i + largoSub];\n      i++;\n    }\n\n    nombre[i] = '\\0';\n    printf(\"Resultado de c): \\\"%s\\\"\\n\", nombre);\n  }\n\n  return 0;\n}\n",
+      "entrada": "maria laura gomez\nlaura \n",
+      "nota": "La entrada de ejemplo es la del enunciado: el nombre `maria laura gomez` y la subcadena `\"laura \"` (con su espacio final).",
+      "salida": "Nombre completo: Resultado de a): 3 palabras\nResultado de b): \"M.L.G.\"\nSubcadena: Resultado de c): \"maria gomez\"\n"
+    },
+    {
+      "id": "ej2",
+      "titulo": "Los préstamos de la biblioteca",
+      "puntos": 30,
+      "resumen": "Un vector de estructuras con una fecha y un enumerado, sin funciones: carga, búsqueda por dos campos y comparación de fechas.",
+      "enunciado": "La biblioteca de la Facultad registra los préstamos de libros otorgados a sus socios.\n\nConsidere las siguientes declaraciones de tipos de referencia:",
+      "codigoDado": "typedef char CADENA[51];\ntypedef enum { FALSO, VERDADERO } BOOLEANO;\ntypedef struct { int dia, mes, anio; } FECHA;\ntypedef struct {\n  int nroSocio;\n  CADENA titulo;\n  FECHA fechaDev; // fecha límite de devolución\n  BOOLEANO devuelto;\n} PRESTAMO;",
+      "continua": "Se pide escribir un programa completo en lenguaje C que realice lo siguiente:",
+      "modulos": [
+        {
+          "id": "inicio",
+          "titulo": "Declaraciones",
+          "enunciado": "Escribir un programa completo en lenguaje C con las declaraciones de tipos de referencia.",
+          "solucion": "  PRESTAMO prestamos[50];\n  FECHA hoy;\n  CADENA titulo;\n  int n;\n  int i;\n  int socio;\n  int pos;\n  int actual;\n  int limite;\n  int vencidos;",
+          "explicacion": "Sin funciones, todas las variables del programa se declaran al comienzo del `main`: el vector con lugar para 50 préstamos (el máximo de N) y `n`, la cantidad que se usa; `hoy`, para la fecha actual; `titulo` y `socio`, para el préstamo que se devuelve; `pos`, para la posición encontrada; `actual` y `limite`, para comparar fechas; y `vencidos`, para contarlos."
+        },
+        {
+          "id": "a",
+          "titulo": "Cargar los préstamos",
+          "puntos": 8,
+          "enunciado": "Solicitar N (validado entre 1 y 50) y cargar un vector de `PRESTAMO` ingresando, para cada préstamo, los campos `nroSocio`, `titulo` y `fechaDev`. En el mismo ciclo de carga, inicializar el campo `devuelto` en `FALSO`.",
+          "solucion": "  do {\n    printf(\"Cantidad de prestamos (1 a 50): \");\n    scanf(\"%d\", &n);\n  } while (n < 1 || n > 50);\n\n  for (i = 0; i < n; i++) {\n    printf(\"Numero de socio: \");\n    scanf(\"%d\", &prestamos[i].nroSocio);\n\n    while (getchar() != '\\n');\n    printf(\"Titulo: \");\n    gets(prestamos[i].titulo);\n    printf(\"Fecha de devolucion (dia mes anio): \");\n    scanf(\"%d %d %d\", &prestamos[i].fechaDev.dia, &prestamos[i].fechaDev.mes, &prestamos[i].fechaDev.anio);\n    prestamos[i].devuelto = FALSO;\n  }",
+          "explicacion": "N se pide con un `do...while` hasta que esté entre 1 y 50. El título se lee con `gets` porque puede tener espacios (`El Aleph`), y antes se descarta el Enter que dejó el `scanf` del número de socio (`while (getchar() != '\\n');`): si no, `gets` lo tomaría como una línea vacía. Ojo: `gets` no controla el tamaño de la cadena; si se escribe un texto más largo, escribe fuera del arreglo. El enunciado garantiza que el texto entra. Los campos de la fecha se alcanzan con dos puntos: `prestamos[i].fechaDev.dia`. `devuelto` se pone en `FALSO`, el enumerador, y no en 0: vale lo mismo, pero dice qué significa."
+        },
+        {
+          "id": "b",
+          "titulo": "Registrar una devolución",
+          "puntos": 10,
+          "enunciado": "Registrar una devolución: solicitar un número de socio y un título, buscar el préstamo correspondiente y marcarlo como devuelto. Si el préstamo no existe, informarlo.",
+          "solucion": "  printf(\"\\nDevolucion\\nNumero de socio: \");\n  scanf(\"%d\", &socio);\n\n  while (getchar() != '\\n');\n  printf(\"Titulo: \");\n  gets(titulo);\n  pos = -1;\n  i = 0;\n\n  while (pos == -1 && i < n) {\n    if (prestamos[i].nroSocio == socio && strcmp(prestamos[i].titulo, titulo) == 0) {\n      pos = i;\n    }\n\n    i++;\n  }\n\n  if (pos == -1) {\n    printf(\"El prestamo no existe\\n\");\n  } else {\n    prestamos[pos].devuelto = VERDADERO;\n    printf(\"Devolucion registrada\\n\");\n  }",
+          "explicacion": "Se piden el número de socio y el título (otra vez, descartando el Enter antes de `gets`). La búsqueda recorre el vector hasta encontrar un préstamo con ese socio y ese título. Los títulos se comparan con `strcmp`, que devuelve 0 si son iguales: con `==` se compararían las direcciones de los dos arreglos, no sus textos. `pos` guarda la posición encontrada, o -1, y la condición `pos == -1` detiene la búsqueda en el primero que coincide. Si se encontró, se marca como devuelto; si no, se informa."
+        },
+        {
+          "id": "c",
+          "titulo": "Préstamos vencidos",
+          "puntos": 12,
+          "enunciado": "Solicitar la fecha actual y listar los préstamos vencidos, es decir, aquellos que no fueron devueltos y cuya fecha de devolución es anterior a la fecha actual.",
+          "solucion": "  printf(\"\\nFecha actual (dia mes anio): \");\n  scanf(\"%d %d %d\", &hoy.dia, &hoy.mes, &hoy.anio);\n  actual = hoy.anio * 10000 + hoy.mes * 100 + hoy.dia;\n  vencidos = 0;\n  printf(\"Prestamos vencidos:\\n\");\n\n  for (i = 0; i < n; i++) {\n    limite = prestamos[i].fechaDev.anio * 10000 + prestamos[i].fechaDev.mes * 100 + prestamos[i].fechaDev.dia;\n\n    if (prestamos[i].devuelto == FALSO && limite < actual) {\n      printf(\"Socio %d: %s (vencio el %d/%d/%d)\\n\", prestamos[i].nroSocio, prestamos[i].titulo, prestamos[i].fechaDev.dia, prestamos[i].fechaDev.mes, prestamos[i].fechaDev.anio);\n      vencidos++;\n    }\n  }\n\n  if (vencidos == 0) {\n    printf(\"No hay prestamos vencidos\\n\");\n  }",
+          "explicacion": "Una fecha es anterior a otra si tiene un año menor; con el mismo año, un mes menor; y con el mismo mes, un día menor. Una forma corta de comparar es convertir cada fecha en un número AAAAMMDD (`anio * 10000 + mes * 100 + dia`): el 20/11/2026 es 20261120, y esos números quedan en el mismo orden que las fechas. Un préstamo está vencido si no se devolvió y su fecha límite da un número menor que la fecha actual. Se cuentan para poder informar si no hay ninguno."
+        }
+      ],
+      "programa": "#include <stdio.h>\n#include <string.h>\n\ntypedef char CADENA[51];\ntypedef enum { FALSO, VERDADERO } BOOLEANO;\ntypedef struct { int dia, mes, anio; } FECHA;\ntypedef struct {\n  int nroSocio;\n  CADENA titulo;\n  FECHA fechaDev; // fecha límite de devolución\n  BOOLEANO devuelto;\n} PRESTAMO;\n\nint main() {\n  PRESTAMO prestamos[50];\n  FECHA hoy;\n  CADENA titulo;\n  int n;\n  int i;\n  int socio;\n  int pos;\n  int actual;\n  int limite;\n  int vencidos;\n\n  /* a) Cargar los prestamos */\n  do {\n    printf(\"Cantidad de prestamos (1 a 50): \");\n    scanf(\"%d\", &n);\n  } while (n < 1 || n > 50);\n\n  for (i = 0; i < n; i++) {\n    printf(\"Numero de socio: \");\n    scanf(\"%d\", &prestamos[i].nroSocio);\n\n    while (getchar() != '\\n');\n    printf(\"Titulo: \");\n    gets(prestamos[i].titulo);\n    printf(\"Fecha de devolucion (dia mes anio): \");\n    scanf(\"%d %d %d\", &prestamos[i].fechaDev.dia, &prestamos[i].fechaDev.mes, &prestamos[i].fechaDev.anio);\n    prestamos[i].devuelto = FALSO;\n  }\n\n  /* b) Registrar una devolucion */\n  printf(\"\\nDevolucion\\nNumero de socio: \");\n  scanf(\"%d\", &socio);\n\n  while (getchar() != '\\n');\n  printf(\"Titulo: \");\n  gets(titulo);\n  pos = -1;\n  i = 0;\n\n  while (pos == -1 && i < n) {\n    if (prestamos[i].nroSocio == socio && strcmp(prestamos[i].titulo, titulo) == 0) {\n      pos = i;\n    }\n\n    i++;\n  }\n\n  if (pos == -1) {\n    printf(\"El prestamo no existe\\n\");\n  } else {\n    prestamos[pos].devuelto = VERDADERO;\n    printf(\"Devolucion registrada\\n\");\n  }\n\n  /* c) Listar los prestamos vencidos */\n  printf(\"\\nFecha actual (dia mes anio): \");\n  scanf(\"%d %d %d\", &hoy.dia, &hoy.mes, &hoy.anio);\n  actual = hoy.anio * 10000 + hoy.mes * 100 + hoy.dia;\n  vencidos = 0;\n  printf(\"Prestamos vencidos:\\n\");\n\n  for (i = 0; i < n; i++) {\n    limite = prestamos[i].fechaDev.anio * 10000 + prestamos[i].fechaDev.mes * 100 + prestamos[i].fechaDev.dia;\n\n    if (prestamos[i].devuelto == FALSO && limite < actual) {\n      printf(\"Socio %d: %s (vencio el %d/%d/%d)\\n\", prestamos[i].nroSocio, prestamos[i].titulo, prestamos[i].fechaDev.dia, prestamos[i].fechaDev.mes, prestamos[i].fechaDev.anio);\n      vencidos++;\n    }\n  }\n\n  if (vencidos == 0) {\n    printf(\"No hay prestamos vencidos\\n\");\n  }\n\n  return 0;\n}\n",
+      "entrada": "3\n101\nRayuela\n10 11 2026\n205\nEl Aleph\n30 11 2026\n101\nFicciones\n20 11 2026\n101\nRayuela\n25 11 2026\n",
+      "nota": "La entrada de ejemplo carga 3 préstamos, registra la devolución de `Rayuela` y lista los vencidos al 25/11/2026: solo `Ficciones` (`Rayuela` venció, pero ya se devolvió, y `El Aleph` vence después).",
+      "salida": "Cantidad de prestamos (1 a 50): Numero de socio: Titulo: Fecha de devolucion (dia mes anio): Numero de socio: Titulo: Fecha de devolucion (dia mes anio): Numero de socio: Titulo: Fecha de devolucion (dia mes anio): \nDevolucion\nNumero de socio: Titulo: Devolucion registrada\n\nFecha actual (dia mes anio): Prestamos vencidos:\nSocio 101: Ficciones (vencio el 20/11/2026)\n"
+    },
+    {
+      "id": "ej3",
+      "titulo": "La inscripción a la mesa",
+      "puntos": 40,
+      "resumen": "Un TAD lista enlazada ordenada en tres archivos: insertar en orden, eliminar y buscar.",
+      "enunciado": "La mesa de examen de Programación registra la inscripción de los alumnos guardando su número de Libreta Universitaria (LU) en una lista enlazada simple de enteros, ordenada de menor a mayor.",
+      "modulos": [
+        {
+          "id": "a",
+          "titulo": "libTADLista.h",
+          "puntos": 6,
+          "archivo": "libTADLista.h",
+          "enunciado": "Definir en `libTADLista.h` los tipos de datos (`BOOLEANO`, `NODO` con un campo entero `dato` y un puntero `sig`, y `LISTA`) y la interfaz del TAD con las operaciones sobre una `LISTA`.",
+          "solucion": "#ifndef LIBTADLISTA_H\n#define LIBTADLISTA_H\n\ntypedef enum {\n  FALSO,\n  VERDADERO\n} BOOLEANO;\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} NODO;\n\ntypedef NODO *LISTA;\n\nvoid crearLista(LISTA *lista);\nBOOLEANO esVacia(LISTA lista);\nvoid insertarOrdenado(LISTA *lista, int dato);\nBOOLEANO eliminar(LISTA *lista, int dato);\nBOOLEANO buscar(LISTA lista, int dato);\nvoid mostrarLista(LISTA lista);\nvoid liberarLista(LISTA *lista);\n\n#endif",
+          "explicacion": "Un TAD separa la interfaz de la implementación: este archivo declara los tipos y las operaciones, y `libTADLista.c` dice cómo se hacen. Las guardas (`#ifndef`, `#define`, `#endif`) evitan que el archivo se incluya dos veces. `NODO` es una estructura autorreferida: necesita un nombre (`struct nodo`) para declarar su campo `sig`, un puntero al nodo siguiente. Una `LISTA` es un puntero al primer nodo, que vale `NULL` si la lista está vacía. Las operaciones que pueden cambiar el comienzo de la lista (`crearLista`, `insertarOrdenado`, `eliminar` y `liberarLista`) la reciben por referencia (`LISTA *`); las que solo la recorren, por valor."
+        },
+        {
+          "id": "b",
+          "titulo": "crearLista y esVacia",
+          "puntos": 4,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **crearLista**: inicializa una lista vacía; **esVacia**: retorna `VERDADERO` si la lista no tiene elementos.",
+          "solucion": "void crearLista(LISTA *lista) {\n  *lista = NULL;\n}\n\nBOOLEANO esVacia(LISTA lista) {\n  if (lista == NULL) {\n    return VERDADERO;\n  }\n\n  return FALSO;\n}",
+          "explicacion": "`crearLista` pone el puntero en `NULL`: una lista vacía no tiene ningún nodo. La recibe por referencia para cambiar la variable de quien llama. `esVacia` solo pregunta si ese puntero es `NULL`, y por eso la recibe por valor."
+        },
+        {
+          "id": "c",
+          "titulo": "insertarOrdenado",
+          "puntos": 8,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **insertarOrdenado**: recibe una lista por referencia y un entero, y lo inserta respetando el orden ascendente de la lista.",
+          "solucion": "void insertarOrdenado(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n  NODO *aux;\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n\n  if (*lista == NULL || dato < (*lista)->dato) {\n    nuevo->sig = *lista;\n    *lista = nuevo;\n  } else {\n    aux = *lista;\n\n    while (aux->sig != NULL && aux->sig->dato < dato) {\n      aux = aux->sig;\n    }\n\n    nuevo->sig = aux->sig;\n    aux->sig = nuevo;\n  }\n}",
+          "explicacion": "Hay dos casos. Si la lista está vacía o el dato es menor que el primero, el nodo nuevo va al comienzo, como en una inserción al inicio. Si no, `aux` avanza mientras el dato del nodo siguiente sea menor que el nuevo, y el nuevo se enlaza entre `aux` y su siguiente (que puede ser `NULL`: entonces va al final). En la condición del `while`, `aux->sig != NULL` va primero: si es falsa, el `&&` ya no evalúa `aux->sig->dato`, que no existe."
+        },
+        {
+          "id": "d",
+          "titulo": "eliminar",
+          "puntos": 8,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **eliminar**: recibe una lista por referencia y un entero, y elimina el nodo que lo contiene; retorna `VERDADERO` si lo eliminó o `FALSO` si no se encontraba.",
+          "solucion": "BOOLEANO eliminar(LISTA *lista, int dato) {\n  NODO *aux;\n  NODO *borrar;\n\n  if (*lista == NULL) {\n    return FALSO;\n  }\n\n  if ((*lista)->dato == dato) {\n    borrar = *lista;\n    *lista = (*lista)->sig;\n    free(borrar);\n\n    return VERDADERO;\n  }\n\n  aux = *lista;\n\n  while (aux->sig != NULL && aux->sig->dato < dato) {\n    aux = aux->sig;\n  }\n\n  if (aux->sig == NULL || aux->sig->dato != dato) {\n    return FALSO;\n  }\n\n  borrar = aux->sig;\n  aux->sig = borrar->sig;\n  free(borrar);\n\n  return VERDADERO;\n}",
+          "explicacion": "Si la lista está vacía, no hay nada que eliminar. Si el dato está en el primer nodo, el comienzo pasa al segundo y se libera el primero. Si no, `aux` avanza mientras el dato del siguiente sea menor que el buscado: como la lista está ordenada, pasado ese punto el dato ya no puede aparecer. Si el siguiente no es el dato, no estaba. Si lo es, `aux` lo saltea (`aux->sig = borrar->sig`) y recién entonces se libera; antes de `free` se guarda en `borrar`, porque después ya no se podría leer su `sig`."
+        },
+        {
+          "id": "e",
+          "titulo": "buscar",
+          "puntos": 4,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **buscar**: recibe una lista y un entero, y retorna `VERDADERO` si el entero se encuentra en la lista.",
+          "solucion": "BOOLEANO buscar(LISTA lista, int dato) {\n  while (lista != NULL && lista->dato < dato) {\n    lista = lista->sig;\n  }\n\n  if (lista != NULL && lista->dato == dato) {\n    return VERDADERO;\n  }\n\n  return FALSO;\n}",
+          "explicacion": "Avanza mientras el dato del nodo sea menor que el buscado: como la lista está ordenada, al llegar a uno mayor o igual ya se sabe la respuesta, sin recorrer el resto. Retorna `VERDADERO` si se detuvo en un nodo con el dato buscado. `lista` es una copia del puntero: avanzar con ella no cambia la lista de quien llama."
+        },
+        {
+          "id": "f",
+          "titulo": "mostrarLista y liberarLista",
+          "puntos": 4,
+          "archivo": "libTADLista.c",
+          "enunciado": "Implementar en `libTADLista.c` **mostrarLista**: muestra todos los elementos de la lista; **liberarLista**: libera la memoria de todos los nodos.",
+          "solucion": "void mostrarLista(LISTA lista) {\n  printf(\"Lista:\");\n\n  while (lista != NULL) {\n    printf(\" %d\", lista->dato);\n    lista = lista->sig;\n  }\n\n  printf(\"\\n\");\n}\n\nvoid liberarLista(LISTA *lista) {\n  NODO *aux;\n\n  while (*lista != NULL) {\n    aux = *lista;\n    *lista = (*lista)->sig;\n    free(aux);\n  }\n}",
+          "explicacion": "`mostrarLista` recorre los nodos con la copia del puntero que recibe, mostrando cada dato; la lista de quien llama no cambia. `liberarLista` libera los nodos de a uno: guarda el primero en `aux`, pasa el comienzo al siguiente y recién entonces lo libera, porque después de `free` ya no se puede leer su `sig`. Al terminar, la lista de quien llama queda en `NULL`: vacía, y no apuntando a memoria liberada."
+        },
+        {
+          "id": "g",
+          "titulo": "main: inscribir",
+          "puntos": 3,
+          "archivo": "main.c",
+          "enunciado": "En `main()`: cargar números de LU hasta que se ingrese 0, utilizando la operación **buscar** para no inscribir dos veces la misma LU e informando cuando ya se encuentra inscripta.",
+          "solucion": "  LISTA lista;\n  int lu;\n\n  crearLista(&lista);\n  printf(\"LU (0 para terminar): \");\n  scanf(\"%d\", &lu);\n\n  while (lu != 0) {\n    if (buscar(lista, lu) == VERDADERO) {\n      printf(\"La LU %d ya se encuentra inscripta\\n\", lu);\n    } else {\n      insertarOrdenado(&lista, lu);\n    }\n\n    printf(\"LU (0 para terminar): \");\n    scanf(\"%d\", &lu);\n  }",
+          "explicacion": "Se crea la lista vacía. La primera LU se pide antes del `while` y cada una de las siguientes al final de la vuelta (lectura anticipada): así el 0 corta el ciclo antes de procesarse. `buscar` evita inscribir dos veces la misma LU; si no está, `insertarOrdenado` la pone en su lugar."
+        },
+        {
+          "id": "h",
+          "titulo": "main: dar de baja",
+          "puntos": 3,
+          "archivo": "main.c",
+          "enunciado": "En `main()`: solicitar una LU para dar de baja su inscripción, informando si no se encontraba inscripta. Mostrar la lista final y liberarla.",
+          "solucion": "  printf(\"LU a dar de baja: \");\n  scanf(\"%d\", &lu);\n\n  if (eliminar(&lista, lu) == FALSO) {\n    printf(\"La LU %d no se encontraba inscripta\\n\", lu);\n  }\n\n  mostrarLista(lista);\n  liberarLista(&lista);",
+          "explicacion": "`eliminar` retorna `FALSO` si la LU no estaba, y entonces se informa. Por último, se muestra la lista y se libera."
+        }
+      ],
+      "archivos": [
+        {
+          "nombre": "libTADLista.h",
+          "codigo": "#ifndef LIBTADLISTA_H\n#define LIBTADLISTA_H\n\ntypedef enum {\n  FALSO,\n  VERDADERO\n} BOOLEANO;\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} NODO;\n\ntypedef NODO *LISTA;\n\nvoid crearLista(LISTA *lista);\nBOOLEANO esVacia(LISTA lista);\nvoid insertarOrdenado(LISTA *lista, int dato);\nBOOLEANO eliminar(LISTA *lista, int dato);\nBOOLEANO buscar(LISTA lista, int dato);\nvoid mostrarLista(LISTA lista);\nvoid liberarLista(LISTA *lista);\n\n#endif\n"
+        },
+        {
+          "nombre": "libTADLista.c",
+          "codigo": "#include <stdio.h>\n#include <stdlib.h>\n#include \"libTADLista.h\"\n\nvoid crearLista(LISTA *lista) {\n  *lista = NULL;\n}\n\nBOOLEANO esVacia(LISTA lista) {\n  if (lista == NULL) {\n    return VERDADERO;\n  }\n\n  return FALSO;\n}\n\nvoid insertarOrdenado(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n  NODO *aux;\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n\n  if (*lista == NULL || dato < (*lista)->dato) {\n    nuevo->sig = *lista;\n    *lista = nuevo;\n  } else {\n    aux = *lista;\n\n    while (aux->sig != NULL && aux->sig->dato < dato) {\n      aux = aux->sig;\n    }\n\n    nuevo->sig = aux->sig;\n    aux->sig = nuevo;\n  }\n}\n\nBOOLEANO eliminar(LISTA *lista, int dato) {\n  NODO *aux;\n  NODO *borrar;\n\n  if (*lista == NULL) {\n    return FALSO;\n  }\n\n  if ((*lista)->dato == dato) {\n    borrar = *lista;\n    *lista = (*lista)->sig;\n    free(borrar);\n\n    return VERDADERO;\n  }\n\n  aux = *lista;\n\n  while (aux->sig != NULL && aux->sig->dato < dato) {\n    aux = aux->sig;\n  }\n\n  if (aux->sig == NULL || aux->sig->dato != dato) {\n    return FALSO;\n  }\n\n  borrar = aux->sig;\n  aux->sig = borrar->sig;\n  free(borrar);\n\n  return VERDADERO;\n}\n\nBOOLEANO buscar(LISTA lista, int dato) {\n  while (lista != NULL && lista->dato < dato) {\n    lista = lista->sig;\n  }\n\n  if (lista != NULL && lista->dato == dato) {\n    return VERDADERO;\n  }\n\n  return FALSO;\n}\n\nvoid mostrarLista(LISTA lista) {\n  printf(\"Lista:\");\n\n  while (lista != NULL) {\n    printf(\" %d\", lista->dato);\n    lista = lista->sig;\n  }\n\n  printf(\"\\n\");\n}\n\nvoid liberarLista(LISTA *lista) {\n  NODO *aux;\n\n  while (*lista != NULL) {\n    aux = *lista;\n    *lista = (*lista)->sig;\n    free(aux);\n  }\n}\n"
+        },
+        {
+          "nombre": "main.c",
+          "codigo": "#include <stdio.h>\n#include \"libTADLista.h\"\n\nint main() {\n  LISTA lista;\n  int lu;\n\n  crearLista(&lista);\n  printf(\"LU (0 para terminar): \");\n  scanf(\"%d\", &lu);\n\n  while (lu != 0) {\n    if (buscar(lista, lu) == VERDADERO) {\n      printf(\"La LU %d ya se encuentra inscripta\\n\", lu);\n    } else {\n      insertarOrdenado(&lista, lu);\n    }\n\n    printf(\"LU (0 para terminar): \");\n    scanf(\"%d\", &lu);\n  }\n\n  printf(\"LU a dar de baja: \");\n  scanf(\"%d\", &lu);\n\n  if (eliminar(&lista, lu) == FALSO) {\n    printf(\"La LU %d no se encontraba inscripta\\n\", lu);\n  }\n\n  mostrarLista(lista);\n  liberarLista(&lista);\n\n  return 0;\n}\n"
+        }
+      ],
+      "entrada": "4521\n3890\n5012\n3890\n4100\n0\n5012\n",
+      "nota": "Los tres archivos son la resolución. La entrada de ejemplo inscribe las LU 4521, 3890, 5012 y 4100 (la 3890 se ingresa dos veces) y da de baja la 5012.",
+      "salida": "LU (0 para terminar): LU (0 para terminar): LU (0 para terminar): LU (0 para terminar): La LU 3890 ya se encuentra inscripta\nLU (0 para terminar): LU (0 para terminar): LU a dar de baja: Lista: 3890 4100 4521\n"
+    }
+  ]
+}

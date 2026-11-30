@@ -400,6 +400,40 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // Las celdas de indice se ven en los tramos donde se usan (el ciclo de mas afuera, o la sentencia): i no se ve antes de su ciclo ni
+        // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j; cada una
+        // conserva su renglon y el arreglo reserva los de la mayor cantidad a la vez.
+        {
+          const titulo = 'motor: celdas de indice por tramos';
+          try {
+            const codigo =
+              'int main() {\n  int v[5];\n  int i;\n  int j;\n  int s = 0;\n\n  i = 0;\n\n  for (i = 0; i < 5; i++) {\n    v[i] = i;\n  }\n\n' +
+              '  for (j = 1; j < 5; j++) {\n    s += v[j] - v[j - 1];\n  }\n\n  s += v[j - 1];\n  j = 0;\n  s += v[j];\n\n' +
+              '  for (i = 0; i < 5; i++) {\n    s += v[i];\n  }\n\n  s = 0;\n  return 0;\n}';
+            const r = ejecutarMotor(analizador, codigo, { traza: true });
+            if (r.error) throw new Error(r.error.codigo);
+            const lineaDe = (texto, n = 1) => codigo.split('\n').map((l, i) => [l, i + 1]).filter(([l]) => l.includes(texto))[n - 1][1];
+            const celdas = (f) => (f.celdasIndice || []).map((c) => `${c.texto}@${c.fila}`).sort().join(' ');
+            const en = (texto, n = 1, vez = 1) => r.traza.filter((f) => f.linea === lineaDe(texto, n))[vez - 1];
+            const esperar = (foto, esperado, que) => {
+              if (celdas(foto) !== esperado) throw new Error(`${que}: se esperaba "${esperado}" y hay "${celdas(foto)}"`);
+            };
+            esperar(en('i = 0;'), '', 'antes del primer ciclo');
+            esperar(en('v[i] = i;'), 'i@0', 'en el primer ciclo');
+            esperar(en('s += v[j] - v[j - 1];'), 'j - 1@1 j@0', 'en el ciclo de j');
+            esperar(en('s += v[j - 1];'), 'j - 1@1 j@0', 'despues del ciclo de j');
+            esperar(en('j = 0;'), 'j@0', 'j sigue a la vista hasta su ultimo uso');
+            esperar(en('s += v[i];'), 'i@0', 'i vuelve en el ultimo ciclo');
+            esperar(en('s = 0;', 2), '', 'despues del ultimo uso');
+            const reservas = r.traza.filter((f) => f.filasIndice).map((f) => Object.values(f.filasIndice)[0]);
+            if (!reservas.length || reservas.some((n) => n !== 2)) throw new Error(`el arreglo deberia reservar 2 renglones: ${[...new Set(reservas)]}`);
+            if (en('s = 0;', 2).filasIndice) throw new Error('la reserva sigue despues del ultimo uso');
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // En la vista abstracta no hay cajas de funciones; cada puntero va encima de lo que senala (y uno en NULL, encima del NULL), con
         // una flecha corta; un nombre repetido en dos funciones lleva la funcion; y con una recursion se vuelve a la vista de memoria.
         {
@@ -886,7 +920,9 @@ import { corregir } from '../js/corrector.js';
                 if (l === '' && antes === '') faltas.push('línea ' + n + ': dos líneas en blanco seguidas');
                 if (l === '' && antes !== null && antes.trimEnd().endsWith('{')) faltas.push('línea ' + n + ': en blanco justo después de abrir una llave');
                 if (l === '' && despues !== null && despues.trim().startsWith('}')) faltas.push('línea ' + n + ': en blanco justo antes de cerrar una llave');
-                if (/^(if|for|while|do|switch)\b/.test(t) && antes !== null && antes !== '' && !antes.trimEnd().endsWith('{')) faltas.push('línea ' + n + ': la estructura de control va separada de lo anterior por una línea en blanco');
+                // (un comentario de una linea puede encabezar lo que sigue, como el que marca cada inciso de un programa sin funciones)
+                const comentario = antes !== null && /^\/\*.*\*\/$/.test(antes.trim());
+                if (/^(if|for|while|do|switch)\b/.test(t) && antes !== null && antes !== '' && !antes.trimEnd().endsWith('{') && !comentario) faltas.push('línea ' + n + ': la estructura de control va separada de lo anterior por una línea en blanco');
                 if (t === '}' && despues !== null && despues !== '' && !despues.trim().startsWith('}')) faltas.push('línea ' + n + ': después de cerrar un bloque va una línea en blanco');
                 if (/^return\b/.test(t) && antes !== null && antes !== '' && !antes.trimEnd().endsWith('{')) faltas.push('línea ' + n + ': el return va separado de lo anterior por una línea en blanco');
               });
