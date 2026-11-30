@@ -957,6 +957,8 @@ export class Figura {
     const alTocar = () => (this.tocada = true);
     contenedor.addEventListener('wheel', alTocar, { passive: true });
     contenedor.addEventListener('touchmove', alTocar, { passive: true });
+    // (la zona de datos de la vista simplificada acompana el desplazamiento de costado: ver aplicarZonaFija)
+    contenedor.addEventListener('scroll', () => this.aplicarZonaFija(), { passive: true });
     this.tip = document.createElement('div');
     this.tip.className = 'rep-tip';
     this.tip.hidden = true;
@@ -1139,6 +1141,7 @@ export class Figura {
     this.escena = escena;
     this.dibujada = { foto, anterior }; // (para volver a acomodar la vista abstracta si cambia el ancho: ver aplicarEscala)
     this.contenedor.replaceChildren(escena.svg);
+    this.aplicarZonaFija();
     escena.svg.classList.toggle('rep-con-nombres', this.mostrarNombres);
     this.aplicarEscala();
     this.tip.hidden = true;
@@ -1219,6 +1222,12 @@ export class Figura {
       b.desde = mueve && antes ? { x: escena.x0 + antes.rx + corrimiento(b, antes), y: antes.y } : { ...b.hasta };
       b.actual = { ...b.desde };
       b.nuevo = mueve && !antes;
+      // (vista simplificada) Una celda de indice que aparece o que senala otra casilla que en la figura anterior: la figura la sigue (ver
+      // seguirAccion), aunque el paso no se anime.
+      if (b.celdaIndice) {
+        const vieja = previa ? previa.bloques.get(b.id) : null;
+        b.indiceCambia = !vieja || vieja.g.getAttribute('data-i') !== b.g.getAttribute('data-i');
+      }
       // Un bloque nuevo aparece (fundido) aunque nada mas se mueva: asi se lo ve antes de que llegue la flecha que lo apunta.
       if (Math.abs(b.desde.x - b.hasta.x) > 0.5 || Math.abs(b.desde.y - b.hasta.y) > 0.5 || b.nuevo) seMueven = true;
       b.g.setAttribute('transform', `translate(${b.actual.x},${b.actual.y})`);
@@ -1361,7 +1370,7 @@ export class Figura {
         clon.style.pointerEvents = 'none';
         for (const e of clon.querySelectorAll('[data-id]')) e.removeAttribute('data-id');
         clon.setAttribute('transform', `translate(${b.actual.x},${b.actual.y})`);
-        escena.raiz.append(clon);
+        (b.fija && escena.zonaFija ? escena.zonaFija.g : escena.raiz).append(clon);
         escena.desvanecen.push({ g: clon });
       }
       for (const s of variablesQueSalen) {
@@ -1379,7 +1388,7 @@ export class Figura {
         clon.removeAttribute('data-id');
         for (const e of clon.querySelectorAll('[data-id]')) e.removeAttribute('data-id');
         clon.setAttribute('transform', `translate(${b.actual.x},${b.actual.y})`);
-        escena.raiz.append(clon);
+        (b.fija && escena.zonaFija ? escena.zonaFija.g : escena.raiz).append(clon);
         escena.desvanecen.push({ g: clon });
       }
       for (const m of cajasQueSalen) {
@@ -2107,10 +2116,12 @@ export class Figura {
   // ------------------------------------------------------------------ flujo de un acceso
 
   // Donde esta ahora una casilla de una escena (ver rutaPuntos).
+  // (una casilla de la zona de datos fija: con lo que se corrio, ver aplicarZonaFija)
   absolutoDe(escena, a) {
     if (a.bloque != null) {
       const b = escena.bloques.get(a.bloque);
-      return b ? { x: b.actual.x + a.x, y: b.actual.y + a.y, w: a.w, h: a.h } : null;
+      const dx = b && b.fija && escena.zonaFija ? this.corrimientoFijo(escena.zonaFija.g) : 0;
+      return b ? { x: b.actual.x + a.x + dx, y: b.actual.y + a.y, w: a.w, h: a.h } : null;
     }
     if (a.marco != null) {
       const m = escena.marcosG.get(a.marco);
@@ -2522,6 +2533,7 @@ export class Figura {
     // El flujo termina un poco despues de su ultimo resalte: lo que sigue (la figura nueva) empieza en "total".
     if (this.destello && Math.abs(this.destello.fin - t) < 1) this.destello.fin = total;
     this.contenedor.replaceChildren(clon);
+    this.aplicarZonaFija();
     if (pregunta) this.ponerRotulo(pregunta);
     this.flujoActivo = { svg: escena.svg, temporizador: tiempo.esperar(() => this.terminarFlujo(), total) };
     return total;
@@ -2534,6 +2546,7 @@ export class Figura {
     this.flujoActivo = null;
     tiempo.cancelar(f.temporizador);
     this.contenedor.replaceChildren(f.svg);
+    this.aplicarZonaFija();
     if (this.nodoFijo) this.ponerRotulo(this.nodoFijo);
     // (lo que se quiso seguir mientras se veia la figura anterior)
     const pendiente = this.seguirPendiente;
@@ -2596,10 +2609,12 @@ export class Figura {
   }
 
   // Donde queda una casilla cuando termina el paso (ver absolutoDe).
-  absolutoFinal(escena, a) {
+  // ("conCorrimiento" en falso: sin lo que se corrio la zona de datos fija, para dibujar adentro de ella)
+  absolutoFinal(escena, a, conCorrimiento = true) {
     if (a.bloque != null) {
       const b = escena.bloques.get(a.bloque);
-      return b ? { x: b.hasta.x + a.x, y: b.hasta.y + a.y, w: a.w, h: a.h } : null;
+      const dx = conCorrimiento && b && b.fija && escena.zonaFija ? this.corrimientoFijo(escena.zonaFija.g) : 0;
+      return b ? { x: b.hasta.x + a.x + dx, y: b.hasta.y + a.y, w: a.w, h: a.h } : null;
     }
     if (a.marco != null) {
       const m = escena.marcosG.get(a.marco);
@@ -2637,10 +2652,13 @@ export class Figura {
       }
       for (const c of foto.pregunta.celdas) {
         const ancla = escena.anclas.get(clave(c.a, c.ruta));
-        const caja = ancla ? this.absolutoFinal(escena, ancla) : null;
+        // (la de una casilla de la zona de datos va adentro de ella: asi sigue a la casilla si se desplaza la figura)
+        const bloque = ancla && ancla.bloque != null ? escena.bloques.get(ancla.bloque) : null;
+        const enFija = Boolean(bloque && bloque.fija && escena.zonaFija);
+        const caja = ancla ? this.absolutoFinal(escena, ancla, !enFija) : null;
         if (!caja) continue;
         const marco = el('rect', { x: caja.x - 3, y: caja.y - 3, width: caja.w + 6, height: caja.h + 6, rx: 4, class: 'rep-acceso rep-consulta' });
-        escena.capaResalte.append(marco);
+        (enFija ? escena.zonaFija.capa : escena.capaResalte).append(marco);
         aparecer(marco);
       }
     } else if (!this.sinRotulo) {
@@ -2759,6 +2777,27 @@ export class Figura {
     svg.setAttribute('width', nw * k);
     svg.setAttribute('height', nh * k);
     this.escalaActual = k;
+    this.aplicarZonaFija();
+  }
+
+  // (vista simplificada) Cuanto se corre la zona de datos (en unidades del dibujo) para que parezca fija: lo que se desplazo la figura de
+  // costado, si se la puede fijar (ninguna flecha llega a ella: ver construir) y entra a lo ancho en la vista; si no, nada.
+  corrimientoFijo(g) {
+    return this.seFija(g) ? this.contenedor.scrollLeft / (this.escalaActual || 1) : 0;
+  }
+
+  seFija(g) {
+    return Boolean(g) && g.getAttribute('data-libre') === '1' && Number(g.getAttribute('data-ancho')) * (this.escalaActual || 1) <= this.contenedor.clientWidth;
+  }
+
+  // (vista simplificada) La zona de datos (las variables que no son punteros) acompana el desplazamiento horizontal de la figura: al recorrer
+  // un arreglo largo, las variables siguen a la vista. Se aplica a cada dibujo que este en la figura (tambien la copia del paso anterior).
+  aplicarZonaFija() {
+    for (const g of this.contenedor.querySelectorAll('g.rep-zona-fija')) {
+      const dx = this.corrimientoFijo(g);
+      if (dx) g.setAttribute('transform', `translate(${dx},0)`);
+      else g.removeAttribute('transform');
+    }
   }
 
   // El rectangulo (en la pantalla) de la casilla de una celda ({ a, ruta }) de la figura que se ve ahora, o null si no esta.
@@ -2806,19 +2845,27 @@ export class Figura {
       if (llegada) puntas.push(deDibujo({ ...llegada, x: llegada.x + (f.final.corrido || 0) }));
     }
     const margen = 14;
+    // (vista simplificada) Lo de la zona de datos fija ("fija") se ve siempre de costado: solo cuenta su altura.
+    const zona = escena.zonaFija && this.seFija(escena.zonaFija.g) ? escena.zonaFija.g : null;
     const caja = (lista) => {
-      const x0 = Math.min(...lista.map((o) => o.x));
       const y0 = Math.min(...lista.map((o) => o.y));
-      return { x: x0, y: y0, w: Math.max(...lista.map((o) => o.x + o.w)) - x0, h: Math.max(...lista.map((o) => o.y + o.h)) - y0 };
+      const h = Math.max(...lista.map((o) => o.y + o.h)) - y0;
+      const conX = lista.filter((o) => !o.fija);
+      if (!conX.length) return { x: cont.scrollLeft + margen, y: y0, w: 0, h, fija: true };
+      const x0 = Math.min(...conX.map((o) => o.x));
+      return { x: x0, y: y0, w: Math.max(...conX.map((o) => o.x + o.w)) - x0, h };
     };
     const cabe = (c) => c.w <= cont.clientWidth - 2 * margen && c.h <= cont.clientHeight - 2 * margen;
     // las casillas que cambian
     const elementos = [...svg.querySelectorAll('.rep-celda.rep-cambio')];
-    // (cada una con el nombre de su variable, a la izquierda: asi lo que se ve es "vidas" con la casilla que cambia, no solo la casilla)
+    // (cada una con el nombre de su variable, a la izquierda: asi lo que se ve es "vidas" con la casilla que cambia, no solo la casilla; en
+    // "sueltas", sin el nombre: la casilla de un arreglo largo, lejos de su nombre, se muestra sola antes que volver al principio)
+    const sueltas = [];
     const celdas = elementos.map((e) => {
       const r = aContenido(e.getBoundingClientRect());
       const f = faltaPara(e);
-      const celda = { ...r, x: r.x + f.dx, y: r.y + f.dy };
+      const celda = { ...r, x: r.x + f.dx, y: r.y + f.dy, fija: Boolean(zona && zona.contains(e)) };
+      sueltas.push(celda);
       const grupo = e.closest('.rep-var');
       const nombre = grupo ? grupo.querySelector('.rep-nombre') : null;
       if (!nombre) return celda;
@@ -2833,9 +2880,24 @@ export class Figura {
       const entera = deDibujo({ x: 8, y: m.hasta.y, w: m.ancho, h: m.alto });
       if (m.nuevo || (elementos.some((e) => m.g.contains(e)) && cabe(entera))) cajas.push(entera);
     }
-    for (const b of escena.bloques ? escena.bloques.values() : []) if (b.nuevo) cajas.push(deDibujo({ x: b.hasta.x, y: b.hasta.y, w: b.w, h: b.h + ENCABEZADO }));
-    const objetivos = [...puntas, ...cajas, ...celdas];
+    for (const b of escena.bloques ? escena.bloques.values() : []) if (b.nuevo && !b.celdaIndice) cajas.push({ ...deDibujo({ x: b.hasta.x, y: b.hasta.y, w: b.w, h: b.h + ENCABEZADO }), fija: Boolean(zona && b.fija) });
+    // (vista simplificada) Las celdas de indice que aparecen o pasan a otra casilla, cada una con la casilla que senala (arriba de ella): en un
+    // arreglo largo, es lo que hay que ver, mas que la variable del indice (que suele quedar lejos, al principio).
+    const indices = [];
+    for (const b of escena.bloques ? escena.bloques.values() : []) {
+      if (!b.celdaIndice || !b.indiceCambia) continue;
+      const celda = { ...deDibujo({ x: b.hasta.x, y: b.hasta.y, w: b.w, h: b.h }), fija: Boolean(zona && b.fija) };
+      // (la casilla por su lugar en el dibujo, no por su texto: el de un espacio no mide nada)
+      const ancla = escena.anclas && escena.anclas.get(b.g.getAttribute('data-i'));
+      const casilla = ancla ? this.absolutoFinal(escena, ancla) : null;
+      indices.push(casilla ? caja([celda, { ...deDibujo(casilla), fija: celda.fija }]) : celda);
+    }
+    const objetivos = [...puntas, ...cajas, ...indices, ...celdas];
     if (!objetivos.length) return;
+    // Si no aparece nada (ni cajas ni flechas nuevas) y lo que cambia ya esta a la vista (las casillas, aunque no su nombre, y las celdas de indice
+    // que se mueven), la figura no se mueve: asi no va y viene en un arreglo largo que el alumno desplazo hasta donde trabaja el indice.
+    const aLaVista = (o) => (o.fija || (o.x >= cont.scrollLeft && o.x + o.w <= cont.scrollLeft + cont.clientWidth)) && o.y >= cont.scrollTop && o.y + o.h <= cont.scrollTop + cont.clientHeight;
+    if (!puntas.length && !cajas.length && [...indices, ...sueltas].every(aLaVista)) return;
     // La caja de la funcion en curso, de contexto (es la que se sigue con el codigo), si entra en la vista.
     const enCurso = [...(escena.marcosG ? escena.marcosG.values() : [])].find((m) => m.rect && m.rect.classList.contains('rep-actual'));
     const enteraEnCurso = enCurso ? deDibujo({ x: 8, y: enCurso.hasta.y, w: enCurso.ancho, h: enCurso.alto }) : null;
@@ -2843,13 +2905,14 @@ export class Figura {
     // Lo que se muestra, en orden de preferencia: todo junto; las cajas nuevas enteras con las puntas de las flechas; las cajas nuevas enteras (ahi
     // empieza la flecha: un parametro puntero de una funcion que se abre); las dos puntas de las flechas; las casillas que cambian (donde empieza la
     // flecha, si el paso no se anima y no hay cajas nuevas); solo adonde llega la ultima. Cada una, si entra, con la caja en curso. Si nada entra,
-    // el comienzo de lo que cambia.
-    const candidatas = [objetivos, [...cajas, ...puntas], cajas, puntas, celdas, puntas.slice(-1)].filter((l) => l.length);
+    // el comienzo de lo que cambia. (Las casillas sin su nombre, si con el nombre no entran.)
+    // (las celdas de indice que se mueven van antes que lo demas: con las puntas de las flechas, si entran, o solas)
+    const candidatas = [objetivos, [...indices, ...puntas], indices, indices.slice(-1), [...cajas, ...puntas], cajas, puntas, celdas, sueltas, puntas.slice(-1), sueltas.slice(-1)].filter((l) => l.length);
     // (primero todas con la caja en curso, de la mas completa a la mas chica; recien despues sin ella: se prefiere la caja en curso con lo que cambia
     // antes que la caja entera de main sin la funcion)
     const preferencias = contexto.length ? [...candidatas.map((l) => [...l, ...contexto]), ...candidatas] : candidatas;
     let r = preferencias.map(caja).find(cabe);
-    if (!r) r = puntas.length ? puntas[puntas.length - 1] : caja(objetivos);
+    if (!r) r = caja([indices.length ? indices[indices.length - 1] : puntas.length ? puntas[puntas.length - 1] : sueltas.length ? sueltas[sueltas.length - 1] : caja(objetivos)]);
     const ajustar = (desde, tam, vista, actual) => {
       if (tam > vista - 2 * margen) return desde - margen;
       if (desde < actual + margen) return desde - margen;
@@ -3620,6 +3683,11 @@ export class Figura {
     const ancho = Math.max(disponible, ...[...lugares.values()].map((l) => l.x + l.w + 24), ...[...celdasAbajo.values()].map((c) => c.x + c.medida.maxX + 24));
     // La linea que separa las dos zonas (detras de todo).
     raiz.append(el('line', { x1: 8, y1: ySeparador, x2: ancho - 8, y2: ySeparador, class: 'rep-separador' }));
+    // La zona de datos va en un grupo propio: al desplazar la figura de costado, se corre con el desplazamiento y parece fija (ver
+    // aplicarZonaFija). Su capa de resaltes va adentro (las marcas que quedan durante el paso, como las de una pregunta, van con ella).
+    const fijas = new Set(datosZona.map((x) => x.v.id));
+    const zonaFija = el('g', { class: 'rep-zona-fija' });
+    raiz.append(zonaFija);
 
     // ---- dibujar: cada pieza con su origen en (0, 0), y despues se la mueve
     const bloques = new Map();
@@ -3658,7 +3726,7 @@ export class Figura {
       const lugar = lugares.get(x.v.id);
       if (!lugar) continue;
       const g = el('g', { class: 'rep-var rep-pieza', 'data-id': x.v.id });
-      raiz.append(g);
+      (fijas.has(x.v.id) ? zonaFija : raiz).append(g);
       p.capa = g;
       p.bloque = x.v.id;
       p.dueno = { id: x.v.id, nombre: x.v.nombre, pila: lugar.sobre == null }; // (encima de lo que senala, el nombre ya esta a la vista)
@@ -3676,7 +3744,7 @@ export class Figura {
       p.valor(x.v.valor, x.wNombre, vy, x.v.id, []);
       p.bloque = null;
       p.capa = raiz;
-      bloques.set(x.v.id, { id: x.v.id, g, hasta: { x: lugar.x, y: lugar.y }, ...lugar, wNombre: x.wNombre, deFuncion: x.deFuncion });
+      bloques.set(x.v.id, { id: x.v.id, g, hasta: { x: lugar.x, y: lugar.y }, ...lugar, wNombre: x.wNombre, deFuncion: x.deFuncion, fija: fijas.has(x.v.id) });
       datos.set(x.v.id, { reserva: x.v, funcion: `${x.funcion}()`, bloque: false });
     }
     // Las celdas de indice: cada una es una pieza (asi se desliza a la casilla nueva cuando el indice cambia, aparece y se desvanece como
@@ -3690,17 +3758,22 @@ export class Figura {
         const h = ALTO_INDICE;
         // ("data-i": la casilla que senala, con la misma clave que su numero, para resaltarla junto con el: ver pulsarIndice)
         const g = el('g', { class: 'rep-pieza rep-indice-g' + (it.estado ? ' rep-indice-' + it.estado : ''), 'data-celda-indice': llave, 'data-i': clave(id, [it.k]) });
-        raiz.append(g);
+        (fijas.has(id) ? zonaFija : raiz).append(g);
         // (el globo y el texto van en un grupo propio, sin la posicion de la pieza: asi se lo puede agrandar desde la muesca)
         const cuerpo = el('g', { class: 'rep-indice-cuerpo' });
         g.append(cuerpo);
         cuerpo.append(el('path', { d: formaDeCeldaIndice(w, t, h), class: 'rep-celda-indice' }));
         cuerpo.append(texto(w / 2, t + h / 2 + 4, it.texto, 'rep-texto-indice', { 'text-anchor': 'middle' }));
         const hasta = { x: c.x + it.x, y: c.y + SEPARACION_INDICE + it.renglon * RENGLON_INDICE };
-        bloques.set(llave, { id: llave, g, hasta, ...hasta, w, h: t + h, fila: null, columna: null, celdaIndice: true });
+        bloques.set(llave, { id: llave, g, hasta, ...hasta, w, h: t + h, fila: null, columna: null, celdaIndice: true, fija: fijas.has(id) });
       }
     }
-    return { marcosG: new Map(), bloques, filas, alto, ancho, x0: X0, derechaPila: 0, huerfanos, visibles, anchoDisponible: disponible };
+    const capaFija = el('g', { 'pointer-events': 'none' });
+    zonaFija.append(capaFija);
+    // (hasta donde llega la zona de datos: si es mas ancha que la vista, no se la fija)
+    const anchoFijo = Math.max(0, ...[...fijas].map((id) => (lugares.has(id) ? lugares.get(id).x + lugares.get(id).w : 0)), ...[...celdasAbajo].filter(([id]) => fijas.has(id)).map(([, c]) => c.x + c.medida.maxX));
+    const fija = { g: zonaFija, capa: capaFija, ids: fijas, ancho: anchoFijo + 8 };
+    return { marcosG: new Map(), bloques, filas, alto, ancho, x0: X0, derechaPila: 0, huerfanos, visibles, anchoDisponible: disponible, zonaFija: fija };
   }
 
   construir(foto, anterior, previa = null) {
@@ -3730,7 +3803,7 @@ export class Figura {
 
     // La disposicion: donde va cada caja, variable y bloque (ver disponerMemoria y disponerAbstracta).
     const abstracta = this.esAbstracta(foto);
-    const { marcosG, bloques, filas, alto, ancho, x0, derechaPila, huerfanos, visibles, anchoDisponible } = abstracta
+    const { marcosG, bloques, filas, alto, ancho, x0, derechaPila, huerfanos, visibles, anchoDisponible, zonaFija } = abstracta
       ? this.disponerAbstracta(p, raiz, foto, anterior, previa, datos)
       : this.disponerMemoria(p, raiz, foto, anterior, previa, datos);
 
@@ -3913,6 +3986,14 @@ export class Figura {
         retiradas.push({ ...fp, deId: null, nombre: null, cambio: true, retirada: true, tarde: false, previo: null, viejo: fp.final, escenaOrigen: previa, seVa: true });
       }
     }
+    // (vista simplificada) La zona de datos se fija solo si ninguna flecha llega a ella (la de un puntero a un int, por ejemplo): la flecha
+    // sale de la zona de la lista, que se desplaza, y quedaria cortada. Lo que hace falta para fijarla va en el grupo (asi lo tienen sus copias).
+    if (zonaFija) {
+      const llega = (d) => Boolean(d && d.destino && d.destino.bloque != null && zonaFija.ids.has(d.destino.bloque));
+      zonaFija.libre = ![...flechas, ...retiradas].some((f) => llega(f.final) || llega(f.previo) || llega(f.viejo));
+      zonaFija.g.setAttribute('data-ancho', String(zonaFija.ancho));
+      if (zonaFija.libre) zonaFija.g.setAttribute('data-libre', '1');
+    }
 
     return {
       svg,
@@ -3939,6 +4020,7 @@ export class Figura {
       datosAnterior: anterior ? indexar(anterior) : new Map(),
       vista: abstracta ? 'abstracta' : 'memoria',
       anchoDisponible,
+      zonaFija,
     };
   }
 
