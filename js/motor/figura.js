@@ -596,8 +596,15 @@ class Pintor {
         const campo = campos[c.j].v;
         if (c.hoja) {
           const valor = hojaDeTabla(campo);
-          const mc = medir(valor);
-          this.valor(valor, cx + (w - mc.w) / 2, ry, id, [...rr, c.n]);
+          // una cadena ocupa todo el ancho de su columna, con el texto a la izquierda (empieza en la primera posicion); sin valor, un "?" centrado
+          if (esCadena(valor) && !valor.letras) this.cadenaDeTabla(valor, cx, ry, w, id, [...rr, c.n]);
+          else if (valor !== campo) {
+            this.ancla(id, [...rr, c.n], cx, ry, w, CH);
+            this.casilla(cx, ry, w, CH, etiqueta(valor), 'rep-vacia', clave(id, [...rr, c.n]));
+          } else {
+            const mc = medir(valor);
+            this.valor(valor, cx + (w - mc.w) / 2, ry, id, [...rr, c.n]);
+          }
         } else {
           this.ancla(id, [...rr, c.n], cx, ry, w, CH);
           celdas(c.hijos, campo.campos, cx, ry, [...rr, c.n]);
@@ -719,6 +726,14 @@ class Pintor {
     this.casilla(x, y, CL, CH, '', clase, k);
     const marca = (fin ? ' rep-texto-fin' : '') + (despues ? ' rep-texto-tras-fin' : '');
     this.capa.append(texto(x + CL / 2, y + CH / 2 + 4, contenido, 'rep-texto' + marca, { 'text-anchor': 'middle', 'data-k': k }));
+  }
+
+  // (una tabla) Una cadena con el ancho de su columna: el texto a la izquierda, con el mismo margen que deja la cadena mas larga.
+  cadenaDeTabla(v, x, y, w, id, ruta) {
+    const k = clave(id, ruta);
+    this.ancla(id, ruta, x, y, w, CH);
+    this.casilla(x, y, w, CH, '', 'rep-cadena', k);
+    this.capa.append(texto(x + 7, y + CH / 2 + 4, `"${v.texto}"`, 'rep-texto', { 'text-anchor': 'start', 'data-k': k }));
   }
 
   casilla(x, y, w, h, contenido, clase, k) {
@@ -1721,7 +1736,8 @@ export class Figura {
         if (!t.animate) continue;
         animados++;
         t.style.transformBox = 'fill-box';
-        t.style.transformOrigin = 'center';
+        // (un texto alineado a la izquierda, como una cadena de una tabla, crece desde su comienzo: el principio de la cadena queda quieto)
+        t.style.transformOrigin = t.getAttribute('text-anchor') === 'start' ? 'left center' : 'center';
         const halo = getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6';
         const sin = { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' };
         const con = { transform: 'scale(1.3)', filter: `drop-shadow(0 0 5px ${halo})` };
