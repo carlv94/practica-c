@@ -3369,8 +3369,8 @@ export class Figura {
       for (const c of lista) if (lista.some((o) => o !== c && o.texto === c.texto)) c.rotulo = `${c.texto} (${c.funcion})`;
     }
     // (todos los arreglos de una dimension van en la zona de la lista, recorridos o no: asi no cambian de zona cuando un puntero empieza
-    // a senalarlos)
-    const arreglosEnLista = new Set(todas.filter((x) => lineal(x.v.valor)).map((x) => x.v.id));
+    // a senalarlos; tambien los de estructuras, que se dibujan como una tabla)
+    const arreglosEnLista = new Set(todas.filter((x) => lineal(x.v.valor) || esTabla(x.v.valor)).map((x) => x.v.id));
     const arreglosPila = [];
     const datosZona = [];
     const punteros = [];
