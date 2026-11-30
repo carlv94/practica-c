@@ -2672,7 +2672,7 @@ class Interprete {
 
 // Las celdas de indice de los arreglos, mirando el codigo antes de ejecutarlo (para la vista simplificada: debajo del arreglo, una celda
 // con el indice escrito, bajo la casilla que indexa). Una por cada arreglo y cada indice con que se lo usa: una variable (v[i]) o una
-// cuenta de variables y numeros con + - * / % (v[i + 1], v[n - 1 - i]), de hasta 12 letras; no un numero solo (v[0]), ni algo que dependa
+// cuenta de variables y numeros con + - * / % (v[i + 1], v[n - 1 - i]), de hasta 20 letras; no un numero solo (v[0]), ni algo que dependa
 // de otra cosa o cambie algo al evaluarse (v[a[i]], v[f(x)], v[i++]). Las variables se nombran por su declaracion: "d" y la posicion de
 // su declarador en el texto (una variable, local o global) o "p" y la de su declarador en la lista de parametros (un parametro); es la
 // "clave" de su reserva. Devuelve [{ arreglo (clave del arreglo, o del puntero con que se lo recorre: w[i] con int *w o con un parametro
@@ -2786,7 +2786,7 @@ function indicesDelCodigo(raiz, esMacro) {
       const a = sinParentesis(n.childForFieldName('argument'));
       const ka = a && a.type === 'identifier' ? buscar(a.text) : null;
       const arbol = ka ? arbolDe(n.childForFieldName('index')) : null;
-      if (arbol && conVariable(arbol) && arbol.texto.length <= 12) {
+      if (arbol && conVariable(arbol) && arbol.texto.length <= 20) {
         const indice = sinParentesis(n.childForFieldName('index'));
         const solo = indice.type === 'identifier' && arbol.k === 'var';
         const llave = ka + '|' + arbol.texto;
