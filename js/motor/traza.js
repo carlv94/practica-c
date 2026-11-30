@@ -44,6 +44,9 @@
 //               pertenece cada paso del detalle) y "cortos" (los cortocircuitos: { op, ordinal, verdad }); los accesos que hizo la evaluacion
 //               llevan "g", el grupo en que ocurrieron
 //   escrituras: (si la sentencia anterior guardo un valor que no sale de otra casilla) [{ a, ruta }]: las casillas escritas
+//   escritas:  (si la sentencia anterior escribio en la memoria) [{ a, ruta }]: todas las casillas escritas, con cualquier valor (aunque sea el
+//              mismo que tenian: la figura las marca en ambar igual) y de cualquier forma (asignacion, ++, scanf, gets, strcpy, una
+//              declaracion con valor); de una estructura asignada entera, todos sus campos
 //
 //   finDeVuelta: (en la fotografia de la cabecera de un for con llaves, al volver de su llave de cierre) el texto de lo que se hace al final
 //              de cada vuelta (i++), que se acaba de ejecutar

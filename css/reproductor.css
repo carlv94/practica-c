@@ -1695,6 +1695,10 @@
 .rep-cabeza-nueva {
   fill: var(--aviso);
 }
+/* un puntero que se reescribio con la misma direccion: la flecha pasa a ambar sin engrosarse (no se redirige) */
+.rep-flecha-g.rep-reescrita .rep-flecha {
+  stroke: var(--aviso);
+}
 .rep-etiqueta.rep-etiqueta-nueva {
   fill: var(--aviso);
 }

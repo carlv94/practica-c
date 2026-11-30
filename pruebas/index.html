@@ -430,6 +430,35 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // El ambar marca lo que se escribio, aunque sea con el mismo valor: x = 5 con x en 5, una estructura asignada entera, scanf, y un
+        // puntero que recibe la misma direccion (su flecha pasa a ambar sin engrosarse: rep-reescrita, no rep-nueva).
+        {
+          const titulo = 'figura: el ambar marca lo que se escribio, aunque sea el mismo valor';
+          try {
+            const codigo =
+              '#include <stdio.h>\n\ntypedef struct {\n  int a;\n  int b;\n} PAR;\n\nint main() {\n  int x = 5;\n  int y;\n  PAR p1;\n  PAR p2;\n  int *q = &x;\n  int *r = &x;\n\n' +
+              '  p1.a = 1;\n  p1.b = 2;\n  p2 = p1;\n  x = 5;\n  p2 = p1;\n  scanf("%d", &y);\n  q = r;\n  return 0;\n}';
+            const r = ejecutarMotor(analizador, codigo, { entrada: '7\n', traza: true });
+            if (r.error) throw new Error(r.error.codigo);
+            const lineaDe = (texto, n = 1) => codigo.split('\n').map((l, i) => [l, i + 1]).filter(([l]) => l.includes(texto))[n - 1][1];
+            // (la fotografia que sigue a la que ejecuta esa linea, y la figura de ese paso)
+            const despues = (texto, n = 1) => {
+              const i = r.traza.findIndex((f) => f.linea === lineaDe(texto, n));
+              return dibujarFotografia(r.traza[i + 1], r.traza[i]);
+            };
+            const enAmbar = (svg) => svg.querySelectorAll('.rep-celda.rep-cambio').length;
+            if (enAmbar(despues('x = 5;', 2)) !== 1) throw new Error('x = 5 con x en 5 no queda en ambar');
+            if (enAmbar(despues('p2 = p1;', 2)) !== 2) throw new Error('la estructura asignada otra vez no tiene sus 2 campos en ambar');
+            if (enAmbar(despues('scanf')) !== 1) throw new Error('lo que lee scanf no queda en ambar');
+            const conQ = despues('q = r;');
+            if (!conQ.querySelector('.rep-flecha-g.rep-reescrita')) throw new Error('la flecha de q, reescrita con la misma direccion, no pasa a ambar');
+            if (conQ.querySelector('.rep-flecha-g.rep-nueva')) throw new Error('la flecha de q no cambio de destino y se dibuja como nueva');
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // En la vista abstracta no hay cajas de funciones; cada puntero va encima de lo que senala (y uno en NULL, encima del NULL), con
         // una flecha corta; un nombre repetido en dos funciones lleva la funcion; y con una recursion se vuelve a la vista de memoria.
         {

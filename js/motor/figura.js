@@ -557,6 +557,16 @@ class Pintor {
       for (const [k, v] of antes) if (v === 'nulo') this.eraNulo.add(k);
       if (ayudas.punterosSinValor) this.eraIncierto = inciertosDe(anterior);
     }
+    // Las casillas en las que se escribio en este paso, aunque sea con el mismo valor: van en ambar como las que cambiaron (una cadena
+    // en una sola casilla, si se escribio alguna de sus letras). Un puntero reescrito con la misma direccion no se redirige: su flecha
+    // solo pasa a ambar, sin engrosarse (ver "reescrita").
+    this.escritas = new Set();
+    if (anterior) {
+      for (const c of foto.escritas || []) {
+        this.escritas.add(clave(c.a, c.ruta));
+        if (c.ruta.length) this.escritas.add(clave(c.a, c.ruta.slice(0, -1)));
+      }
+    }
   }
 
   ancla(id, ruta, x, y, w, h) {
@@ -665,6 +675,7 @@ class Pintor {
         muerto: v.muerto,
         fuera: v.fuera,
         cambio: this.cambios.has(k),
+        reescrita: !this.cambios.has(k) && this.escritas.has(k),
       });
       return m;
     }
@@ -711,7 +722,7 @@ class Pintor {
   }
 
   casilla(x, y, w, h, contenido, clase, k) {
-    const cambio = this.cambios.has(k) ? ' rep-cambio' : '';
+    const cambio = this.cambios.has(k) || this.escritas.has(k) ? ' rep-cambio' : '';
     const rect = el('rect', { x, y, width: w, height: h, rx: 3, class: `rep-celda ${clase}${cambio}` });
     this.capa.append(rect);
     this.rectas.set(k, rect);
@@ -2126,6 +2137,10 @@ export class Figura {
       g.classList.remove('rep-nueva');
       for (const p of g.querySelectorAll('[marker-end="url(#rep-punta-nueva)"]')) p.setAttribute('marker-end', 'url(#rep-punta)');
       for (const p of g.querySelectorAll('[marker-end$="-gruesa)"]')) p.setAttribute('marker-end', p.getAttribute('marker-end').replace('-gruesa)', ')'));
+    }
+    for (const g of clon.querySelectorAll('.rep-flecha-g.rep-reescrita')) {
+      g.classList.remove('rep-reescrita');
+      for (const p of g.querySelectorAll('[marker-end="url(#rep-punta-reescrita)"]')) p.setAttribute('marker-end', 'url(#rep-punta)');
     }
     for (const e of clon.querySelectorAll('.rep-etiqueta-nueva')) e.classList.remove('rep-etiqueta-nueva');
     for (const e of clon.querySelectorAll('.rep-celda.rep-cambio')) e.classList.remove('rep-cambio');
@@ -3707,6 +3722,8 @@ export class Figura {
       '<marker id="rep-punta-gruesa" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="' + PUNTA_GRUESA + '" markerHeight="' + PUNTA_GRUESA + '" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza"/></marker>' +
       '<marker id="rep-punta-mala-gruesa" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="' + PUNTA_GRUESA + '" markerHeight="' + PUNTA_GRUESA + '" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-mala"/></marker>' +
       '<marker id="rep-punta-incierta-gruesa" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="' + PUNTA_GRUESA + '" markerHeight="' + PUNTA_GRUESA + '" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-incierta"/></marker>' +
+      // (la de un puntero que se reescribio con la misma direccion: ambar, del tamano de siempre)
+      '<marker id="rep-punta-reescrita" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-nueva"/></marker>' +
       '<marker id="rep-punta-vieja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="rep-cabeza-vieja"/></marker>' +
       // El rayado de los bloques liberados: lineas diagonales, para que no dependa solo del color.
       '<pattern id="rep-rayado" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="rep-rayado-linea"/></pattern>';
@@ -4086,14 +4103,14 @@ export class Figura {
     // La que acaba de pasar a rojo porque se libero el bloque que apunta: queda mas gruesa mientras se ve este paso.
     const rojaNueva = f.recienLiberada && f.muerto && d.tipo !== 'perdida' && !retirada;
     const g = el('g', {
-      class: 'rep-flecha-g' + (f.cambio && !retirada ? ' rep-nueva' : '') + (retirada && !f.incierta ? ' rep-retirada' : '') + (rojaNueva ? ' rep-roja-nueva' : '') + (f.tarde ? ' rep-tarde' : ''),
+      class: 'rep-flecha-g' + (f.cambio && !retirada ? ' rep-nueva' : '') + (f.reescrita && !retirada ? ' rep-reescrita' : '') + (retirada && !f.incierta ? ' rep-retirada' : '') + (rojaNueva ? ' rep-roja-nueva' : '') + (f.tarde ? ' rep-tarde' : ''),
       'data-o': f.deId,
       'data-d': f.a,
       'data-i': indice,
       'data-k': f.claveOrigen || '',
     });
     // Mientras se atenuan las flechas que no intervienen: la que cambia o la que recorre un acceso queda como estaba.
-    if (f.cambio || f.retirada || (this.involucradas && this.involucradas.has(f.claveOrigen))) g.classList.add('rep-activa');
+    if (f.cambio || f.reescrita || f.retirada || (this.involucradas && this.involucradas.has(f.claveOrigen))) g.classList.add('rep-activa');
     if (this.enfoquePregunta && this.enfoquePregunta.has(f.claveOrigen)) g.classList.add('rep-enfocada');
     g.puntosCompletos = puntos;
     // Una flecha nueva hacia un bloque que acaba de aparecer espera a que termine el movimiento.
@@ -4108,7 +4125,7 @@ export class Figura {
     // ahi, pero ya no es un enlace de la lista.
     const vieja = Boolean(f.deLiberado) && !liberada && !punteada && !f.cambio && !retirada;
     if (vieja) g.classList.add('rep-de-liberado');
-    const marcaNormal = vieja ? 'url(#rep-punta-vieja)' : f.cambio && !retirada ? 'url(#rep-punta-nueva)' : 'url(#rep-punta)';
+    const marcaNormal = vieja ? 'url(#rep-punta-vieja)' : f.cambio && !retirada ? 'url(#rep-punta-nueva)' : f.reescrita && !retirada ? 'url(#rep-punta-reescrita)' : 'url(#rep-punta)';
     const trazado = camino(puntos);
     // Un trazo invisible y ancho, para poder senalarla con el cursor o con el dedo.
     g.append(el('path', { d: trazado, class: 'rep-flecha-zona' }));

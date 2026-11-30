@@ -145,6 +145,7 @@ class Interprete {
     this.llaveTomada = null; // la ultima parada en una de esas llaves: { id del cuerpo, fotografia }
     this.indicesDe = new Map(); // de donde sale el indice de cada elemento al que se accedio (v[i]: la casilla de i), para la proxima fotografia
     this.escrituras = []; // las casillas donde se guardo un valor que no sale de otra casilla (un literal, una cuenta), idem
+    this.escritas = []; // todo lo que se escribio desde la ultima fotografia, con cualquier valor (aunque sea el mismo): [{ reserva, st }]
     this.llamadasDe = new Map(); // cuantas veces se llamo a cada funcion (para saber si un return llamo a la suya)
     this.registroLlamadas = []; // las llamadas de las funciones recursivas, para el trazado (ver abrirRegistro)
     this.seguidas = new Map(); // expresion algebraica que rodea una llamada de mas arriba -> su registro (ver anotarLlamador)
@@ -210,6 +211,7 @@ class Interprete {
     if (this.traza.length >= MAX_TRAZA) {
       this.accesos = [];
       this.escrituras = [];
+      this.escritas = [];
       this.indicesDe = new Map();
       this.salidas = [];
       this.condicionHecha = null;
@@ -222,6 +224,22 @@ class Interprete {
     this.accesos = [];
     if (this.escrituras.length) foto.escrituras = this.escrituras;
     this.escrituras = [];
+    // Las casillas que se escribieron (la figura las marca en ambar aunque el valor sea el mismo): de una estructura, todos sus campos.
+    if (this.escritas.length) {
+      const vistas = new Set();
+      const celdas = [];
+      const hojas = (st) => (st.campos ? [...st.campos.values()].flatMap(hojas) : st.elems ? st.elems.flatMap(hojas) : [st]);
+      for (const { reserva, st } of this.escritas) {
+        for (const h of hojas(st)) {
+          if (vistas.has(h)) continue;
+          vistas.add(h);
+          const c = this.ubicar(reserva, h);
+          if (c) celdas.push(c);
+        }
+      }
+      if (celdas.length) foto.escritas = celdas;
+    }
+    this.escritas = [];
     // De donde sale el indice de cada elemento al que se accedio (la figura expande ese valor antes de marcar el indice).
     if (this.indicesDe.size) foto.indices = [...this.indicesDe.values()];
     this.indicesDe = new Map();
@@ -555,7 +573,10 @@ class Interprete {
         reserva.declId = d.startIndex;
       }
       reserva.clave = 'd' + d.startIndex; // (ver indicesDelCodigo)
-      if (init) this.inicializar(reserva.raiz, init, reserva);
+      if (init) {
+        this.inicializar(reserva.raiz, init, reserva);
+        if (!global) this.anotarEscrita(reserva, reserva.raiz);
+      }
     }
   }
 
@@ -941,6 +962,12 @@ class Interprete {
   escribir(lv, rv) {
     if (lv.reserva && lv.reserva.soloLectura) throw new ErrorDelMotor('ESCRITURA_EN_TEXTO');
     this.asignarAlmacen(lv.st, rv);
+    this.anotarEscrita(lv.reserva, lv.st);
+  }
+
+  // Se escribio en esta parte de la memoria (una casilla, o una estructura o un arreglo enteros): ver escritas.
+  anotarEscrita(reserva, st) {
+    if (this.opciones.traza && reserva && st) this.escritas.push({ reserva, st });
   }
 
   // "modo": 'paso' si es la condicion de una sentencia (if, while, do, for) y esta justo despues de la fotografia con que
@@ -1037,6 +1064,7 @@ class Interprete {
     if (!/^[\x00-\x7f]*$/.test(raiz.text)) return null;
     const accesos = [...this.accesos];
     const escrituras = this.escrituras.length;
+    const escritas = this.escritas.length;
     const valorDe = (n) => {
       const rv = this.evaluar(n);
       if (rv.t.k === 'ptr') return rv.v === null ? 'NULL' : String(direccionDe(rv.v));
@@ -1171,6 +1199,7 @@ class Interprete {
     } finally {
       this.accesos.splice(0, this.accesos.length, ...accesos);
       this.escrituras.length = escrituras;
+      this.escritas.length = escritas;
     }
   }
 
@@ -1200,6 +1229,7 @@ class Interprete {
     }
     for (let i = 0; i < texto.length; i++) p.arr.elems[p.i + i].v = texto.charCodeAt(i) & 255;
     p.arr.elems[p.i + texto.length].v = 0;
+    for (let i = 0; i <= texto.length; i++) this.anotarEscrita(d.reserva, p.arr.elems[p.i + i]);
   }
 
   // -------------------------------------------------------------- lvalor
@@ -1907,6 +1937,7 @@ class Interprete {
         // Se evalua sin dejar rastro: lo que anota una lectura (flechas recorridas) es de la sentencia, no de este cartel.
         const accesos = [...this.accesos];
         const escrituras = this.escrituras.length;
+        const escritas = this.escritas.length;
         try {
           const t = textoEscalar(this.evaluar(n));
           if (t !== null) {
@@ -1918,6 +1949,7 @@ class Interprete {
         } finally {
           this.accesos.splice(0, this.accesos.length, ...accesos);
           this.escrituras.length = escrituras;
+          this.escritas.length = escritas;
         }
       }
       for (const x of n.namedChildren) recorrer(x);
@@ -1960,6 +1992,7 @@ class Interprete {
     if (!this.opciones.traza || paso0 == null || !/^[\x00-\x7f]*$/.test(expr.text)) return null;
     const accesos = [...this.accesos];
     const escrituras = this.escrituras.length;
+    const escritas = this.escritas.length;
     const sinComentarios = (n) => n.namedChildren.filter((x) => x.type !== 'comment');
     const valorDe = (n) => {
       const t = textoEscalar(this.evaluar(n));
@@ -2064,6 +2097,7 @@ class Interprete {
     } finally {
       this.accesos.splice(0, this.accesos.length, ...accesos);
       this.escrituras.length = escrituras;
+      this.escritas.length = escritas;
     }
   }
 
@@ -2636,6 +2670,7 @@ class Interprete {
         if (!concuerda) throw new ErrorDelMotor('FORMATO_DISTINTO', `%${p.largo}${p.conv} no corresponde a ${textoDeTipo(t)}`, null, { conv: `%${p.largo}${p.conv}`, tipo: textoDeTipo(t) });
         if (lv.reserva.soloLectura) throw new ErrorDelMotor('ESCRITURA_EN_TEXTO');
         lv.st.v = p.conv === 'c' ? valor.charCodeAt(0) : t.k === 'int' ? ajustar(valor, t) : t.bytes === 4 ? Math.fround(valor) : valor;
+        this.anotarEscrita(lv.reserva, lv.st);
       }
       asignados++;
       if (this.opciones.traza && this.opciones.preguntas) {

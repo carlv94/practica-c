@@ -17,6 +17,7 @@ const PUNTAS = {
   mala: ['rep-cabeza-mala', 7],
   incierta: ['rep-cabeza-incierta', 7],
   nueva: ['rep-cabeza-nueva', 6],
+  reescrita: ['rep-cabeza-nueva', 7],
   vieja: ['rep-cabeza-vieja', 7],
 };
 
@@ -36,6 +37,14 @@ export const FLECHAS = [
     clases: ['rep-nueva'],
     grupo: 'rep-nueva',
     punta: 'nueva',
+  },
+  {
+    id: 'reescrita',
+    titulo: 'Se reescribió con la misma dirección',
+    texto: 'Ámbar pero del grosor de siempre: en este paso se guardó en el puntero la misma dirección que ya tenía, así que la flecha no se mueve. En el paso siguiente vuelve a ser azul.',
+    clases: ['rep-reescrita'],
+    grupo: 'rep-reescrita',
+    punta: 'reescrita',
   },
   {
     id: 'retirada',
@@ -121,8 +130,8 @@ export const FIGURAS = [
   },
   {
     id: 'cambio',
-    titulo: 'Cambió en este paso',
-    texto: 'La casilla donde la sentencia guardó un valor nuevo queda en ámbar.',
+    titulo: 'Se escribió en este paso',
+    texto: 'La casilla donde la sentencia guardó un valor queda en ámbar, aunque el valor sea el mismo que ya tenía.',
     celda: { clase: 'rep-cambio', texto: '4' },
   },
   {
