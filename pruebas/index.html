@@ -401,8 +401,7 @@ import { corregir } from '../js/corrector.js';
         }
 
         // Las celdas de indice se ven en los tramos donde se usan (el ciclo de mas afuera, o la sentencia): i no se ve antes de su ciclo ni
-        // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j; cada una
-        // conserva su renglon y el arreglo reserva los de la mayor cantidad a la vez.
+        // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j.
         {
           const titulo = 'motor: celdas de indice por tramos';
           try {
@@ -425,9 +424,6 @@ import { corregir } from '../js/corrector.js';
             esperar(en('j = 0;'), 'j@0', 'j sigue a la vista hasta su ultimo uso');
             esperar(en('s += v[i];'), 'i@0', 'i vuelve en el ultimo ciclo');
             esperar(en('s = 0;', 2), '', 'despues del ultimo uso');
-            const reservas = r.traza.filter((f) => f.filasIndice).map((f) => Object.values(f.filasIndice)[0]);
-            if (!reservas.length || reservas.some((n) => n !== 2)) throw new Error(`el arreglo deberia reservar 2 renglones: ${[...new Set(reservas)]}`);
-            if (en('s = 0;', 2).filasIndice) throw new Error('la reserva sigue despues del ultimo uso');
             anotar(true, titulo);
           } catch (e) {
             anotar(false, titulo, e.stack);

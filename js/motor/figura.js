@@ -935,6 +935,7 @@ export class Figura {
     this.mostrarNombres = false;
     this.sinMonticulo = false; // el programa nunca pide memoria: la figura no reserva la columna del monticulo (lo decide quien conoce la traza entera)
     this.cadenasRecorridas = new Set(); // las cadenas que el programa recorre letra por letra ('funcion|nombre'; idem): se dibujan partidas
+    // (vista simplificada) Los renglones de celdas de indice que llego a necesitar cada arreglo (id -> renglones): ver medirCeldasIndice.
     this.conArreglos = false; // el programa recorre un arreglo con un indice o lo senala con un puntero (idem): la vista simplificada vale aunque no pida memoria
     this.ayudas = { brilloCopias: true, brilloAsignaciones: false, brilloCondiciones: false, detalleCondiciones: false }; // ayudas visuales que se pueden apagar (ver js/ajustes.js)
     this.enfoqueFlecha = null; // la flecha que se esta senalando
@@ -3269,19 +3270,6 @@ export class Figura {
       const enError = foto.errorEn && foto.errorEn.a === destino.a && foto.errorEn.ruta.length === 1 && foto.errorEn.ruta[0] === destino.k;
       celdasIndice.get(destino.a).push({ texto: c.texto, k: destino.k, funcion: c.funcion, arr: destino.v, error: Boolean(enError), fila: c.fila });
     }
-    // (los renglones que reserva cada arreglo, aunque ahora no tenga ninguna celda a la vista: ver tramosDeIndice)
-    const reservaIndice = new Map(); // id del arreglo -> renglones
-    for (const [a, r] of Object.entries(foto.filasIndice || {})) {
-      const id = porIdVar.has(a) ? a : Number(a); // (las claves de un objeto son textos)
-      const t = porIdVar.get(id);
-      if (!t) continue;
-      const directo = arregloDe(id);
-      const p = directo ? null : celdaDePuntero(t.v.valor);
-      const destino = directo || p;
-      if (!destino) continue;
-      reservaIndice.set(destino.a, Math.max(reservaIndice.get(destino.a) || 0, r));
-      if (!celdasIndice.has(destino.a)) celdasIndice.set(destino.a, []);
-    }
     // (el mismo indice de dos funciones bajo el mismo arreglo: con la funcion, como i (main))
     for (const lista of celdasIndice.values()) {
       for (const c of lista) if (lista.some((o) => o !== c && o.texto === c.texto)) c.rotulo = `${c.texto} (${c.funcion})`;
@@ -3429,12 +3417,11 @@ export class Figura {
     // "estado": '' si senala una casilla con valor; 'latente' si senala una sin valor o una fuera del arreglo (no es un error: en un ciclo
     // de carga se escribe justo ahi, y al terminar un for el indice queda uno despues de la ultima); 'error' si en este paso se leyo esa
     // casilla sin valor o se quiso llegar a esa posicion de afuera (el motor la dice en el error: errorEn).
-    // Cada celda va en el renglon que le toco (ver tramosDeIndice), salvo que choque con otra (las de dos funciones, bajo un arreglo que
-    // les llega como parametro): entonces baja. El arreglo ocupa al menos los renglones que reserva.
+    // Cada celda va en el primer renglon donde no choca con otra (primero las que aparecieron antes: ver tramosDeIndice). El arreglo ocupa
+    // solo los renglones que necesita ahora: no reserva lugar.
     const medirCeldasIndice = (id, inicio) => {
       const lista = celdasIndice.get(id);
-      const reservados = reservaIndice.get(id) || 0;
-      if (!lista || (!lista.length && !reservados)) return null;
+      if (!lista || !lista.length) return null;
       const items = lista
         .map((c) => {
           const texto = c.rotulo || c.texto;
@@ -3445,10 +3432,11 @@ export class Figura {
           return { texto, k: c.k, w, x: cx - w / 2, fila: c.fila ?? 0, estado: c.error ? 'error' : afuera || sinValor ? 'latente' : '' };
         })
         .sort((a, b) => a.fila - b.fila || a.k - b.k || a.texto.localeCompare(b.texto));
-      let renglones = reservados;
+      const choca = (it, r) => items.some((o) => o !== it && o.renglon === r && it.x < o.x + o.w + 4 && o.x < it.x + it.w + 4);
+      let renglones = 0;
       for (const it of items) {
-        let r = it.fila;
-        while (items.some((o) => o !== it && o.renglon === r && it.x < o.x + o.w + 4 && o.x < it.x + it.w + 4)) r++;
+        let r = 0;
+        while (choca(it, r)) r++;
         it.renglon = r;
         renglones = Math.max(renglones, r + 1);
       }

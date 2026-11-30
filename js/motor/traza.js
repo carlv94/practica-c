@@ -50,8 +50,7 @@
 //   errorEn:   (solo en la fotografia de un error que lo sabe: leer una casilla sin valor, llegar afuera de un arreglo) { a, ruta }: la casilla
 //              donde ocurrio
 //   celdasIndice: (si el programa usa arreglos con un indice, v[i] o v[i + 1]) [{ a, texto, k, funcion, de?, fila }]: las celdas de indice
-//              que se ven ahora, con lo que vale cada indice y su renglon (ver celdasDeIndice y tramosDeIndice)
-//   filasIndice: { id del arreglo: renglones }: el lugar que reserva cada arreglo para sus celdas de indice (ver tramosDeIndice)
+//              que se ven ahora, con lo que vale cada indice y su orden (ver celdasDeIndice y tramosDeIndice)
 //
 // Cada variable o bloque es { id, nombre, tipo, dir, tam, vivo, valor }. Un valor es:
 //   { k: 'num', v, t, enum? }         un numero (t: el tipo; enum: el nombre del valor, si es de un enumerado)
@@ -202,13 +201,11 @@ function celdasDeIndice(motor, linea) {
   return salida.length ? salida : null;
 }
 
-// Al terminar la ejecucion: de las celdas candidatas de cada fotografia, deja las que se ven, cada una con su renglon ("fila"), y en
-// "filasIndice" ({ id del arreglo: renglones }) el lugar que reserva cada arreglo. Una celda se ve en sus tramos: desde que se entra a uno
-// de sus lugares (el ciclo de mas afuera donde se usa, o la sentencia) hasta que se sale (sus llamadas cuentan como adentro). Entre dos
-// tramos sigue a la vista si en el medio no se uso otra celda del mismo arreglo (una sin variables en comun: j - 1 no cuenta contra j); si
-// se uso, desaparece y vuelve en el tramo siguiente.
-// Antes del primero y despues del ultimo no se ve. Cada celda conserva su renglon mientras se ve, y el arreglo reserva, desde que aparece
-// su primera celda hasta que se va la ultima, los renglones de la mayor cantidad de celdas que tiene a la vez: asi la figura no salta.
+// Al terminar la ejecucion: de las celdas candidatas de cada fotografia, deja las que se ven, cada una con su orden ("fila": la figura
+// ubica primero las que aparecieron antes). Una celda se ve en sus tramos: desde que se entra a uno de sus lugares (el ciclo de mas
+// afuera donde se usa, o la sentencia) hasta que se sale (sus llamadas cuentan como adentro). Entre dos tramos sigue a la vista si en el
+// medio no se uso otra celda del mismo arreglo (una sin variables en comun: j - 1 no cuenta contra j); si se uso, desaparece y vuelve en
+// el tramo siguiente. Antes del primero y despues del ultimo no se ve.
 export function tramosDeIndice(traza, entradas) {
   const n = traza.length;
   // (dos celdas con una variable en comun, como j y j - 1, no son "otro indice": una no hace desaparecer a la otra)
@@ -262,9 +259,9 @@ export function tramosDeIndice(traza, entradas) {
       visible.set(`${s.e}|${s.a}`, ve);
     }
   }
-  // los renglones: el de una celda que ya se veia se conserva; una que aparece toma el primero libre
-  const filaDe = new Map(); // llave -> renglon (mientras se ve)
-  const reserva = new Map(); // arreglo -> { renglones, desde, hasta }
+  // el orden en que aparecieron ("fila"): el de una celda que ya se veia se conserva; una que aparece toma el primero libre (la figura
+  // ubica primero las de numero mas bajo)
+  const filaDe = new Map(); // llave -> fila (mientras se ve)
   traza.forEach((f, t) => {
     if (!f.celdasIndice) return;
     const quedan = f.celdasIndice.filter((c) => visible.get(`${c.e}|${c.a}`).has(t));
@@ -275,10 +272,6 @@ export function tramosDeIndice(traza, entradas) {
       usadas.get(c.a).add(r);
       c.fila = r;
       filaDe.set(`${c.e}|${c.a}`, r);
-      const rv = reserva.get(c.a) || { renglones: 0, desde: t, hasta: t };
-      rv.renglones = Math.max(rv.renglones, r + 1);
-      rv.hasta = t;
-      reserva.set(c.a, rv);
     };
     const nuevas = [];
     for (const c of quedan) {
@@ -298,12 +291,6 @@ export function tramosDeIndice(traza, entradas) {
     if (quedan.length) f.celdasIndice = quedan;
     else delete f.celdasIndice;
   });
-  for (const [a, rv] of reserva) {
-    for (let t = rv.desde; t <= rv.hasta; t++) {
-      if (!traza[t].filasIndice) traza[t].filasIndice = {};
-      traza[t].filasIndice[a] = rv.renglones;
-    }
-  }
 }
 
 // Lo que vale un indice (el arbol de indicesDelCodigo), con la cuenta de los enteros de C; null si alguna variable no tiene valor.
