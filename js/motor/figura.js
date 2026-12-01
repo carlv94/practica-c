@@ -891,6 +891,17 @@ const notaDelCorto = (corto) => {
   return `la ${corto.ordinal}.ª es ${corto.verdad ? 'verdadera' : 'falsa'}: ${resto}`;
 };
 
+// Escribe en "parte" el texto de una parte del rotulo y, si es el numero de un enumerado, su nombre debajo, chico (2 y LISTO).
+function escribirParte(parte, texto, nombre = null) {
+  parte.textContent = texto;
+  parte.classList.toggle('rep-con-nombre', Boolean(nombre));
+  if (!nombre) return;
+  const debajo = document.createElement('span');
+  debajo.className = 'rep-nombre-enum';
+  debajo.textContent = nombre;
+  parte.append(debajo);
+}
+
 // El texto de "nodo" pasa a las "partes" de un paso (ver pasosDeCondicion) a partir de "cuando" (ms): solo lo que cambio se contrae hasta
 // desaparecer y de ahi emerge lo nuevo, con un destello; el resto del texto no se mueve. "antes" y "despues" rodean al texto (la
 // pregunta: "¿ " y " ?"). Una parte vieja sale en 0,6 u y la nueva emerge en 1,1 u, con un rebote suave.
@@ -899,13 +910,14 @@ export function textoPorPartes(nodo, partes, cuando, u, { antes = '¿ ', despues
     const cambiantes = [];
     nodo.replaceChildren(document.createTextNode(antes));
     for (const p of partes) {
-      if (!p.nuevo && !p.logico) {
+      if (!p.nuevo && !p.logico && !p.nombre) {
         nodo.append(document.createTextNode(p.t));
         continue;
       }
       const parte = document.createElement('span');
       parte.className = 'rep-pregunta-parte' + (p.logico && (nuevo || !p.nuevo) ? ' rep-logico-' + p.logico : '');
-      parte.textContent = nuevo || !p.nuevo ? p.t : p.antes;
+      if (nuevo || !p.nuevo) escribirParte(parte, p.t, p.nombre);
+      else parte.textContent = p.antes;
       nodo.append(parte);
       if (p.nuevo) cambiantes.push([parte, p]);
     }
@@ -926,7 +938,7 @@ export function textoPorPartes(nodo, partes, cuando, u, { antes = '¿ ', despues
     const destello = `color-mix(in srgb, ${halo} 45%, transparent)`;
     for (const [parte, p] of cambiantes) {
       for (const a of parte.getAnimations()) a.cancel();
-      parte.textContent = p.t;
+      escribirParte(parte, p.t, p.nombre);
       if (p.logico) parte.classList.add('rep-logico-' + p.logico);
       parte.animate(
         [
@@ -2294,7 +2306,7 @@ export class Figura {
     let detalle = null;
     if (condicion && !this.sinRotulo) {
       // La respuesta no ocupa lugar hasta que le toca aparecer: el rotulo se ensancha recien entonces, no mientras corre el flujo.
-      r = this.crearRotulo(condicion.completo || condicion.texto, condicion.valor, false);
+      r = this.crearRotulo(condicion.completo || condicion.texto, condicion.valor, false, null, condicion.casos || null);
       pregunta = r.caja;
       detalle = this.ayudas.detalleCondiciones && condicion.pasos && condicion.partes && condicion.pasos.length > 1 ? condicion.pasos : null;
     }
@@ -2309,7 +2321,12 @@ export class Figura {
     // Una etapa del detalle: el rotulo cambia (lo que cambia emerge, ver textoPorPartes) y se queda dos unidades.
     const etapa = (i, texto) => {
       this.anotar(t, texto);
-      this.cambiarPartes(r.texto, condicion.partes[i], t, u);
+      this.cambiarPartes(r.texto, condicion.partes[i], t, u, r.antes, r.despues);
+      // (un switch: en la ultima etapa, cuando lo que evalua llega a su numero, los case que son constantes de un enumerado pasan al suyo)
+      if (condicion.casos && i === detalle.length - 1) {
+        const halo = getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6';
+        for (const f of r.fichas) if (f.caso.n) textoPorPartes(f.letra, [{ t: f.caso.n, antes: f.caso.t, nuevo: true, nombre: f.caso.t }], t, u, { antes: '', despues: '', halo });
+      }
       const leyenda = hayNumeroLogico(condicion.partes[i]);
       if (leyenda !== leyendaVista) {
         poner(r.leyenda, leyenda ? LEYENDA_LOGICA : '', t + 0.6 * u);
@@ -2322,7 +2339,8 @@ export class Figura {
       const gruposDePaso = condicion.grupoDePaso;
       for (let i = 1; i < detalle.length; i++) {
         if ((gruposDePaso ? gruposDePaso[i] : ultimo) !== j) continue;
-        etapa(i, i === 1 ? `Se ponen los valores en la condición: ${detalle[i]}` : `Se resuelve la condición: ${detalle[i]}`);
+        if (condicion.casos) etapa(i, `Se resuelve el valor del switch: ${detalle[i]}`);
+        else etapa(i, i === 1 ? `Se ponen los valores en la condición: ${detalle[i]}` : `Se resuelve la condición: ${detalle[i]}`);
       }
       const corto = (condicion.cortos || []).find((c) => c.ordinal === j + 1);
       if (corto) {
@@ -2529,16 +2547,22 @@ export class Figura {
     if (r) {
       if (detalle && !porGrupos) etapasDe(0, 0);
       tRespuesta = t;
-      this.anotar(t, `La condición da ${condicion.valor ? 'verdadero' : 'falso'}`);
-      tiempo.cancelar(this.relojRespuesta);
-      this.relojRespuesta = tiempo.esperar(() => {
-        r.respuesta.hidden = false;
-        r.caja.querySelector('.rep-pregunta').classList.add(condicion.valor ? 'rep-pregunta-si' : 'rep-pregunta-no');
-        this.llamarLaAtencion(r.caja, 0, false);
-        if (r.respuesta.animate) r.respuesta.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 0.2 * u, fill: 'both' });
-      }, t + 30);
-      // (con el detalle, la respuesta se deja mas tiempo a la vista: el rotulo explica lo que se acaba de resolver)
-      t += detalle ? 1.5 * u : 0.8 * u;
+      const elegido = condicion.casos ? condicion.casos.lista[condicion.casos.elegido] : null;
+      this.anotar(t, condicion.casos ? (elegido ? `Entra en el case ${elegido.t}` : 'No entra en ningún case') : `La condición da ${condicion.valor ? 'verdadero' : 'falso'}`);
+      if (r.recorrerCasos) {
+        // (un switch: la flecha y el recorrido por los case; despues, un momento a la vista)
+        t += r.recorrerCasos(t + 30, u, getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6') + 0.8 * u;
+      } else {
+        tiempo.cancelar(this.relojRespuesta);
+        this.relojRespuesta = tiempo.esperar(() => {
+          r.respuesta.hidden = false;
+          r.caja.querySelector('.rep-pregunta').classList.add(condicion.valor ? 'rep-pregunta-si' : 'rep-pregunta-no');
+          this.llamarLaAtencion(r.caja, 0, false);
+          if (r.respuesta.animate) r.respuesta.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 0.2 * u, fill: 'both' });
+        }, t + 30);
+        // (con el detalle, la respuesta se deja mas tiempo a la vista: el rotulo explica lo que se acaba de resolver)
+        t += detalle ? 1.5 * u : 0.8 * u;
+      }
     }
     const leidas = direcciones.filter((x) => !x.copia);
     if (leidas.length) {
@@ -2584,7 +2608,12 @@ export class Figura {
   // El rotulo de una condicion: "¿ condicion ?" y, si ya se sabe, "→ verdadero" o "→ falso" (visible o por aparecer).
   // Con "detalle" ({ partes, cortos }) el texto se arma con las partes de la ultima etapa (los operandos de && y || con su color) y se
   // ven la leyenda del 0 y el 1 y la nota del cortocircuito que correspondan.
-  crearRotulo(texto, valor, visible = true, detalle = null) {
+  // El de un switch ("casos": { lista: [{ t, n }], elegido, numeros }): "¿ lo que evalua ? →" y los valores de los case en fila (con
+  // sus numeros, si "numeros"); la respuesta resalta el que coincide y atenua los demas o, si no coincide ninguno (y no hay default),
+  // los atenua todos y termina en una ✗ (ver recorrerCasos).
+  crearRotulo(texto, valor, visible = true, detalle = null, casos = null) {
+    const antes = '¿ ';
+    const despues = ' ?';
     const caja = document.createElement('div');
     caja.className = 'rep-pregunta-g';
     caja.setAttribute('aria-hidden', 'true');
@@ -2593,19 +2622,48 @@ export class Figura {
     const letras = document.createElement('span');
     letras.className = 'rep-pregunta-texto';
     if (detalle) {
-      letras.append(document.createTextNode('¿ '));
+      letras.append(document.createTextNode(antes));
       for (const p of detalle.partes) {
-        if (!p.logico) letras.append(document.createTextNode(p.t));
+        if (!p.logico && !p.nombre) letras.append(document.createTextNode(p.t));
         else {
           const parte = document.createElement('span');
-          parte.className = 'rep-pregunta-parte rep-logico-' + p.logico;
-          parte.textContent = p.t;
+          parte.className = 'rep-pregunta-parte' + (p.logico ? ' rep-logico-' + p.logico : '');
+          escribirParte(parte, p.t, p.nombre);
           letras.append(parte);
         }
       }
-      letras.append(document.createTextNode(' ?'));
-    } else letras.textContent = '¿ ' + texto + ' ?';
+      letras.append(document.createTextNode(despues));
+    } else letras.textContent = antes + texto + despues;
     rotulo.append(letras);
+    // (un switch: despues de la pregunta, una flecha y los valores de los case en fila; pasan a otro renglon si no entran)
+    const fichas = [];
+    let flecha = null;
+    let cruz = null;
+    if (casos) {
+      flecha = document.createElement('span');
+      flecha.className = 'rep-switch-flecha';
+      flecha.textContent = '→';
+      rotulo.append(flecha);
+      const fila = document.createElement('span');
+      fila.className = 'rep-casos';
+      for (const c of casos.lista) {
+        const ficha = document.createElement('span');
+        ficha.className = 'rep-caso' + (c.t === 'default' ? ' rep-caso-default' : '');
+        const letra = document.createElement('span');
+        letra.className = 'rep-caso-texto';
+        if (casos.numeros && c.n) escribirParte(letra, c.n, c.t);
+        else letra.textContent = c.t;
+        ficha.append(letra);
+        fila.append(ficha);
+        fichas.push({ ficha, letra, caso: c });
+      }
+      cruz = document.createElement('span');
+      cruz.className = 'rep-caso-ninguno';
+      cruz.textContent = '✗';
+      cruz.hidden = true;
+      fila.append(cruz);
+      rotulo.append(fila);
+    }
     // Dos avisos debajo de la condicion, escondidos hasta que corresponden.
     const leyenda = document.createElement('span');
     leyenda.className = 'rep-pregunta-aviso';
@@ -2618,7 +2676,47 @@ export class Figura {
     nota.textContent = corto ? notaDelCorto(corto) : '';
     const respuesta = document.createElement('span');
     respuesta.className = 'rep-pregunta-resp ' + (valor ? 'rep-si' : 'rep-no');
-    if (valor === undefined || valor === null) respuesta.hidden = true;
+    // (un switch: se resalta el valor que coincide y los demas se atenuan; si no coincide ninguno, se atenuan todos y aparece la ✗)
+    const marcarCaso = () => {
+      const elegida = fichas[casos.elegido];
+      for (const f of fichas) if (f !== elegida) f.ficha.classList.add('rep-caso-descartado');
+      if (elegida) elegida.ficha.classList.add('rep-caso-elegido');
+      else cruz.hidden = false;
+      rotulo.classList.add(elegida ? 'rep-pregunta-si' : 'rep-pregunta-no');
+    };
+    // El recorrido de un switch, desde "cuando" (ms): un destello cruza la flecha y pasa por los case en orden (cada uno se ilumina un
+    // instante y, si no es el que coincide, queda atenuado) hasta el que coincide; si no coincide ninguno, sigue hasta default o, sin
+    // default, quedan todos atenuados y aparece la ✗. Todo el recorrido dura a lo sumo 2,4 unidades. Devuelve lo que dura.
+    const recorrerCasos = (cuando, u, halo) => {
+      if (sinMovimiento() || !rotulo.animate) {
+        tiempo.esperar(marcarCaso, cuando);
+        return 0.3 * u;
+      }
+      const elegida = fichas[casos.elegido];
+      const comunes = fichas.filter((f) => f.caso.t !== 'default');
+      const porDefault = Boolean(elegida) && !comunes.includes(elegida);
+      const visitadas = elegida && !porDefault ? comunes.slice(0, comunes.indexOf(elegida) + 1) : [...comunes, ...(porDefault ? [elegida] : [])];
+      const dFlecha = 0.5 * u;
+      const dCaso = Math.min(0.45 * u, (2.4 * u) / Math.max(1, visitadas.length));
+      const brillo = `color-mix(in srgb, ${halo} 40%, transparent)`;
+      tiempo.esperar(() => {
+        flecha.animate([{ transform: 'scale(1)' }, { color: halo, transform: 'scale(1.6)', offset: 0.5 }, { transform: 'scale(1)' }], { duration: dFlecha, easing: 'ease-in-out' });
+      }, cuando);
+      let t = cuando + dFlecha;
+      for (const f of visitadas) {
+        tiempo.esperar(() => {
+          f.ficha.animate([{ transform: 'scale(1)' }, { backgroundColor: brillo, transform: 'scale(1.12)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: dCaso, easing: 'ease-in-out' });
+        }, t);
+        if (f !== elegida) tiempo.esperar(() => f.ficha.classList.add('rep-caso-descartado'), t + dCaso);
+        t += dCaso;
+      }
+      tiempo.esperar(marcarCaso, t);
+      return t - cuando + 0.2 * u;
+    };
+    if (casos) {
+      respuesta.hidden = true;
+      if (valor != null && visible) marcarCaso();
+    } else if (valor === undefined || valor === null) respuesta.hidden = true;
     else {
       respuesta.textContent = valor ? ' → ✓ verdadero' : ' → ✗ falso';
       respuesta.hidden = !visible;
@@ -2627,12 +2725,12 @@ export class Figura {
     }
     rotulo.append(respuesta, leyenda, nota);
     caja.append(rotulo);
-    return { caja, respuesta, texto: letras, leyenda, nota };
+    return { caja, respuesta, texto: letras, leyenda, nota, antes, despues, fichas, ...(casos ? { recorrerCasos } : {}) };
   }
 
   // El texto del rotulo de una condicion pasa a las "partes" de un paso (ver textoPorPartes).
-  cambiarPartes(nodo, partes, cuando, u) {
-    textoPorPartes(nodo, partes, cuando, u, { halo: getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6' });
+  cambiarPartes(nodo, partes, cuando, u, antes = '¿ ', despues = ' ?') {
+    textoPorPartes(nodo, partes, cuando, u, { antes, despues, halo: getComputedStyle(this.contenedor).getPropertyValue('--acento').trim() || '#3b82f6' });
   }
 
   // Donde queda una casilla cuando termina el paso (ver absolutoDe).
@@ -2666,7 +2764,7 @@ export class Figura {
     let nodo = null;
     if (foto.pregunta) {
       if (!this.sinRotulo) {
-        nodo = this.crearRotulo(foto.pregunta.completo || foto.pregunta.texto, null).caja;
+        nodo = this.crearRotulo(foto.pregunta.completo || foto.pregunta.texto, null, true, null, foto.pregunta.casos ? { lista: foto.pregunta.casos } : null).caja;
         // Al avanzar, el rotulo llama la atencion: baja desde arriba y destella (al terminar la animacion del paso).
         if (adelante) this.llamarLaAtencion(nodo, retraso, true);
         else aparecer(nodo);
@@ -2692,7 +2790,8 @@ export class Figura {
       // Con el detalle de las condiciones, el rotulo de la respuesta dice la condicion ya resuelta (la que se vio al final de la animacion).
       const pasos = this.ayudas.detalleCondiciones && foto.condicion.pasos && foto.condicion.pasos.length > 1 ? foto.condicion.pasos : null;
       const detalle = pasos && foto.condicion.partes ? { partes: foto.condicion.partes[pasos.length - 1], cortos: foto.condicion.cortos } : null;
-      nodo = this.crearRotulo(pasos ? pasos[pasos.length - 1] : foto.condicion.completo || foto.condicion.texto, foto.condicion.valor, true, detalle).caja;
+      const casos = foto.condicion.casos ? { ...foto.condicion.casos, numeros: Boolean(pasos) } : null;
+      nodo = this.crearRotulo(pasos ? pasos[pasos.length - 1] : foto.condicion.completo || foto.condicion.texto, foto.condicion.valor, true, detalle, casos).caja;
     }
     this.nodoFijo = nodo;
     // Si el paso muestra todavia la figura anterior (el recorrido previo), el rotulo se pone cuando termina.

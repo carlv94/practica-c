@@ -1308,6 +1308,113 @@ int main() {
     },
   },
   {
+    nombre: 'el detalle de una condicion con enumerados: primero los nombres (las constantes quedan escritas) y despues, juntos, los numeros',
+    codigo: String.raw`typedef enum { MANANA, TARDE, NOCHE } TTurno;
+typedef enum { INGRESADO, EN_REPARACION, LISTO, ENTREGADO } ESTADO;
+typedef struct { int n; ESTADO estado; } ORDEN;
+int main() {
+  ORDEN l[2];
+  TTurno t = TARDE;
+  int opcion = 2;
+  l[0].estado = LISTO;
+  l[0].n = 1;
+  if (l[0].estado == LISTO) l[0].n = 2;
+  if (t <= NOCHE) l[0].n = 3;
+  if (opcion == LISTO) l[0].n = 4;
+  if (t + 1 < 3) l[0].n = 5;
+  if (l[0].estado != INGRESADO && opcion > 1) l[0].n = 6;
+  if (MANANA < NOCHE) l[0].n = 7;
+  return 0;
+}`,
+    espera: {
+      traza: (traza) => {
+        const porTexto = new Map(traza.filter((x) => x.condicion).map((x) => [x.condicion.texto, x.condicion.pasos]));
+        const dice = (t) => (porTexto.get(t) || ['sin detalle']).join(' => ');
+        const casos = [
+          ['l[0].estado == LISTO', 'l[0].estado == LISTO => LISTO == LISTO => 2 == 2'],
+          ['t <= NOCHE', 't <= NOCHE => TARDE <= NOCHE => 1 <= 2'],
+          ['opcion == LISTO', 'opcion == LISTO => 2 == LISTO => 2 == 2'],
+          ['t + 1 < 3', 't + 1 < 3 => TARDE + 1 < 3 => 1 + 1 < 3 => 2 < 3'],
+          // (en una compuesta, cada condicion simple hace su propio paso a numeros)
+          ['l[0].estado != INGRESADO && opcion > 1', 'l[0].estado != INGRESADO && opcion > 1 => LISTO != INGRESADO && opcion > 1 => 2 != 0 && opcion > 1 => 1 && opcion > 1 => 1 && 2 > 1 => 1 && 1'],
+          // (sin lecturas, las constantes pasan a numero enseguida)
+          ['MANANA < NOCHE', 'MANANA < NOCHE => 0 < 2'],
+        ];
+        for (const [t, esperado] of casos) if (dice(t) !== esperado) return 'el detalle de ' + t + ' era "' + dice(t) + '" y tenia que ser "' + esperado + '"';
+        // lo que cambia en cada paso: el campo pasa a su nombre y despues los dos nombres a numeros, a la vez
+        const partes = (traza.find((x) => x.condicion && x.condicion.texto === 'l[0].estado == LISTO').condicion.partes || []).map((l) => l.filter((q) => q.nuevo).map((q) => q.antes + '>' + q.t).join(','));
+        if (partes.join(' | ') !== ' | l[0].estado>LISTO | LISTO>2,LISTO>2') return 'las partes que cambian eran "' + partes.join(' | ') + '"';
+        return null;
+      },
+    },
+  },
+  {
+    nombre: 'un switch: la pregunta con la lista de los case y la respuesta con el case en que entra (o ninguno)',
+    opciones: { preguntas: true },
+    codigo: String.raw`typedef enum { INGRESADO, EN_REPARACION, LISTO, ENTREGADO } ESTADO;
+typedef struct { int n; ESTADO estado; } ORDEN;
+int main() {
+  ORDEN l[2];
+  int i = 0;
+  int opcion = 7;
+  char c = 'A';
+  l[0].estado = LISTO;
+  switch (l[i].estado) {
+    case INGRESADO:
+      i = 4;
+      break;
+    case LISTO:
+      i = 5;
+      break;
+    default:
+      i = 9;
+  }
+  switch (c) {
+    case 'a':
+    case 'A':
+      i = 3;
+      break;
+    default:
+      i = 4;
+  }
+  switch (opcion) {
+    case 1:
+      i = 1;
+      break;
+    case 2:
+      i = 2;
+      break;
+  }
+  i = 0;
+  return 0;
+}`,
+    espera: {
+      traza: (traza) => {
+        const preguntas = traza.filter((x) => x.pregunta && x.pregunta.casos);
+        const respuestas = traza.filter((x) => x.condicion && x.condicion.casos);
+        if (preguntas.length !== 3 || respuestas.length !== 3) return 'tenia que haber 3 preguntas y 3 respuestas de switch y hay ' + preguntas.length + ' y ' + respuestas.length;
+        const lista = (q) => q.casos.map((x) => x.t).join(' | ');
+        // (los case que van juntos son una sola entrada; default, al final)
+        const esperadas = ['INGRESADO | LISTO | default', "'a', 'A' | default", '1 | 2'];
+        for (let k = 0; k < 3; k++) if (lista(preguntas[k].pregunta) !== esperadas[k]) return 'la lista del switch ' + (k + 1) + ' era "' + lista(preguntas[k].pregunta) + '"';
+        // la pregunta del primero lee la tabla entera y el indice (como un if)
+        if (preguntas[0].pregunta.texto !== 'l[i].estado' || preguntas[0].pregunta.celdas.length !== 2) return 'la pregunta del primer switch: ' + JSON.stringify(preguntas[0].pregunta);
+        const [r1, r2, r3] = respuestas.map((x) => x.condicion);
+        // un enumerado: su nombre y despues su numero; las constantes de los case, con su numero
+        if (r1.pasos.join(' => ') !== 'l[i].estado => LISTO => 2') return 'los pasos del primer switch eran ' + r1.pasos.join(' => ');
+        if (r1.casos.lista.map((x) => x.n || x.t).join(' | ') !== '0 | 2 | default' || r1.casos.elegido !== 1 || !r1.valor) return 'la respuesta del primer switch: ' + JSON.stringify(r1.casos);
+        // con el campo leido en la condicion (para resaltarlo)
+        const conCampo = respuestas[0].accesos || [];
+        if (!conCampo.some((h) => h.tipo === 'campo' && h.a.ruta.join('/') === '0/estado')) return 'el primer switch tenia que anotar el campo estado de la fila 0: ' + JSON.stringify(conCampo);
+        // una letra queda como letra (sin numeros) y entra en la entrada de los dos case
+        if (r2.pasos.join(' => ') !== "c => 'A'" || r2.casos.elegido !== 0 || r2.casos.lista.some((x) => x.n)) return 'la respuesta del segundo switch: ' + JSON.stringify(r2);
+        // ninguno: elegido -1 y la respuesta en la fotografia de lo que sigue
+        if (r3.casos.elegido !== -1 || r3.valor || respuestas[2].linea !== 35) return 'el tercer switch no entra en ningun case: ' + JSON.stringify({ casos: r3.casos, linea: respuestas[2].linea });
+        return null;
+      },
+    },
+  },
+  {
     nombre: 'con "preguntas", cada condicion es un paso con la pregunta y el siguiente trae la respuesta',
     opciones: { preguntas: true },
     codigo: String.raw`int main() {

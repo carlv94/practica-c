@@ -1058,19 +1058,29 @@ class Interprete {
   // En a && b y a || b que se deciden con la izquierda, la derecha no se evalua (y se queda escrita). Devuelve null si no se sabe
   // hacer sin efectos (llamadas, asignaciones, ++, ?:, conversiones) o si hay menos de dos pasos. Con los textos devuelve, de cada
   // paso, sus partes ({ t } o, la que acaba de cambiar en ese paso, { t, antes, nuevo }) para animar solo lo que cambia.
-  pasosDeCondicion(expr) {
+  // Un enumerado se resuelve en dos tiempos: primero cada lectura pasa a su nombre (las constantes, como LISTO, quedan escritas) y
+  // despues, en un mismo paso, todos los de esa condicion simple pasan a su numero; recien entonces se hacen las cuentas:
+  // l[0].estado == LISTO -> LISTO == LISTO -> 2 == 2.
+  // "final": con el ultimo paso, el valor ya resuelto (lo que evalua un switch: estado -> LISTO -> 2).
+  pasosDeCondicion(expr, final = false) {
     let raiz = expr;
     while (raiz.type === 'parenthesized_expression') raiz = raiz.namedChildren[0];
     if (!/^[\x00-\x7f]*$/.test(raiz.text)) return null;
     const accesos = [...this.accesos];
     const escrituras = this.escrituras.length;
     const escritas = this.escritas.length;
-    const valorDe = (n) => {
-      const rv = this.evaluar(n);
+    const textoDe = (rv) => {
       if (rv.t.k === 'ptr') return rv.v === null ? 'NULL' : String(direccionDe(rv.v));
       const t = textoEscalar(rv);
       if (t === null) throw new Error('un valor sin texto');
       return t;
+    };
+    const valorDe = (n) => textoDe(this.evaluar(n));
+    // (lo que se lee, con el numero si es un enumerado con nombre)
+    const lectura = (n) => {
+      const rv = this.evaluar(n);
+      const deEnumerado = rv.t.enumerados && typeof rv.v === 'number' && rv.t.enumerados.has(rv.v);
+      return { valor: textoDe(rv), ...(deEnumerado ? { enumerado: String(rv.v) } : {}) };
     };
     const hay = (rv) => (rv.t.k === 'ptr' ? rv.v !== null : rv.v !== 0);
     // "s": en que paso ya esta resuelto el nodo (0: un literal, que nunca cambia). Una condicion compuesta se resuelve en el orden de C,
@@ -1080,7 +1090,39 @@ class Interprete {
     const limites = []; // el paso en que termina cada condicion simple (en el orden en que se evaluan)
     const cortos = []; // los cortocircuitos: { op, ordinal (la condicion simple que decidio), verdad }
     let hojas = 0;
-    const analizar = (n, t0, logico) => {
+    // Una condicion simple con enumerados (que empieza en el paso t0): sus enumerados pasan a numero todos en el mismo paso, despues
+    // de las lecturas (o enseguida, si no lee nada); las cuentas de arriba se corren un paso.
+    const ajustarEnumerados = (a, t0) => {
+      const nodos = [];
+      const juntarNodos = (x) => {
+        nodos.push(x);
+        x.hijos.forEach(juntarNodos);
+      };
+      juntarNodos(a);
+      if (!nodos.some((x) => x.enumerado != null)) return a;
+      const conLecturas = nodos.some((x) => !x.hijos.length && x.s > 0);
+      const c = t0 + (conLecturas ? 2 : 1);
+      const rehacer = (x) => {
+        x.hijos.forEach(rehacer);
+        if (x.enumerado != null) {
+          x.sNombre = x.s;
+          x.nombre = x.s > 0 ? x.valor : x.n.text;
+          x.s = c;
+          x.valor = x.enumerado;
+          return;
+        }
+        if (!x.hijos.length) return;
+        if (x.n.type === 'parenthesized_expression') {
+          x.s = x.hijos[0].s;
+          if (x.s > 0) x.valor = x.hijos[0].valor;
+        } else x.s = 1 + Math.max(...x.hijos.map((h) => h.s));
+      };
+      rehacer(a);
+      return a;
+    };
+    // "dentro": el nodo es parte de una condicion simple que ya se esta analizando (ver ajustarEnumerados).
+    const analizar = (n, t0, logico, dentro = false) => {
+      if (!dentro && !this.contieneLogico(n)) return ajustarEnumerados(analizar(n, t0, logico, true), t0);
       switch (n.type) {
         case 'number_literal':
         case 'char_literal':
@@ -1090,16 +1132,19 @@ class Interprete {
         case 'false':
           return { n, s: 0, hijos: [], logico };
         case 'identifier':
+          // (una constante de un enumerado queda escrita, como un numero: pasa a su valor junto con los demas enumerados)
+          if (!this.buscar(n.text) && this.constantes.has(n.text)) return { n, s: 0, hijos: [], logico, enumerado: String(this.constantes.get(n.text)) };
+        // falls through
         case 'subscript_expression':
         case 'field_expression':
         case 'pointer_expression':
-          return { n, s: t0 + 1, valor: valorDe(n), hijos: [], logico };
+          return { n, s: t0 + 1, ...lectura(n), hijos: [], logico };
         case 'parenthesized_expression': {
-          const h = analizar(n.namedChildren[0], t0, logico);
+          const h = analizar(n.namedChildren[0], t0, logico, dentro);
           return { n, s: h.s, ...(h.s > 0 ? { valor: valorDe(n) } : {}), hijos: [h], logico };
         }
         case 'unary_expression': {
-          const h = analizar(n.childForFieldName('argument'), t0, n.childForFieldName('operator').text === '!');
+          const h = analizar(n.childForFieldName('argument'), t0, n.childForFieldName('operator').text === '!', dentro);
           return { n, s: 1 + h.s, valor: valorDe(n), hijos: [h], logico };
         }
         case 'binary_expression': {
@@ -1107,7 +1152,7 @@ class Interprete {
           const izquierda = n.childForFieldName('left');
           const derecha = n.childForFieldName('right');
           const esLogico = op === '&&' || op === '||';
-          const izq = analizar(izquierda, t0, esLogico);
+          const izq = analizar(izquierda, t0, esLogico, dentro && !esLogico);
           if (esLogico) {
             if (!this.contieneLogico(izquierda)) {
               limites.push(izq.s);
@@ -1125,7 +1170,7 @@ class Interprete {
             }
             return { n, s: 1 + der.s, valor: valorDe(n), hijos: [izq, der], logico };
           }
-          const der = analizar(derecha, t0, false);
+          const der = analizar(derecha, t0, false, dentro);
           return { n, s: 1 + Math.max(izq.s, der.s), valor: valorDe(n), hijos: [izq, der], logico };
         }
         default:
@@ -1137,6 +1182,7 @@ class Interprete {
     const colorDe = (a) => (a.logico ? { logico: sinValor(a.valor) ? 'falso' : 'verdadero' } : {});
     const dibujar = (a, k) => {
       if (a.s > 0 && a.s <= k) return a.valor;
+      if (a.enumerado != null) return a.sNombre > 0 && a.sNombre <= k ? a.nombre : a.n.text;
       let t = a.n.text;
       for (const h of [...a.hijos].sort((x, y) => y.n.startIndex - x.n.startIndex)) {
         t = t.slice(0, h.n.startIndex - a.n.startIndex) + dibujar(h, k) + t.slice(h.n.endIndex - a.n.startIndex);
@@ -1145,7 +1191,11 @@ class Interprete {
     };
     // Las partes del texto del paso k: las que se resolvieron justo en ese paso llevan lo que decian antes.
     const partesDe = (a, k) => {
-      if (a.s > 0 && a.s <= k) return [a.s === k ? { t: a.valor, antes: dibujar(a, k - 1).replace(/\s+/g, ' '), nuevo: true, ...colorDe(a) } : { t: a.valor, ...colorDe(a) }];
+      // (un enumerado ya en numero lleva su nombre, que la figura escribe debajo, chico: 2 y LISTO)
+      const conNombre = a.enumerado != null ? { nombre: a.nombre } : {};
+      if (a.s > 0 && a.s <= k) return [a.s === k ? { t: a.valor, antes: dibujar(a, k - 1).replace(/\s+/g, ' '), nuevo: true, ...colorDe(a), ...conNombre } : { t: a.valor, ...colorDe(a), ...conNombre }];
+      // (un enumerado que se leyo: su nombre, hasta que pasa a numero)
+      if (a.enumerado != null && a.sNombre > 0 && a.sNombre <= k) return [a.sNombre === k ? { t: a.nombre, antes: a.n.text.replace(/\s+/g, ' '), nuevo: true } : { t: a.nombre }];
       const texto = a.n.text;
       const base = a.n.startIndex;
       const salida = [];
@@ -1165,7 +1215,7 @@ class Interprete {
       for (const p of partes) {
         const q = { ...p, t: p.t.replace(/\s+/g, ' ') };
         const ultima = lista[lista.length - 1];
-        if (ultima && !ultima.nuevo && !q.nuevo && !ultima.logico && !q.logico) ultima.t += q.t;
+        if (ultima && !ultima.nuevo && !q.nuevo && !ultima.logico && !q.logico && !ultima.nombre && !q.nombre) ultima.t += q.t;
         else lista.push(q);
       }
       if (lista.length && !lista[0].nuevo) lista[0].t = lista[0].t.replace(/^ /, '');
@@ -1178,7 +1228,7 @@ class Interprete {
       const pasos = [];
       const partes = [];
       const pasosK = [];
-      for (let k = 0; k < arbol.s; k++) {
+      for (let k = 0; k < arbol.s + (final ? 1 : 0); k++) {
         const lista = juntar(partesDe(arbol, k));
         const t = lista.map((p) => p.t).join('');
         if (t.length > 110) return null;
@@ -2406,11 +2456,78 @@ class Interprete {
     return false;
   }
 
+  // Las entradas de la lista de un switch (la pregunta de la figura): los case en el orden en que estan escritos; los que van juntos
+  // (case 'a': case 'A':, sin nada en el medio) son una sola entrada. [{ t (las etiquetas como estan escritas), n (con las constantes
+  // de un enumerado como numeros, si hay alguna), casos (sus indices en "casos") }]
+  entradasDeSwitch(casos) {
+    const entradas = [];
+    let actual = null;
+    casos.forEach((c, i) => {
+      const v = c.childForFieldName('value');
+      if (!actual) actual = { escritas: [], numeros: [], casos: [] };
+      const escrita = v ? v.text.replace(/\s+/g, ' ').trim() : 'default';
+      const enumerado = v && v.type === 'identifier' && !this.buscar(v.text) && this.constantes.has(v.text);
+      actual.escritas.push(escrita);
+      actual.numeros.push(enumerado ? String(this.constantes.get(v.text)) : escrita);
+      actual.casos.push(i);
+      const conSentencias = c.namedChildren.some((h) => (!v || h.id !== v.id) && h.type !== 'comment');
+      if (conSentencias || i === casos.length - 1) {
+        const t = actual.escritas.join(', ');
+        const n = actual.numeros.join(', ');
+        entradas.push({ t, ...(n !== t ? { n } : {}), casos: actual.casos });
+        actual = null;
+      }
+    });
+    return entradas;
+  }
+
+  // Un switch: con la opcion "preguntas", su fotografia lleva la pregunta (lo que se evalua, las casillas que se leen y la lista de los
+  // case) y la siguiente la respuesta: "condicion" con { texto, valor (si entro en algun case), celdas, casos: { lista, elegido (la
+  // entrada en que entra, -1 si en ninguna) }, pasos, partes } (los pasos llegan hasta el valor ya resuelto: estado -> LISTO -> 2).
   cambiar(n) {
-    const valor = this.evaluar(n.childForFieldName('condition'));
+    const expr = n.childForFieldName('condition');
     const casos = n.childForFieldName('body').namedChildren.filter((h) => h.type === 'case_statement');
+    const conTraza = Boolean(this.opciones.traza) && this.enCondicion === 0;
+    const sinParentesis = expr.type === 'parenthesized_expression' ? expr.namedChildren[0] : expr;
+    let texto = null;
+    let pregunta = null;
+    let entradas = null;
+    if (conTraza) {
+      texto = sinParentesis.text.replace(/\s+/g, ' ').trim();
+      if (texto.length > 42) texto = texto.slice(0, 41) + '…';
+      entradas = this.entradasDeSwitch(casos);
+    }
+    if (conTraza && this.opciones.preguntas) {
+      const previos = this.accesos;
+      this.accesos = [];
+      this.lecturasEnCondicion(sinParentesis);
+      const lecturas = this.accesos.filter((h) => !h.de && h.cond);
+      this.accesos = previos;
+      pregunta = { texto, celdas: lecturas.map((h) => h.a), enfoque: lecturas.filter((h) => h.ptr).map((h) => h.a), casos: entradas.map((e) => ({ t: e.t })) };
+      const ultima = this.traza[this.traza.length - 1];
+      if (ultima && ultima === this.fotoDePaso) ultima.pregunta = pregunta;
+      else this.instantanea(n.startPosition.row + 1, null, pregunta);
+    } else if (conTraza) this.lecturasEnCondicion(sinParentesis);
+    this.enCondicion++;
+    let valor;
+    try {
+      valor = this.evaluar(expr);
+    } finally {
+      this.enCondicion--;
+    }
     let desde = casos.findIndex((c) => c.childForFieldName('value') && this.evaluar(c.childForFieldName('value')).v === valor.v);
     if (desde < 0) desde = casos.findIndex((c) => !c.childForFieldName('value'));
+    if (conTraza) {
+      const pasos = this.pasosDeCondicion(sinParentesis, true);
+      const elegido = desde < 0 ? -1 : entradas.findIndex((e) => e.casos.includes(desde));
+      this.condicionHecha = {
+        texto,
+        valor: elegido >= 0,
+        ...(pregunta ? { celdas: pregunta.celdas } : {}),
+        casos: { lista: entradas.map((e) => ({ t: e.t, ...(e.n ? { n: e.n } : {}) })), elegido },
+        ...(pasos ? { pasos: pasos.pasos, partes: pasos.partes } : {}),
+      };
+    }
     if (desde < 0) return;
     this.conAmbito(() => {
       try {

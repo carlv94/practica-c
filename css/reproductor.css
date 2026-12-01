@@ -2044,6 +2044,74 @@
 .rep-pregunta.rep-pregunta-no {
   border-color: var(--falso);
 }
+/* un switch: "¿ lo que evalua ? →" y los valores de los case en fila (pasan a otro renglon, juntos, si no entran); el que coincide
+   queda en verde y los demas, atenuados; si no coincide ninguno (y no hay default), una ✗ al final */
+.rep-switch-flecha {
+  display: inline-block;
+  margin: 0 6px;
+  font-weight: 700;
+}
+/* (todo alineado por la linea del texto: los numeros de los case a la altura del de la pregunta, y los nombres colgando debajo; por eso
+   los case son inline-flex, cuya linea de base es la de su primer renglon, y no inline-block, que toma la del ultimo) */
+.rep-casos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 5px;
+}
+.rep-caso {
+  display: inline-flex;
+  align-items: baseline;
+  border: 1px solid color-mix(in srgb, var(--texto) 45%, transparent);
+  background: color-mix(in srgb, var(--texto) 7%, transparent);
+  border-radius: 3px;
+  padding: 0 4px;
+  white-space: nowrap;
+  transition: border-color 0.25s, color 0.25s, opacity 0.3s;
+}
+.rep-caso-texto {
+  display: inline-flex;
+  align-items: baseline;
+}
+.rep-caso-default {
+  font-style: italic;
+}
+.rep-caso.rep-caso-descartado {
+  opacity: 0.5;
+}
+/* el que coincide: fondo verde solido y letras blancas, el mismo verde oscuro en los dos modos (el verde claro del modo oscuro no
+   deja leer el blanco) */
+.rep-caso.rep-caso-elegido {
+  background: #1a7f37;
+  border-color: #1a7f37;
+  color: #fff;
+  font-weight: 700;
+}
+.rep-caso.rep-caso-elegido .rep-nombre-enum {
+  color: #fff;
+}
+.rep-caso-ninguno {
+  color: var(--falso);
+  font-weight: 700;
+}
+.rep-caso-ninguno[hidden] {
+  display: none;
+}
+/* el numero de un enumerado lleva su nombre debajo, mas chico (2 y LISTO): asi no se pierde que significaba */
+.rep-con-nombre {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.rep-nombre-enum {
+  font-size: 0.75rem;
+  font-weight: 400;
+  font-style: normal;
+  /* (del color del texto: se distingue del numero por el tamaño y por ir debajo, no por ser mas claro; mas tenue no se lee) */
+  color: var(--texto);
+  line-height: 1;
+}
 
 /* una flecha que se retira (azul o roja) conserva su color y va mas gruesa */
 .rep-flecha-g.rep-retirada .rep-flecha {
