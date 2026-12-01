@@ -87,6 +87,13 @@ export function formaDeCeldaIndice(w, t = PUNTA_INDICE, h = ALTO_INDICE) {
   const c = w / 2;
   return `M${r},${t} L${c - 4},${t} L${c},0 L${c + 4},${t} L${w - r},${t} Q${w},${t} ${w},${t + r} L${w},${t + h - r} Q${w},${t + h} ${w - r},${t + h} L${r},${t + h} Q0,${t + h} 0,${t + h - r} L0,${t + r} Q0,${t} ${r},${t} Z`;
 }
+// La de una fila de una tabla, a su derecha: la muesca a la izquierda, en el medio, senala la fila. "w" cuenta la muesca.
+export function formaDeCeldaIndiceCostado(w, t = PUNTA_INDICE, h = ALTO_INDICE) {
+  const r = 3;
+  const c = h / 2;
+  return `M${t + r},0 L${w - r},0 Q${w},0 ${w},${r} L${w},${h - r} Q${w},${h} ${w - r},${h} L${t + r},${h} Q${t},${h} ${t},${h - r} L${t},${c + 4} L0,${c} L${t},${c - 4} L${t},${r} Q${t},0 ${t + r},0 Z`;
+}
+const SEPARACION_COSTADO = 6; // (entre el borde derecho de una tabla y la muesca de sus celdas de indice)
 const HUECO_FILAS = 54; // entre una fila de bloques y la que sigue: lugar para los carriles
 const RADIO = 7;
 
@@ -1469,7 +1476,7 @@ export class Figura {
         const deIndice = [...escena.bloques.values()].filter((b) => b.celdaIndice);
         const textoDe = (b) => `«${b.id.split('|').slice(2).join('|')}»`;
         const aparecen = deIndice.filter((b) => b.nuevo);
-        const pasan = deIndice.filter((b) => !b.nuevo && Math.abs(b.desde.x - b.hasta.x) > 0.5);
+        const pasan = deIndice.filter((b) => !b.nuevo && (Math.abs(b.desde.x - b.hasta.x) > 0.5 || Math.abs(b.desde.y - b.hasta.y) > 0.5));
         if (aparecen.length) this.anotar(tMover, `Aparece la celda de índice ${aparecen.map(textoDe).join(' y ')}`);
         if (pasan.length) this.anotar(tMover, `La celda de índice ${pasan.map(textoDe).join(' y ')} pasa a su casilla nueva`);
         const soloIndices = (aparecen.length || pasan.length) && !bloqueNuevo;
@@ -1716,7 +1723,7 @@ export class Figura {
         const cuerpo = g.querySelector('.rep-indice-cuerpo');
         if (!cuerpo || !cuerpo.animate) continue;
         cuerpo.style.transformBox = 'fill-box';
-        cuerpo.style.transformOrigin = 'center top';
+        cuerpo.style.transformOrigin = g.classList.contains('rep-indice-costado') ? 'left center' : 'center top';
         const opciones = { duration: duracion, delay: retraso, easing: 'ease-in-out' };
         const crece = { transform: 'scale(1.08)', filter: `drop-shadow(0 0 3px ${halo})` };
         cuerpo.animate([{ ...sin }, { ...crece, offset: 0.3 }, { ...crece, offset: 0.7 }, { ...sin }], opciones);
@@ -3359,13 +3366,15 @@ export class Figura {
       if (c.de != null && !porIdVar.has(c.de)) continue;
       const t = porIdVar.get(c.a);
       if (!t) continue;
-      const directo = arregloDe(c.a);
+      // (una tabla de la pila: sus celdas van a la derecha de las filas, ver medirCeldasCostado)
+      const directo = arregloDe(c.a) || (esTabla(t.v.valor) ? { a: c.a, v: t.v.valor, pila: true } : null);
       const p = directo ? null : celdaDePuntero(t.v.valor);
       const destino = directo ? { ...directo, k: c.k } : p ? { ...p, k: p.k + c.k } : null;
       if (!destino) continue;
       if (!celdasIndice.has(destino.a)) celdasIndice.set(destino.a, []);
       // (la casilla del error de este paso: se leyo sin valor o se quiso llegar afuera del arreglo con este indice)
-      const enError = foto.errorEn && foto.errorEn.a === destino.a && foto.errorEn.ruta.length === 1 && foto.errorEn.ruta[0] === destino.k;
+      // (en una tabla, cualquier parte de la fila: lista[i].costo)
+      const enError = foto.errorEn && foto.errorEn.a === destino.a && (foto.errorEn.ruta.length === 1 || esTabla(destino.v)) && foto.errorEn.ruta[0] === destino.k;
       celdasIndice.get(destino.a).push({ texto: c.texto, k: destino.k, funcion: c.funcion, arr: destino.v, error: Boolean(enError), fila: c.fila });
     }
     // (el mismo indice de dos funciones bajo el mismo arreglo: con la funcion, como i (main))
@@ -3540,6 +3549,45 @@ export class Figura {
       }
       return { items, alto: SEPARACION_INDICE + renglones * RENGLON_INDICE, minX: Math.min(0, ...items.map((i) => i.x)), maxX: Math.max(0, ...items.map((i) => i.x + i.w)) };
     };
+    // Las celdas de indice de una tabla: a la derecha, cada una a la altura de su fila, con la muesca hacia la izquierda. Dos en la misma
+    // fila (o que se tocan) van una al lado de la otra: cada una en el primer carril donde no choca. Una fila que no se dibuja (despues de
+    // las que se ven), a la altura del "…"; un indice negativo, a la de los nombres de los campos; uno que se paso, una fila mas abajo (con
+    // lugar siempre: asi lo que sigue no se corre cuando el ciclo termina). Los estados, como en un arreglo (ver medirCeldasIndice).
+    // Devuelve { items: [{ texto, k, x, y, w, estado }], ancho, abajo } (x desde el borde derecho de la tabla, y desde su borde de arriba).
+    const medirCeldasCostado = (id, v) => {
+      const lista = celdasIndice.get(id);
+      if (!lista || !lista.length) return null;
+      const t = disenoDeTabla(v);
+      const y0 = t.lineas * LINEA_ROTULO;
+      const conPuntos = v.elems.length > t.n;
+      const centro = (k) => (k < 0 ? y0 - 9 : k < t.n ? y0 + k * t.fila + CH / 2 : k < v.elems.length ? y0 + t.n * t.fila + 4 : y0 + t.n * t.fila + (conPuntos ? 16 : 0) + CH / 2);
+      const h = ALTO_INDICE;
+      const items = lista
+        .map((c) => {
+          const texto = c.rotulo || c.texto;
+          const afuera = c.k < 0 || c.k >= v.elems.length;
+          const sinValor = !afuera && (c.k >= t.n || !tieneValor(v.elems[c.k]));
+          return { texto, k: c.k, w: Math.max(22, texto.length * 6.6 + 12) + PUNTA_INDICE, y: centro(c.k) - h / 2, fila: c.fila ?? 0, estado: c.error ? 'error' : afuera || sinValor ? 'latente' : '' };
+        })
+        .sort((a, b) => a.fila - b.fila || a.k - b.k || a.texto.localeCompare(b.texto));
+      const carriles = [];
+      const choca = (it, r) => items.some((o) => o !== it && o.carril === r && Math.abs(o.y - it.y) < h + 3);
+      for (const it of items) {
+        let r = 0;
+        while (choca(it, r)) r++;
+        it.carril = r;
+        carriles[r] = Math.max(carriles[r] || 0, it.w);
+      }
+      const inicios = [];
+      let x = SEPARACION_COSTADO;
+      carriles.forEach((w, r) => {
+        inicios[r] = x;
+        x += w + 4;
+      });
+      for (const it of items) it.x = inicios[it.carril];
+      return { items, ancho: x - 4, abajo: 4 + CH / 2 + h / 2 + 1 };
+    };
+    const celdasCostado = new Map(); // id de la tabla -> { medida, x, y }: su borde derecho y su borde de arriba
     const celdasAbajo = new Map(); // id del arreglo -> { medida, x, y }: donde va el borde izquierdo del arreglo y donde empiezan sus celdas
     // (con lugar, siempre, para la del indice que se pasa por uno: asi lo que sigue no se corre cuando el ciclo termina)
     const medirAbajo = (id, inicio, arr) => {
@@ -3643,6 +3691,12 @@ export class Figura {
           ranura.ancho = Math.max(ranura.ancho + corre, borde + corre + abajo.maxX);
           ranura.abajo = abajo;
         }
+        // Las de una tabla, a su derecha: la ranura se ensancha (y abajo, el lugar de la del indice que se pasa por uno).
+        const costado = !r.b && esTabla(r.x.v.valor) && celdasIndice.has(id) ? medirCeldasCostado(id, r.x.v.valor) : null;
+        if (costado) {
+          ranura.ancho = Math.max(ranura.ancho, ranura.centro + w / 2 + costado.ancho);
+          ranura.costado = costado;
+        }
         return ranura;
       });
       // Se corta en filas por el ancho.
@@ -3667,7 +3721,7 @@ export class Figura {
           filas.push(filaEncima);
           y = filaEncima.fondo + SUBIDA - ENCABEZADO; // (la flecha corta; el bloque empieza ENCABEZADO mas abajo de su lugar)
         }
-        const altoBloques = Math.max(...t.map((r) => r.h + (r.abajo ? r.abajo.alto : 0)));
+        const altoBloques = Math.max(...t.map((r) => r.h + (r.abajo ? r.abajo.alto : 0) + (r.costado ? r.costado.abajo : 0)));
         const filaBloques = { y, fondo: y + ENCABEZADO + altoBloques };
         filas.push(filaBloques);
         let cx = X0;
@@ -3677,6 +3731,7 @@ export class Figura {
           const yb = r.b ? y : y + ENCABEZADO;
           lugares.set(r.id, { x: centro - r.w / 2, y: yb, w: r.w, h: r.h, fila: filas.length - 1, columna, ...(r.b ? {} : { pieza: true }) });
           if (r.abajo) celdasAbajo.set(r.id, { medida: r.abajo, x: centro - r.w / 2, y: y + ENCABEZADO + r.h });
+          if (r.costado) celdasCostado.set(r.id, { medida: r.costado, x: centro + r.w / 2, y: yb + r.h - r.x.m.h });
           if (r.sombrero) {
             const x0 = centro - r.w / 2;
             let base = filaEncima.fondo;
@@ -3700,7 +3755,7 @@ export class Figura {
     }
     const alto = Math.max(y - 20, ySeparador + 40);
     // (todo el ancho disponible: lo que se mueve durante la animacion no se corta, y la linea entre las zonas va de lado a lado)
-    const ancho = Math.max(disponible, ...[...lugares.values()].map((l) => l.x + l.w + 24), ...[...celdasAbajo.values()].map((c) => c.x + c.medida.maxX + 24));
+    const ancho = Math.max(disponible, ...[...lugares.values()].map((l) => l.x + l.w + 24), ...[...celdasAbajo.values()].map((c) => c.x + c.medida.maxX + 24), ...[...celdasCostado.values()].map((c) => c.x + c.medida.ancho + 24));
     // La linea que separa las dos zonas (detras de todo).
     raiz.append(el('line', { x1: 8, y1: ySeparador, x2: ancho - 8, y2: ySeparador, class: 'rep-separador' }));
     // La zona de datos va en un grupo propio: al desplazar la figura de costado, se corre con el desplazamiento y parece fija (ver
@@ -3788,6 +3843,20 @@ export class Figura {
         cuerpo.append(texto(w / 2, t + h / 2 + 4, it.texto, 'rep-texto-indice', { 'text-anchor': 'middle' }));
         const hasta = { x: c.x + it.x, y: c.y + SEPARACION_INDICE + it.renglon * RENGLON_INDICE };
         bloques.set(llave, { id: llave, g, hasta, ...hasta, w, h: t + h, fila: null, columna: null, celdaIndice: true, fija: fijas.has(id) });
+      }
+    }
+    // (las de una tabla, a la derecha de sus filas, con la muesca hacia la izquierda)
+    for (const [id, c] of celdasCostado) {
+      for (const it of c.medida.items) {
+        const llave = `ci|${id}|${it.texto}`;
+        const g = el('g', { class: 'rep-pieza rep-indice-g rep-indice-costado' + (it.estado ? ' rep-indice-' + it.estado : ''), 'data-celda-indice': llave, 'data-i': clave(id, [it.k]) });
+        raiz.append(g);
+        const cuerpo = el('g', { class: 'rep-indice-cuerpo' });
+        g.append(cuerpo);
+        cuerpo.append(el('path', { d: formaDeCeldaIndiceCostado(it.w), class: 'rep-celda-indice' }));
+        cuerpo.append(texto(PUNTA_INDICE + (it.w - PUNTA_INDICE) / 2, ALTO_INDICE / 2 + 4, it.texto, 'rep-texto-indice', { 'text-anchor': 'middle' }));
+        const hasta = { x: c.x + it.x, y: c.y + it.y };
+        bloques.set(llave, { id: llave, g, hasta, ...hasta, w: it.w, h: ALTO_INDICE, fila: null, columna: null, celdaIndice: true, fija: false });
       }
     }
     const capaFija = el('g', { 'pointer-events': 'none' });

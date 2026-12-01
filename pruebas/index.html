@@ -1150,6 +1150,58 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // (vista simplificada) Las celdas de indice de una tabla van a la derecha, a la altura de su fila, con la muesca hacia la izquierda:
+        // dos en la misma fila, una al lado de la otra; una fila que no se dibuja, a la altura del "…"; un indice que se paso, mas abajo.
+        {
+          const titulo = 'figura: las celdas de indice de una tabla van a la derecha de su fila';
+          try {
+            const fuente = '#include <stdio.h>\ntypedef struct { int nro; float c; } O;\nint main() {\n  O l[10];\n  int i, j;\n  for (i = 0; i < 10; i++) {\n    for (j = 0; j < 1; j++) {\n      if (i < 1) l[i].nro = 5;\n      l[j].c = 1;\n    }\n  }\n  return 0;\n}';
+            const m = ejecutarMotor(analizador, fuente, { traza: true });
+            if (m.error) throw new Error('el programa no corre: ' + m.error.codigo);
+            const valeEn = (f, texto) => ((f.celdasIndice || []).find((c) => c.texto === texto) || {}).k;
+            const k = (cond) => m.traza.findIndex(cond);
+            const dibujo = (n) => {
+              const svg = dibujarFotografia(m.traza[n], n ? m.traza[n - 1] : null, { vista: 'abstracta' });
+              const mover = (g) => (g.getAttribute('transform') || '').match(/translate\(([-\d.]+),\s*([-\d.]+)\)/).slice(1).map(Number);
+              const filas = [...svg.querySelectorAll('.rep-fila-tabla')];
+              if (!filas.length) throw new Error('no se dibujo la tabla');
+              const [px, py] = mover(filas[0].closest('g.rep-pieza'));
+              const fila = (r) => ({ derecha: px + Number(r.getAttribute('x')) + Number(r.getAttribute('width')), centro: py + Number(r.getAttribute('y')) + Number(r.getAttribute('height')) / 2 });
+              const celda = (texto) => {
+                const g = [...svg.querySelectorAll('g.rep-indice-costado')].find((x) => x.textContent === texto);
+                if (!g) return null;
+                const [x, y] = mover(g);
+                return { x, centro: y + 8.5, latente: g.classList.contains('rep-indice-latente'), i: g.getAttribute('data-i') };
+              };
+              return { filas: filas.map(fila), celda, debajo: svg.querySelectorAll('g.rep-indice-g:not(.rep-indice-costado)').length };
+            };
+            // i y j en la fila 0: las dos a la derecha, a su altura, una al lado de la otra
+            const n0 = m.traza.findLastIndex((f) => valeEn(f, 'i') === 0 && valeEn(f, 'j') === 0); // (el ultimo: la fila 0 ya tiene valor)
+            if (n0 < 0) throw new Error('no hay un paso con i y j en la fila 0');
+            const d0 = dibujo(n0);
+            const i0 = d0.celda('i');
+            const j0 = d0.celda('j');
+            if (!i0 || !j0) throw new Error('faltan las celdas de i y de j');
+            if (d0.debajo) throw new Error('una celda de la tabla quedo debajo, como en un arreglo');
+            if (Math.min(i0.x, j0.x) <= d0.filas[0].derecha) throw new Error('las celdas tienen que ir a la derecha de la fila: ' + JSON.stringify({ i0, j0, fila: d0.filas[0] }));
+            if (Math.abs(i0.centro - d0.filas[0].centro) > 1 || Math.abs(j0.centro - d0.filas[0].centro) > 1) throw new Error('las celdas no estan a la altura de la fila 0: ' + JSON.stringify({ i0, j0, fila: d0.filas[0] }));
+            if (Math.abs(i0.x - j0.x) < 20) throw new Error('las dos celdas de la fila 0 se superponen');
+            if (i0.latente) throw new Error('la fila 0 tiene valor: la celda no es latente');
+            // i en 9: la fila no se dibuja (se ven 8); la celda, latente, mas abajo que la ultima fila
+            const d9 = dibujo(k((f) => valeEn(f, 'i') === 9));
+            const i9 = d9.celda('i');
+            if (d9.filas.length !== 8) throw new Error('se esperaban 8 filas y hay ' + d9.filas.length);
+            if (!i9 || !i9.latente || i9.centro <= d9.filas[7].centro + 10) throw new Error('i = 9: latente, a la altura del "…": ' + JSON.stringify({ i9, ultima: d9.filas[7] }));
+            // i en 10 (se paso): latente, mas abajo todavia
+            const d10 = dibujo(k((f) => valeEn(f, 'i') === 10));
+            const i10 = d10.celda('i');
+            if (!i10 || !i10.latente || i10.centro <= i9.centro + 5) throw new Error('i = 10: latente, debajo del "…": ' + JSON.stringify({ i9, i10 }));
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack || e.message);
+          }
+        }
+
         // Plegar las cajas de una recursion: quedan completas la caja en curso y la que la llamo; las mas viejas son un renglon con la llamada y sus valores
         // (sin variables ni flechas) que se puede senalar para ver sus variables. Con la ayuda apagada no se pliega nada.
         {
