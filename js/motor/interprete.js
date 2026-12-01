@@ -1587,7 +1587,8 @@ class Interprete {
     return this.biblioteca(f.text, nodos, n);
   }
 
-  // La casilla de la que sale un argumento, para la traza: una variable (x) o la variable de la que se toma la direccion (&x).
+  // La casilla de la que sale un argumento, para la traza: una variable (x), un elemento o un campo (v[i], e.campo), o aquello de lo que se
+  // toma la direccion (&x, &v[i]).
   // Cualquier otra cosa (un numero, una cuenta) no sale de ninguna casilla.
   origenDeArgumento(n) {
     while (n.type === 'parenthesized_expression') n = n.namedChildren[0];
@@ -1596,6 +1597,29 @@ class Interprete {
       porDireccion = true;
       n = n.namedChildren[0];
       while (n.type === 'parenthesized_expression') n = n.namedChildren[0];
+    }
+    // Un elemento o un campo (v[i], lista[i].fecha, e.campo, p->campo): su casilla, si el indice no llama a nada ni cambia nada (v[i++] no se
+    // anota). El argumento ya se evaluo: volver a ubicarlo no cambia nada.
+    if (n.type === 'subscript_expression' || n.type === 'field_expression') {
+      // (el indice puede venir como una lista de indices: se mira cada uno)
+      const quieto = (x) => {
+        if (x.type === 'subscript_expression') {
+          const ind = x.childForFieldName('index') || x.childForFieldName('indices');
+          const partes = ind && ind.type === 'subscript_argument_list' ? ind.namedChildren : [ind];
+          return quieto(x.childForFieldName('argument')) && partes.every((h) => Boolean(h) && this.lecturaSinLlamadas(h));
+        }
+        if (x.type === 'field_expression') return quieto(x.childForFieldName('argument'));
+        return this.lecturaSinLlamadas(x);
+      };
+      if (!quieto(n)) return null;
+      let lv;
+      try {
+        lv = this.lvalor(n);
+      } catch {
+        return null;
+      }
+      const celda = lv && lv.reserva && lv.st ? this.ubicar(lv.reserva, lv.st) : null;
+      return celda ? { celda, puntero: !porDireccion && Boolean(lv.st.t) && lv.st.t.k === 'ptr', porDireccion } : null;
     }
     if (n.type !== 'identifier') return null;
     const v = this.buscar(n.text);
@@ -1611,11 +1635,12 @@ class Interprete {
     // Con la marca "llamada" la figura no los anima antes de abrir la caja: lo hace despues, pareja por pareja.
     const junto = total > 3;
     if (origen) {
-      const antes = this.accesos.length;
+      // (se compara el ultimo acceso, no cuantos hay: la copia de un elemento quita el acceso "elemento" que habia de esa casilla)
+      const antes = this.accesos[this.accesos.length - 1];
       if (origen.puntero && argumento.v && argumento.v.reserva) this.copia(origen.celda, argumento.v, para);
       else this.copiaValor(origen.celda, para);
       // "direccion": lo que se pasa no es lo que hay en la casilla sino su direccion (&x): la figura lo marca con un &.
-      if (this.accesos.length > antes) Object.assign(this.accesos[this.accesos.length - 1], { llamada: true, ...(origen.porDireccion ? { direccion: true } : {}) });
+      if (this.accesos.length && this.accesos[this.accesos.length - 1] !== antes) Object.assign(this.accesos[this.accesos.length - 1], { llamada: true, ...(origen.porDireccion ? { direccion: true } : {}) });
     }
     if (this.accesos.length < 8) this.accesos.push({ de: null, a: para, tipo: 'parametro', llamada: true, ...(junto ? { junto: true } : {}) });
   }

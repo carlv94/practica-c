@@ -983,6 +983,53 @@ int main() {
     },
   },
   {
+    nombre: 'un elemento o un campo como argumento: se anota su casilla, con & o sin el; con un indice que cambia algo, no',
+    codigo: String.raw`typedef struct {
+  int n;
+  float costo;
+} TOrden;
+int doble(int a) {
+  return 2 * a;
+}
+void poner(int *dato, int valor) {
+  *dato = valor;
+}
+void cambiar(TOrden *o) {
+  o->costo = 5;
+}
+float ver(TOrden o) {
+  return o.costo;
+}
+int main() {
+  int v[3] = {1, 2, 3};
+  TOrden lista[2] = {{1, 2.5}, {2, 3.5}};
+  int i = 1;
+  int r;
+  float f;
+  r = doble(v[i]);
+  poner(&v[i + 1], 7);
+  cambiar(&lista[i]);
+  f = ver(lista[0]);
+  poner(&lista[0].n, 4);
+  r = doble(v[i++]);
+  return 0;
+}`,
+    espera: {
+      traza: (traza) => {
+        const llamadas = traza.map((x) => (x.accesos || []).filter((h) => h.llamada)).filter((l) => l.length);
+        const origen = (l) => {
+          const h = l.find((x) => x.tipo === 'valor');
+          return h ? `${h.direccion ? '&' : ''}${h.de.ruta.join('.')}` : '-';
+        };
+        // doble(v[i]) | poner(&v[i + 1], 7) | cambiar(&lista[i]) | ver(lista[0]) | poner(&lista[0].n, 4) | doble(v[i++]): sin origen
+        const esperadas = ['1', '&2', '&1', '0', '&0.n', '-'];
+        const reales = llamadas.map(origen);
+        if (JSON.stringify(reales) !== JSON.stringify(esperadas)) return 'esperaba ' + esperadas.join(' | ') + ' y salio ' + reales.join(' | ');
+        return null;
+      },
+    },
+  },
+  {
     nombre: 'copiar un puntero anota la flecha y lo que senala; recibir una direccion nueva no es una copia',
     codigo: String.raw`#include <stdlib.h>
 int main() {

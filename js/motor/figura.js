@@ -596,12 +596,11 @@ class Pintor {
         const campo = campos[c.j].v;
         if (c.hoja) {
           const valor = hojaDeTabla(campo);
-          // una cadena ocupa todo el ancho de su columna, con el texto a la izquierda (empieza en la primera posicion); sin valor, un "?" centrado
+          // Cada casilla ocupa todo el ancho de su columna. Una cadena, con el texto a la izquierda (empieza en la primera posicion); lo
+          // demas (y el "?" de una cadena sin valor), centrado. Un arreglo que no es una cadena, centrado en la columna.
           if (esCadena(valor) && !valor.letras) this.cadenaDeTabla(valor, cx, ry, w, id, [...rr, c.n]);
-          else if (valor !== campo) {
-            this.ancla(id, [...rr, c.n], cx, ry, w, CH);
-            this.casilla(cx, ry, w, CH, etiqueta(valor), 'rep-vacia', clave(id, [...rr, c.n]));
-          } else {
+          else if (valor.k !== 'arr' && valor.k !== 'est') this.valor(valor, cx, ry, id, [...rr, c.n], w);
+          else {
             const mc = medir(valor);
             this.valor(valor, cx + (w - mc.w) / 2, ry, id, [...rr, c.n]);
           }
@@ -615,6 +614,7 @@ class Pintor {
     for (let i = 0; i < t.n; i++) {
       const ry = y0 + i * t.fila;
       this.ancla(id, [...ruta, i], xc, ry, t.ancho, CH);
+      this.anclas.get(clave(id, [...ruta, i])).filaDeTabla = i; // (el & de su direccion va junto al numero: ver marcaDeDireccion)
       // el recuadro de la fila: solo se ve cuando una flecha llega a ella (rep-apuntada)
       const recuadro = el('rect', { x: xc - 3, y: ry - 3, width: t.ancho + 6, height: CH + 6, rx: 5, class: 'rep-celda rep-fila-tabla' });
       this.capa.append(recuadro);
@@ -627,8 +627,9 @@ class Pintor {
   }
 
   // Dibuja un valor con su esquina en (x, y) y registra donde quedo cada parte.
-  valor(v, x, y, id, ruta) {
-    const m = medir(v);
+  // "ancho": el de la columna de una tabla, para una casilla simple (un numero, un enumerado, un puntero, "?"): asi toda la columna es pareja.
+  valor(v, x, y, id, ruta, ancho = null) {
+    const m = ancho != null && v.k !== 'arr' && v.k !== 'est' ? { ...medir(v), w: ancho } : medir(v);
     this.ancla(id, ruta, x, y, m.w, m.h);
     if (esTabla(v)) {
       this.tabla(v, x, y, id, ruta);
@@ -1680,8 +1681,11 @@ export class Figura {
     if (!caja) return;
     const marca = el('g', { class: 'rep-ampersand' });
     marca.style.opacity = '0';
-    marca.append(el('rect', { x: caja.x + caja.w - 19, y: caja.y - 13, width: 22, height: 19, rx: 4 }));
-    marca.append(texto(caja.x + caja.w - 8, caja.y + 2, '&', 'rep-ampersand-texto', { 'text-anchor': 'middle' }));
+    // (una fila de una tabla: a la izquierda de su numero, donde despues llega la flecha; arriba a la derecha taparia la fila de arriba)
+    const x0 = ancla.filaDeTabla != null ? caja.x - 8 - String(ancla.filaDeTabla).length * 6.6 - 24 : caja.x + caja.w - 19;
+    const y0 = ancla.filaDeTabla != null ? caja.y + (caja.h - 19) / 2 : caja.y - 13;
+    marca.append(el('rect', { x: x0, y: y0, width: 22, height: 19, rx: 4 }));
+    marca.append(texto(x0 + 11, y0 + 15, '&', 'rep-ampersand-texto', { 'text-anchor': 'middle' }));
     escena.capaResalte.append(marca);
     if (marca.animate) {
       const a = marca.animate(APARECE, { duration: duracion, delay: retraso, fill: 'both' });
@@ -3748,7 +3752,9 @@ export class Figura {
       p.dueno = { id: x.v.id, nombre: x.v.nombre, pila: lugar.sobre == null }; // (encima de lo que senala, el nombre ya esta a la vista)
       g.append(el('rect', { x: -3, y: -3, width: lugar.w + 6, height: lugar.h + 6, class: 'rep-zona' }));
       const vy = lugar.h - x.m.h; // (la casilla, abajo: de su centro sale la flecha)
-      const base = vy + x.m.h / 2 + (x.v.valor.k === 'est' ? 10 : 4);
+      // (una tabla: el nombre a la altura de los nombres de los campos, encima de las filas; asi una flecha que llega de costado a una
+      // fila no pasa por el)
+      const base = esTabla(x.v.valor) ? vy + 10 + LINEA_ROTULO * (disenoDeTabla(x.v.valor).lineas - 1) : vy + x.m.h / 2 + (x.v.valor.k === 'est' ? 10 : 4);
       const liberado = !x.v.vivo ? ' rep-liberado' : '';
       if (!x.deFuncion) g.append(texto(0, base, x.rotulo, 'rep-nombre' + liberado));
       else {
@@ -3850,6 +3856,8 @@ export class Figura {
       // (vista abstracta) Un puntero encima de lo que senala: una flecha corta hacia abajo.
       // (y mientras se anima, la de un puntero que todavia esta en otro lugar y baja hasta lo que va a senalar: rodea lo que hay en el medio)
       if (lo && ld && lo.pieza && ((lo.sobre != null && lo.sobre === ld.id) || ld.fila > lo.fila)) tipo = 'encima';
+      // (vista simplificada) A una fila de una tabla: por la izquierda, sin pasar por las otras filas (ver rutaPuntos).
+      if (abstracta && lo && ld && ancla && ancla.lateral && f.ruta.length === 1 && typeof f.ruta[0] === 'number') tipo = 'costado';
       const d = { tipo, destino: ancla, corrido, lo, ld, ranura: 0, corrimientoEtiqueta: 0 };
       const carril = (clase, fila) => {
         const k = `${clase}:${fila}`;
@@ -3924,7 +3932,7 @@ export class Figura {
     this.alAire(svg);
     // La casilla a la que llega una flecha desde arriba (el primer elemento de un arreglo, por ejemplo) se marca con un borde de color.
     for (const fl of flechas) {
-      if (fl.final && (fl.final.tipo === 'pila-sobre' || (fl.final.tipo === 'pila-pila' && fl.final.destino && fl.final.destino.lateral))) {
+      if (fl.final && (fl.final.tipo === 'pila-sobre' || fl.final.tipo === 'costado' || (fl.final.tipo === 'pila-pila' && fl.final.destino && fl.final.destino.lateral))) {
         const rect = p.rectas.get(clave(fl.a, fl.ruta));
         if (rect) rect.classList.add('rep-apuntada');
       }
@@ -4128,6 +4136,21 @@ export class Figura {
       case 'mismo': {
         const lane = filas[d.lo.fila].fondo + 10 + 6 * d.carril;
         return [{ x: sx, y: S.y + S.h }, { x: sx, y: lane }, { x: tx, y: lane }, { x: tx, y: T.y + T.h }];
+      }
+      case 'costado': {
+        // (vista simplificada) A una fila de una tabla: sale de la casilla hacia el costado de la tabla, baja (o sube) por fuera, a la
+        // izquierda de su nombre, y entra a la altura de la fila hasta el numero de la fila (la fila se marca: ver rep-apuntada).
+        const pieza = d.destino.bloque != null ? bloques.get(d.destino.bloque) : null;
+        const px = pieza ? (pieza.actual || pieza.hasta).x : T.x - ANCHO_INDICE;
+        const lado = 6 * Math.min(d.ranura, 2);
+        const xl = px - 8 - lado;
+        const arriba = S.y + S.h <= T.y;
+        const ys = arriba ? S.y + S.h : S.y;
+        const yd = arriba ? ys + 8 : ys - 8;
+        const yy = ty + 4 * Math.min(d.ranura, 2);
+        const fila = String(f.ruta[0]);
+        const xe = T.x - 8 - fila.length * 6.6;
+        return [{ x: sx, y: ys }, { x: sx, y: yd }, { x: xl, y: yd }, { x: xl, y: yy }, { x: xe, y: yy }];
       }
       case 'encima': {
         const y1 = S.y + S.h;
