@@ -2097,6 +2097,12 @@
 .rep-caso-ninguno[hidden] {
   display: none;
 }
+/* (vista simplificada) la fila de una tabla a la que apunta un indice: una franja de fondo suave, detras de la fila, desde su numero hasta
+   la muesca de la celda de indice */
+.rep-svg .rep-franja-indice {
+  fill: color-mix(in srgb, var(--acento) 22%, transparent);
+  stroke: none;
+}
 /* (vista simplificada) una variable que ya no se va a usar en el resto del programa: atenuada, del mismo tamaño; sigue ahi, porque
    existe hasta que termina su bloque */
 .rep-svg .rep-retirada {

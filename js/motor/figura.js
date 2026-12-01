@@ -1198,6 +1198,14 @@ export class Figura {
     const accesosDelFlujo = (foto.accesos || []).filter(
       (h) => !h.llamada && (h.tipo === 'elemento' ? this.ayudas.resaltarIndice || conBrilloDeCondicion : h.tipo === 'campo' ? conBrilloDeCondicion : true)
     );
+    // (vista simplificada) El origen de un argumento que no se ve en la figura nueva (una fila de una tabla de main que se pasa por valor:
+    // al entrar en la funcion, la tabla ya no esta) pulsa antes, en la figura anterior: asi se ve de donde sale la copia.
+    if (previa && previa.anclas) {
+      for (const h of (foto.accesos || []).filter((x) => x.llamada && x.tipo !== 'parametro' && x.de)) {
+        const k = clave(h.de.a, h.de.ruta);
+        if (!escena.anclas.has(k) && previa.anclas.has(k)) accesosDelFlujo.push({ de: null, a: h.de });
+      }
+    }
     this.direccionesCopiadas = []; // (las direcciones que muestra el recorrido al copiar un puntero: ver pasarDireccion)
     const retardo =
       flujo && animar && !sinMovimiento() && u > 0 && previa && (accesosDelFlujo.length || foto.condicion || foto.muestra || foto.lectura)
@@ -1480,7 +1488,7 @@ export class Figura {
       if (seMueven) {
         const nueva = [...escena.marcosG.values()].some((m) => m.nuevo);
         const sale = cajasQueSalen.length > 0;
-        const bloqueNuevo = [...escena.bloques.values()].some((b) => b.nuevo && !b.celdaIndice);
+        const bloqueNuevo = [...escena.bloques.values()].some((b) => b.nuevo && !b.celdaIndice && !b.franja);
         if (nueva) this.anotar(tMover, 'Se abre la caja de la función que empieza');
         if (sale) this.anotar(tFlecha, 'Se desvanece la caja de la función que termina');
         if (bloqueNuevo && !nueva) this.anotar(tMover, 'Aparece el bloque nuevo');
@@ -3015,7 +3023,7 @@ export class Figura {
       const entera = deDibujo({ x: 8, y: m.hasta.y, w: m.ancho, h: m.alto });
       if (m.nuevo || (elementos.some((e) => m.g.contains(e)) && cabe(entera))) cajas.push(entera);
     }
-    for (const b of escena.bloques ? escena.bloques.values() : []) if (b.nuevo && !b.celdaIndice) cajas.push({ ...deDibujo({ x: b.hasta.x, y: b.hasta.y, w: b.w, h: b.h + ENCABEZADO }), fija: Boolean(zona && b.fija) });
+    for (const b of escena.bloques ? escena.bloques.values() : []) if (b.nuevo && !b.celdaIndice && !b.franja) cajas.push({ ...deDibujo({ x: b.hasta.x, y: b.hasta.y, w: b.w, h: b.h + ENCABEZADO }), fija: Boolean(zona && b.fija) });
     // (vista simplificada) Las celdas de indice que aparecen o pasan a otra casilla, cada una con la casilla que senala (arriba de ella): en un
     // arreglo largo, es lo que hay que ver, mas que la variable del indice (que suele quedar lejos, al principio).
     const indices = [];
@@ -3960,6 +3968,29 @@ export class Figura {
     }
     // (las de una tabla, a la derecha de sus filas, con la muesca hacia la izquierda)
     for (const [id, c] of celdasCostado) {
+      // La fila a la que apunta un indice lleva una franja de fondo suave, detras de la tabla, desde el numero de la fila hasta la muesca de
+      // la celda: une las dos puntas de una fila ancha. Una por fila (la del primer indice que llega a ella); no en una fila latente (sin
+      // valor o que no se dibuja). Es una pieza con la clave de su celda: se desliza con ella cuando el indice cambia de fila.
+      const pieza = bloques.get(id);
+      const tabla = porIdVar.get(id);
+      if (pieza && tabla) {
+        const t = disenoDeTabla(tabla.v.valor);
+        const y0 = t.lineas * LINEA_ROTULO;
+        const conFranja = new Set();
+        for (const it of c.medida.items) {
+          if (it.estado || it.k < 0 || it.k >= t.n || conFranja.has(it.k)) continue;
+          conFranja.add(it.k);
+          const llave = `fi|${id}|${it.texto}`;
+          const x0 = pieza.hasta.x + tabla.wNombre - 2;
+          const hasta = { x: x0, y: c.y + y0 + it.k * t.fila - 4 };
+          const w = c.x + SEPARACION_COSTADO - x0;
+          const h = CH + 8;
+          const g = el('g', { class: 'rep-pieza rep-franja-g', 'data-franja': llave });
+          g.append(el('rect', { x: 0, y: 0, width: w, height: h, rx: 6, class: 'rep-franja-indice' }));
+          pieza.g.parentNode.insertBefore(g, pieza.g);
+          bloques.set(llave, { id: llave, g, hasta, ...hasta, w, h, fila: null, columna: null, franja: true, fija: false });
+        }
+      }
       for (const it of c.medida.items) {
         const llave = `ci|${id}|${it.texto}`;
         const g = el('g', { class: 'rep-pieza rep-indice-g rep-indice-costado' + (it.estado ? ' rep-indice-' + it.estado : ''), 'data-celda-indice': llave, 'data-i': clave(id, [it.k]) });
