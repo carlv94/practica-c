@@ -204,6 +204,18 @@ function celdasDeIndice(motor, linea) {
   return salida.length ? salida : null;
 }
 
+// Al terminar la ejecucion: en cada fotografia, "retiradas" (ids) son las variables a la vista que ya no se van a usar en el resto del
+// programa (ni leer, ni escribir, ni nombrar, ni alcanzar con un puntero): su ultimo uso se ve en una fotografia anterior. La vista
+// simplificada las achica (siguen existiendo hasta que termina su bloque). "ultimoUso": id -> la fotografia que muestra el ultimo uso.
+export function marcarRetiradas(traza, ultimoUso) {
+  traza.forEach((f, j) => {
+    // (sin las que todavia no se declararon: esas se ven pendientes y no tienen su reserva)
+    const ids = [...(f.globales || []), ...(f.marcos || []).flatMap((m) => m.variables || [])].filter((v) => !v.pendiente && v.id != null).map((v) => v.id);
+    const retiradas = ids.filter((id) => (ultimoUso.get(id) ?? -1) < j);
+    if (retiradas.length) f.retiradas = retiradas;
+  });
+}
+
 // Al terminar la ejecucion: de las celdas candidatas de cada fotografia, deja las que se ven, cada una con su orden ("fila": la figura
 // ubica primero las que aparecieron antes). Una celda se ve en sus tramos: desde que se entra a uno de sus lugares (el ciclo de mas
 // afuera donde se usa, o la sentencia) hasta que se sale (sus llamadas cuentan como adentro). Entre dos tramos sigue a la vista si en el

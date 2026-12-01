@@ -2097,6 +2097,11 @@
 .rep-caso-ninguno[hidden] {
   display: none;
 }
+/* (vista simplificada) una variable que ya no se va a usar en el resto del programa: atenuada, del mismo tamaño; sigue ahi, porque
+   existe hasta que termina su bloque */
+.rep-svg .rep-retirada {
+  opacity: 0.4;
+}
 /* el numero de un enumerado lleva su nombre debajo, mas chico (2 y LISTO): asi no se pierde que significaba */
 .rep-con-nombre {
   display: inline-flex;

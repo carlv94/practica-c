@@ -20,7 +20,7 @@ import {
   Memoria, almacen, ceros, copiar, punteroA, punteroEnArreglo, mismoDestino, direccionDe,
 } from './memoria.js';
 import { formatear, Entrada, piezasDeScanf } from './biblioteca.js';
-import { deLaReserva, ECO_ABRE, ECO_CIERRA, fotografia, rutaDe, serializarPuntero, tramosDeIndice } from './traza.js';
+import { deLaReserva, ECO_ABRE, ECO_CIERRA, fotografia, marcarRetiradas, rutaDe, serializarPuntero, tramosDeIndice } from './traza.js';
 
 const TAMANO_T = { k: 'int', nombre: 'unsigned long', bytes: 8, sinSigno: true };
 const MAX_PASOS = 200000;
@@ -146,6 +146,7 @@ class Interprete {
     this.indicesDe = new Map(); // de donde sale el indice de cada elemento al que se accedio (v[i]: la casilla de i), para la proxima fotografia
     this.escrituras = []; // las casillas donde se guardo un valor que no sale de otra casilla (un literal, una cuenta), idem
     this.escritas = []; // todo lo que se escribio desde la ultima fotografia, con cualquier valor (aunque sea el mismo): [{ reserva, st }]
+    this.ultimoUso = new Map(); // id de una reserva -> la fotografia que muestra la ultima vez que se la uso (ver usada y retiradas en traza.js)
     this.llamadasDe = new Map(); // cuantas veces se llamo a cada funcion (para saber si un return llamo a la suya)
     this.registroLlamadas = []; // las llamadas de las funciones recursivas, para el trazado (ver abrirRegistro)
     this.seguidas = new Map(); // expresion algebraica que rodea una llamada de mas arriba -> su registro (ver anotarLlamador)
@@ -189,6 +190,13 @@ class Interprete {
     }
     // (las celdas de indice que se ven: hace falta saber si se van a volver a usar)
     if (this.opciones.traza && this.indicesFijos) tramosDeIndice(this.traza, this.indicesFijos);
+    // (las variables que ya no se van a usar: la vista simplificada las achica)
+    if (this.opciones.traza) marcarRetiradas(this.traza, this.ultimoUso);
+  }
+
+  // Se uso (se leyo, se escribio, se nombro o se llego a ella con un puntero) esta reserva: la fotografia que sigue lo muestra.
+  usada(reserva) {
+    if (this.opciones.traza && reserva && reserva.id != null) this.ultimoUso.set(reserva.id, this.traza.length);
   }
 
   resultado() {
@@ -675,6 +683,7 @@ class Interprete {
   }
 
   valorDe(lv, texto) {
+    this.usada(lv.reserva);
     const st = lv.st;
     const t = st.t;
     if (t.k === 'arr') return { t: puntero(t.de), v: punteroEnArreglo(lv.reserva, st, 0) };
@@ -967,6 +976,7 @@ class Interprete {
 
   // Se escribio en esta parte de la memoria (una casilla, o una estructura o un arreglo enteros): ver escritas.
   anotarEscrita(reserva, st) {
+    this.usada(reserva);
     if (this.opciones.traza && reserva && st) this.escritas.push({ reserva, st });
   }
 
@@ -1289,6 +1299,7 @@ class Interprete {
       case 'identifier': {
         const v = this.buscar(n.text);
         if (!v) throw new ErrorDelMotor('NOMBRE_DESCONOCIDO', `${n.text} no esta declarado`, n.startPosition.row + 1, { nombre: n.text });
+        this.usada(v.reserva);
         return { st: v.reserva.raiz, reserva: v.reserva };
       }
       case 'parenthesized_expression':
@@ -1430,6 +1441,7 @@ class Interprete {
 
   identificador(n) {
     const v = this.buscar(n.text);
+    if (v) this.usada(v.reserva);
     if (this.gruposDeCondicion && this.enCondicion > 0 && this.opciones.traza && v) this.leidaEnCondicion(v);
     if (v) return this.valorDe({ st: v.reserva.raiz, reserva: v.reserva }, n.text);
     if (this.constantes.has(n.text)) return { t: INT, v: this.constantes.get(n.text) };

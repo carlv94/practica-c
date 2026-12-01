@@ -2605,6 +2605,15 @@ export class Figura {
     if (pendiente) this.seguirAccion(pendiente);
   }
 
+  // (vista simplificada) Una variable que ya no se va a usar: lo que se dibujo en su pieza pasa a un grupo atenuado, del mismo tamaño.
+  // "recien": se retira en este paso, y se atenua de a poco.
+  atenuarPieza(g, recien) {
+    const cuerpo = el('g', { class: 'rep-retirada' });
+    cuerpo.append(...g.childNodes);
+    g.append(cuerpo);
+    if (recien && !sinMovimiento() && cuerpo.animate) cuerpo.animate([{ opacity: 1 }, { opacity: 0.4 }], { duration: 600, easing: 'ease-in-out' });
+  }
+
   // El rotulo de una condicion: "¿ condicion ?" y, si ya se sabe, "→ verdadero" o "→ falso" (visible o por aparecer).
   // Con "detalle" ({ partes, cortos }) el texto se arma con las partes de la ultima etapa (los operandos de && y || con su color) y se
   // ven la leyenda del 0 y el 1 y la nota del cortocircuito que correspondan.
@@ -3708,9 +3717,13 @@ export class Figura {
     let fila = { y, fondo: y + CH };
     filas.push(fila);
     let fx = X0;
+    // Una variable que ya no se va a usar en el resto del programa se atenua: sigue ahi (existe hasta que termina su bloque), pero deja
+    // de pedir atencion.
+    const retiradas = new Set(foto.retiradas || []);
     for (const x of datosZona) {
       // (un arreglo con celdas de indice: lleva debajo sus renglones y, si alguna se sale hacia un costado, su lugar)
       const abajo = celdasIndice.has(x.v.id) ? medirAbajo(x.v.id, x.wNombre, x.v.valor) : null;
+      x.retirada = retiradas.has(x.v.id);
       const izquierda = abajo ? -abajo.minX : 0;
       const ancho = abajo ? izquierda + Math.max(x.w, abajo.maxX) : x.w;
       if (fx > X0 && fx + ancho > LIMITE) {
@@ -3918,6 +3931,7 @@ export class Figura {
         g.append(texto(derecha, base + 7, x.deFuncion, 'rep-nombre-funcion' + liberado, { 'text-anchor': 'end' }));
       }
       p.valor(x.v.valor, x.wNombre, vy, x.v.id, []);
+      if (x.retirada) this.atenuarPieza(g, Boolean(anterior && !(anterior.retiradas || []).includes(x.v.id)));
       p.bloque = null;
       p.capa = raiz;
       bloques.set(x.v.id, { id: x.v.id, g, hasta: { x: lugar.x, y: lugar.y }, ...lugar, wNombre: x.wNombre, deFuncion: x.deFuncion, fija: fijas.has(x.v.id) });
