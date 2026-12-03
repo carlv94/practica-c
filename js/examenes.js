@@ -397,11 +397,11 @@ async function armarPaso(examen, ejercicio, lugar) {
   }
 }
 
-async function animacionA(lugar, ejercicio, m, modo) {
+async function animacionA(lugar, ejercicio, m, modo, caso = null) {
   lugar.replaceChildren(nodo('p', 'mensaje aviso', 'Preparando la animación...'));
   try {
     const [analizador, { ejecutar }, fases] = await Promise.all([cargarAnalizador(), import('./motor/interprete.js'), import('./fases.js')]);
-    const { largo, pasos } = fases.pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar });
+    const { largo, pasos } = fases.pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }, caso);
     const a = m.animacion;
     lugar.replaceChildren(
       fases.crearAnimacion({
@@ -419,6 +419,36 @@ async function animacionA(lugar, ejercicio, m, modo) {
     console.error(e);
     lugar.replaceChildren(nodo('p', 'mensaje error', 'No se pudo preparar la animación.'));
   }
+}
+
+// Los casos del planteo: el ejemplo ("planteo.caso", su nombre) y los de "planteo.casos" ({ nombre, detalle?, entrada, logro, inicio?, fases }).
+// Elegir uno cambia la animación de "lugar" y la línea que dice qué entra y qué sale.
+const comillas = (t) => '"' + t.replace(/ /g, '␣') + '"';
+function casosA(lugar, ejercicio, m) {
+  const caja = nodo('div', 'planteo-casos');
+  const fila = nodo('label', 'planteo-casos-fila');
+  fila.appendChild(nodo('span', 'planteo-casos-rotulo', 'Probar con:'));
+  const lista = nodo('select', 'planteo-casos-lista');
+  fila.appendChild(lista);
+  const detalle = nodo('div', 'planteo-casos-detalle');
+  detalle.setAttribute('aria-live', 'polite');
+  const casos = [{ nombre: m.planteo.caso || 'El ejemplo', detalle: m.planteo.detalleCaso, logro: m.planteo.logro, ejemplo: true }, ...m.planteo.casos];
+  casos.forEach((c, i) => {
+    const o = nodo('option', null, c.nombre);
+    o.value = String(i);
+    lista.appendChild(o);
+  });
+  lista.addEventListener('change', () => elegir(Number(lista.value)));
+  function elegir(i) {
+    const c = casos[i];
+    detalle.replaceChildren();
+    if (c.detalle) detalle.appendChild(conTexto('p', null, c.detalle));
+    if (c.logro) detalle.appendChild(conTexto('p', 'planteo-logro', `\`${comillas(c.logro[0])}\` → \`${comillas(c.logro[1])}\``));
+    if (lugar.isConnected) animacionA(lugar, ejercicio, m, 'planteo', c.ejemplo ? null : c);
+  }
+  caja.append(fila, detalle);
+  elegir(0);
+  return caja;
 }
 
 // El contenido de la página de un ejercicio: el título, el enunciado general, las solapas de los módulos (enunciado, resolución y
@@ -463,6 +493,8 @@ function ejercicioA(examen, ejercicio, alCambiar) {
       enunciadoA(planteo.cuerpo, m.planteo.texto);
       if (m.animacion && m.planteo.fases) {
         const lugar = nodo('div', 'planteo-animacion');
+        // Con "planteo.casos", se puede probar la misma idea con otros casos (los bordes): un botón por caso, con lo que entra y sale.
+        if (m.planteo.casos && m.planteo.casos.length) planteo.cuerpo.appendChild(casosA(lugar, ejercicio, m));
         planteo.cuerpo.appendChild(lugar);
         animacionA(lugar, ejercicio, m, 'planteo');
       }

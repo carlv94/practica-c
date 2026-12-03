@@ -306,19 +306,35 @@ function recorridoPorCiclos(traza, a, solucion, tramo) {
     });
     return { cabezas, estados, escritas, config: a.ciclos[n], codigo: c.codigo };
   });
-  if (porCiclo.some((c) => !c.cabezas.length)) throw new Error('la traza no pasa por todos los ciclos del módulo');
+  // los ciclos por los que no pasa la ejecucion (con una posicion negativa, por ejemplo, no corre ninguno) no tienen fase
+  const corridos = porCiclo.filter((c) => c.cabezas.length);
+  // sin ningun ciclo, el estado es el de la ultima foto del modulo (como quedan los arreglos)
+  let base = null;
+  if (!corridos.length) {
+    let k = -1;
+    traza.forEach((f, n) => {
+      if (f.linea >= tramo.desde && f.linea <= tramo.hasta) k = n;
+    });
+    if (k < 0) throw new Error('la traza no pasa por el módulo');
+    base = { ...estado(traza[k], a.ciclos[0]), r: null, w: null };
+  }
 
   // cuantas casillas se dibujan: hasta la ultima que se escribe o se marca (arriba), o hasta el '\0' (abajo)
-  const primero = porCiclo[0].estados[0];
+  const primero = corridos.length ? corridos[0].estados[0] : base;
   let largo = Math.max(primero.a.indexOf('\0') + 1, primero.b ? primero.b.indexOf('\0') + 1 : 0);
-  for (const c of porCiclo) for (const ps of c.escritas) for (const p of ps) largo = Math.max(largo, p + 1);
+  for (const c of corridos) for (const ps of c.escritas) for (const p of ps) largo = Math.max(largo, p + 1);
   const largoAbajo = primero.b ? primero.b.indexOf('\0') + 1 : 0;
   const recortar = (e) => ({ ...e, a: e.a.slice(0, largo), b: e.b ? e.b.slice(0, largoAbajo) : null });
-  return { porCiclo, largo, recortar };
+  return { porCiclo: corridos, base, largo, recortar };
 }
 
 export function fasesPorCiclos(traza, a, solucion, tramo) {
-  const { porCiclo, largo, recortar } = recorridoPorCiclos(traza, a, solucion, tramo);
+  const { porCiclo, base, largo, recortar } = recorridoPorCiclos(traza, a, solucion, tramo);
+  // sin ningun ciclo (no se hace nada): una sola fase, quieta
+  if (!porCiclo.length) {
+    const e = recortar(base);
+    return { largo, fases: [{ tipo: 'inicio', ev: [], pre: e, fin: e, escritas: [] }, { tipo: 'nada', ev: [], pre: e, fin: e, escritas: [] }] };
+  }
   const filaDe = (e, f) => (f === 1 ? e.b : e.a);
   const fases = [];
   for (const c of porCiclo) {
@@ -361,6 +377,7 @@ export function fasesPorCiclos(traza, a, solucion, tramo) {
 // ciclo, como el if que acomoda pos) y "resultado" (lo que significa el valor con que termina un ciclo que cuenta).
 export function pasosDelSeguimientoPorCiclos(traza, a, solucion, tramo, seg = {}) {
   const { porCiclo, largo, recortar } = recorridoPorCiclos(traza, a, solucion, tramo);
+  if (!porCiclo.length) throw new Error('la ejecución no pasa por ningún ciclo del módulo');
   const n = (t) => `${BT}${t}${BT}`;
   const filaDe = (e, f) => (f === 1 ? e.b : e.a);
   const casilla = (f, k) => n(`${a.filas[f]}[${k}]`);
@@ -472,20 +489,23 @@ export function tramoDeModulo(programa, solucion) {
 
 // Las fases de la animación de un módulo, sacadas de la ejecución real del programa con la entrada del ejemplo ("animacion.entrada").
 // "modo": 'planteo' (rachas de vueltas del mismo tipo, con los textos del planteo) o 'seguimiento' (una vuelta por paso, con nombres).
-export function pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }) {
+// "caso" (solo en el planteo): uno de "planteo.casos", { nombre, entrada, logro, inicio?, fases }, con su propia entrada y sus textos;
+// sin caso, el ejemplo del planteo (la entrada de "animacion" y los textos de "planteo").
+export function pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }, caso = null) {
   const a = m.animacion;
   const tramo = tramoDeModulo(ejercicio.programa, m.solucion);
   if (!tramo || !tramo.ciclo) throw new Error('el módulo no tiene un ciclo en el programa');
-  const res = ejecutar(analizador, ejercicio.programa, { entrada: a.entrada, traza: true });
+  const res = ejecutar(analizador, ejercicio.programa, { entrada: caso ? caso.entrada : a.entrada, traza: true });
   if (res.error) throw new Error('el programa falla con la entrada de la animación');
   if (a.ciclos && modo === 'seguimiento') return pasosDelSeguimientoPorCiclos(res.traza, a, m.solucion, tramo, m.seguimiento);
   const { largo, fases } = a.ciclos
     ? fasesPorCiclos(res.traza, a, m.solucion, tramo)
     : fasesDesdeTraza(res.traza, { ...a, ...tramo, porVuelta: modo === 'seguimiento' });
   if (modo === 'planteo') {
-    const textos = m.planteo.fases;
-    if (textos.length !== fases.length - 1) throw new Error(`el planteo tiene ${textos.length} textos y la ejecución da ${fases.length - 1} fases`);
-    return { largo, pasos: fases.map((f, i) => ({ ...(i === 0 ? m.planteo.inicio || {} : textos[i - 1]), fase: f })) };
+    const fuente = caso || m.planteo;
+    const textos = fuente.fases;
+    if (textos.length !== fases.length - 1) throw new Error(`el planteo${caso ? ` (caso "${caso.nombre}")` : ''} tiene ${textos.length} textos y la ejecución da ${fases.length - 1} fases`);
+    return { largo, pasos: fases.map((f, i) => ({ ...(i === 0 ? fuente.inicio || m.planteo.inicio || {} : textos[i - 1]), fase: f })) };
   }
   return { largo, pasos: pasosDelSeguimiento(fases, a, largo) };
 }
@@ -1025,7 +1045,9 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
         v.style.transitionDuration = `${dur * 0.8}ms`;
         zona.appendChild(v);
         await dormir(20);
-        v.style.transform = `translate(${(ev.a - ev.de) * PASO}px, ${-deFila * FILA}px)`;
+        // se mueve con left/top y no con transform: en Firefox, con transform, a veces pasaba por debajo de las casillas
+        v.style.left = `${x(ev.a)}px`;
+        v.style.top = `${arribaDe(0)}px`;
         const sigue = await espera(dur * 0.8, tk);
         v.remove();
         if (!sigue) return false;

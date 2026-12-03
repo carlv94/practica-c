@@ -1040,6 +1040,19 @@ import { corregir } from '../js/corrector.js';
                         throw new Error(en + 'la animación del ' + modo + ' del módulo ' + mod.id + ': ' + error.message);
                       }
                     }
+                    // los casos del planteo: cada uno con su entrada y un texto por fase, y lo que dice que se logra es lo que sale
+                    for (const caso of (mod.planteo && mod.planteo.casos) || []) {
+                      if (!caso.nombre || !caso.entrada || !caso.fases) throw new Error(en + 'un caso del planteo del módulo ' + mod.id + ' sin nombre, entrada o fases');
+                      try {
+                        pasosDeAnimacion(x, mod, 'planteo', { analizador, ejecutar }, caso);
+                      } catch (error) {
+                        throw new Error(en + 'el caso "' + caso.nombre + '" del módulo ' + mod.id + ': ' + error.message);
+                      }
+                      if (caso.logro) {
+                        const salida = ejecutar(analizador, x.programa, { entrada: caso.entrada }).salida || '';
+                        if (!salida.includes('"' + caso.logro[1] + '"')) throw new Error(en + 'el caso "' + caso.nombre + '" del módulo ' + mod.id + ' dice que se logra "' + caso.logro[1] + '" y la salida no lo muestra');
+                      }
+                    }
                   }
                 }
                 const malPrograma = faltasDeFormato(x.programa);

@@ -54,7 +54,7 @@
               },
               {
                 "titulo": "Quitar el espacio del final",
-                "texto": "Lo último que se conservó es un espacio: venía del final del titular y sobra. La que escribe retrocede una posición."
+                "texto": "Lo último que se conservó es un espacio: venía del final del titular y sobra. La que escribe retrocede un lugar."
               },
               {
                 "titulo": "Marcar el final",
@@ -136,7 +136,7 @@
               "El Sol",
               "El Gran Sol"
             ],
-            "texto": "Para insertar \"Gran \" en la posición 3 hay que hacerle lugar: correr hacia la derecha todo lo que está desde esa posición, tantos lugares como letras tiene la palabra, y después copiar la palabra en el hueco que queda.\n\nPara saber cuánto correr y desde dónde, primero hacen falta los largos del titular y de la palabra. Sin `string.h`, se cuentan: se avanza carácter por carácter hasta el final del texto.\n\nEl corrimiento empieza por el último carácter (el final del texto) y va hacia atrás. Si empezara por el primero, lo pisaría con un carácter que todavía no se corrió y se perdería. Al correr también el final del texto, la cadena queda cerrada sin agregar nada.\n\nDos casos a tener en cuenta:\n- una posición negativa no inserta nada;\n- una posición mayor que el largo se cambia por el largo: la palabra va al final.",
+            "texto": "La posición 3 es el cuarto carácter: las posiciones se cuentan desde 0. Para insertar \"Gran \" ahí hay que hacerle lugar: correr hacia la derecha todo lo que está desde el cuarto carácter, tantos lugares como caracteres tiene la palabra, y después copiar la palabra en el hueco que queda.\n\nPara saber cuánto correr y desde dónde, primero hacen falta los largos del titular y de la palabra. Sin `string.h`, se cuentan: se avanza carácter por carácter hasta el final del texto.\n\nEl corrimiento empieza por el último carácter (el final del texto) y va hacia atrás. Si empezara por el primero, lo pisaría con un carácter que todavía no se corrió y se perdería. Al correr también el final del texto, la cadena queda cerrada sin agregar nada.\n\nDos casos a tener en cuenta:\n- una posición negativa no inserta nada;\n- una posición mayor que el largo se cambia por el largo: la palabra va al final.",
             "inicio": {
               "titulo": "Al empezar",
               "texto": "Arriba, el titular que dejó b); abajo, la palabra que se inserta (con su espacio). Lo que está después del final del titular son restos de a): no forman parte del texto."
@@ -152,11 +152,96 @@
               },
               {
                 "titulo": "Abrir el hueco",
-                "texto": "La que lee empieza en el final del texto y va hacia atrás hasta la posición 3; la que escribe va 5 lugares más adelante. Cada carácter se copia 5 lugares a la derecha, empezando por el final del texto. Lo que queda en las posiciones 3 a 7 ya no importa: ahí va la palabra."
+                "texto": "La que lee empieza en el final del texto y va hacia atrás hasta el cuarto carácter; la que escribe va 5 lugares más adelante. Cada carácter se copia 5 lugares a la derecha, empezando por el final del texto. Lo que queda del cuarto al octavo carácter ya no importa: ahí va la palabra."
               },
               {
                 "titulo": "Copiar la palabra",
-                "texto": "La que lee recorre la palabra y la que escribe, el hueco desde la posición 3. Cada letra sube a su lugar. Cuando la n pisa el final del texto de la posición 6, el texto pasa a terminar en el que se corrió: por un instante es \"El GranSSol\", hasta que el espacio pisa la S que sobraba de a). El final de la palabra no se copia: el titular ya tiene el suyo, que se corrió antes."
+                "texto": "La que lee recorre la palabra y la que escribe, el hueco desde el cuarto carácter. Cada letra sube a su lugar. Cuando la `n` pisa el viejo final del texto, el que estaba después del sexto carácter, el texto pasa a terminar en el que se corrió: por un instante es \"El GranSSol\", hasta que el espacio pisa la `S` que sobraba de a). El final de la palabra no se copia: el titular ya tiene el suyo, que se corrió antes."
+              }
+            ],
+            "caso": "Posición 3",
+            "detalleCaso": "Palabra \"Gran␣\" y posición 3: la palabra va en el medio.",
+            "casos": [
+              {
+                "nombre": "Posición 0",
+                "detalle": "Palabra \"Gran␣\" y posición 0: la palabra va al principio.",
+                "entrada": "  eL   SoL \nGran \n0\n",
+                "logro": [
+                  "El Sol",
+                  "Gran El Sol"
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "Arriba, el titular que dejó b); abajo, la palabra que se inserta (con su espacio). La posición 0 es el primer carácter."
+                },
+                "fases": [
+                  {
+                    "titulo": "Contar el titular",
+                    "texto": "El titular tiene 6 caracteres."
+                  },
+                  {
+                    "titulo": "Contar la palabra",
+                    "texto": "La palabra tiene 5 caracteres, contando el espacio."
+                  },
+                  {
+                    "titulo": "Abrir el hueco",
+                    "texto": "La palabra va antes del primer carácter, así que se corre el titular entero, 5 lugares a la derecha, empezando por el final del texto. Cuando la `l` pisa el viejo final del texto, por un instante el texto sigue con lo que ya se corrió: \"El Soll Sol\". Al terminar, el titular completo está del sexto al undécimo carácter."
+                  },
+                  {
+                    "titulo": "Copiar la palabra",
+                    "texto": "Cada carácter de la palabra sube al hueco, del primero al quinto lugar, y pisa lo que quedó del titular viejo. El titular queda \"Gran El Sol\"."
+                  }
+                ]
+              },
+              {
+                "nombre": "Posición 20",
+                "detalle": "Palabra \"␣Gran\" (con el espacio adelante, para separarla) y posición 20, mayor que el largo: la palabra va al final.",
+                "entrada": "  eL   SoL \n Gran\n20\n",
+                "logro": [
+                  "El Sol",
+                  "El Sol Gran"
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "Arriba, el titular que dejó b); abajo, la palabra, esta vez con el espacio adelante: va al final y tiene que separarse de la última palabra."
+                },
+                "fases": [
+                  {
+                    "titulo": "Contar el titular",
+                    "texto": "El titular tiene 6 caracteres. La posición 20 es mayor que el largo, así que se cambia por 6: la palabra va después del sexto carácter, al final."
+                  },
+                  {
+                    "titulo": "Contar la palabra",
+                    "texto": "5 caracteres, contando el espacio del principio."
+                  },
+                  {
+                    "titulo": "Abrir el hueco",
+                    "texto": "Después del sexto carácter solo está el final del texto: es lo único que se corre, 5 lugares a la derecha. El hueco queda entre el titular y su nuevo final."
+                  },
+                  {
+                    "titulo": "Copiar la palabra",
+                    "texto": "Cada carácter de la palabra sube al hueco, desde el séptimo lugar. El primero es el espacio, que pisa el viejo final del texto: por un instante el texto sigue con los restos de a), hasta que las letras los pisan. El titular queda \"El Sol Gran\"."
+                  }
+                ]
+              },
+              {
+                "nombre": "Posición −1",
+                "detalle": "Palabra \"Gran␣\" y posición −1, negativa: no se inserta.",
+                "entrada": "  eL   SoL \nGran \n-1\n",
+                "logro": [
+                  "El Sol",
+                  "El Sol"
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "Arriba, el titular que dejó b); abajo, la palabra. La posición es −1."
+                },
+                "fases": [
+                  {
+                    "titulo": "No se inserta",
+                    "texto": "Con una posición negativa no se cuenta ni se corre nada: el titular queda igual. Por eso es lo primero que se pregunta, antes de empezar."
+                  }
+                ]
               }
             ]
           },
@@ -176,12 +261,14 @@
                 "titulo": "Copiar la palabra",
                 "accion": "copiar",
                 "antes": "El hueco empieza en `pos`: mientras `i` recorre la palabra, `pos + i` recorre el hueco.",
-                "lee":{ "fila": 1, "indice": "i" }, "escribe": { "fila": 0, "indice": "pos + i" } }
+                "lee": { "fila": 1, "indice": "i" },
+                "escribe": { "fila": 0, "indice": "pos + i" }
+              }
             ],
             "entrada": "  eL   SoL \nGran \n3\n"
           },
           "seguimiento": {
-            "intro": "El mismo recorrido con los nombres del código. Cada ciclo que cuenta es un solo paso; en los otros dos, cada vuelta tiene dos pasos: primero se copia y después avanzan los índices y se evalúa la condición. ␣ marca un espacio y, en amarillo, lo que se acaba de escribir.",
+            "intro": "El mismo recorrido con los nombres del código. Ahora se habla de índices, que empiezan en 0: `titular[3]` es el cuarto carácter. Cada ciclo que cuenta es un solo paso; en los otros dos, cada vuelta tiene dos pasos: primero se copia y después avanzan los índices y se evalúa la condición. ␣ marca un espacio y, en amarillo, lo que se acaba de escribir.",
             "inicio": "Arriba, `titular` como lo dejó b), con los restos de a) después del `'\\0'`; abajo, `palabra`, leída con `gets` (con su espacio). `pos`, leída con `scanf`, es la posición del titular donde se inserta la palabra: vale 3, donde ahora está la `S`.",
             "marcasInicio": ["pos"],
             "final": "La palabra ocupa las posiciones 3 a 7 y el `'\\0'` que se corrió a la posición 11 cierra la cadena: `titular` es `\"El Gran Sol\"`."

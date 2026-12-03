@@ -487,9 +487,11 @@ summary.seccion-titulo:hover {
 }
 .fases-zona {
   position: relative;
+  isolation: isolate;
 }
 .fases-celda {
   position: absolute;
+  z-index: 0;
   top: 0;
   width: 34px;
   height: 38px;
@@ -579,10 +581,11 @@ summary.seccion-titulo:hover {
   background: var(--aviso-fondo);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   color: var(--aviso);
-  transition-property: transform;
+  /* left/top y no transform: con transform, Firefox a veces lo dibujaba debajo de las casillas */
+  transition-property: left, top;
   transition-timing-function: ease;
   pointer-events: none;
-  z-index: 2;
+  z-index: 10;
 }
 .fases-leyenda {
   display: flex;
@@ -733,6 +736,38 @@ summary.seccion-titulo:hover {
   box-shadow: 0 0 0 3px var(--aviso-fondo);
 }
 /* una que no existe (antes del principio o despues del final): latente */
+/* los casos del planteo: una lista desplegable y lo que entra y sale */
+.planteo-casos {
+  margin: 1rem 0 0.6rem;
+}
+.planteo-casos-fila {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  color: inherit;
+}
+.planteo-casos-rotulo {
+  font-weight: 600;
+}
+.planteo-casos-lista {
+  font: inherit;
+  font-size: 0.95em;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  cursor: pointer;
+}
+.planteo-casos-lista:hover,
+.planteo-casos-lista:focus-visible {
+  border-color: var(--acento);
+}
+.planteo-casos-detalle p {
+  margin: 0.5rem 0 0;
+}
 /* una mencion a otra consigna ("lo que dejo b)"): como la etiqueta de su pestaña */
 .ref-consigna {
   display: inline-block;
