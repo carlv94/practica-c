@@ -560,6 +560,7 @@ summary.seccion-titulo:hover {
   -webkit-text-fill-color: var(--panel);
   height: 14px;
   padding: 0 3px;
+  white-space: nowrap;
 }
 .fases-vuela {
   position: absolute;
@@ -732,6 +733,21 @@ summary.seccion-titulo:hover {
   box-shadow: 0 0 0 3px var(--aviso-fondo);
 }
 /* una que no existe (antes del principio o despues del final): latente */
+/* una mencion a otra consigna ("lo que dejo b)"): como la etiqueta de su pestaña */
+.ref-consigna {
+  display: inline-block;
+  padding: 0 0.3em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--acento) 14%, transparent);
+  color: var(--acento);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* una variable que solo se presenta (como "pos" al empezar): hueca y gris, no lee ni escribe */
+.fases-neutra {
+  color: var(--suave);
+}
 .fases-extra.fases-latente {
   opacity: 0.45;
 }

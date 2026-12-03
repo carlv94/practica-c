@@ -131,80 +131,61 @@
           "enunciado": "Solicitar una palabra y una posición (comenzando desde 0) e insertar la palabra en el titular en dicha posición. Si la posición es mayor que la longitud del titular, la palabra se agrega al final. Si la posición es negativa, no se realiza la inserción. Puede asumir que el resultado cabe en la cadena. Este inciso debe resolverse **sin utilizar funciones de la biblioteca string.h**.",
           "solucion": "  printf(\"Palabra: \");\n  gets(palabra);\n  printf(\"Posicion: \");\n  scanf(\"%d\", &pos);\n\n  if (pos < 0) {\n    printf(\"Posicion negativa: no se inserta la palabra\\n\");\n  } else {\n    largo = 0;\n\n    while (titular[largo] != '\\0') {\n      largo++;\n    }\n\n    largoPalabra = 0;\n\n    while (palabra[largoPalabra] != '\\0') {\n      largoPalabra++;\n    }\n\n    if (pos > largo) {\n      pos = largo;\n    }\n\n    for (i = largo; i >= pos; i--) {\n      titular[i + largoPalabra] = titular[i];\n    }\n\n    i = 0;\n\n    while (palabra[i] != '\\0') {\n      titular[pos + i] = palabra[i];\n      i++;\n    }\n\n    printf(\"Luego de c): \\\"%s\\\"\\n\", titular);\n  }",
           "explicacion": "La palabra se lee con `gets` porque puede terminar en un espacio (`\"Nuevas \"`), que `scanf(\"%s\")` descartaría. Como no se pueden usar funciones de `string.h`, los largos del titular y de la palabra se cuentan con un `while` que avanza hasta el `'\\0'`. Una posición negativa no inserta nada, y una mayor que el largo se cambia por el largo: así la palabra va al final. Para abrir lugar, los caracteres desde `pos` hasta el `'\\0'` se corren `largoPalabra` lugares a la derecha, empezando por el último: si se empezara por el primero, se pisaría lo que todavía falta correr. Después, la palabra se copia en el hueco. El `'\\0'` se corrió junto con el resto, así que la cadena queda cerrada.",
-          "tituloDibujos": "Seguimiento de la cadena",
-          "introDibujos": "Un ejemplo corto: insertar `\"Gran \"` (con su espacio, 5 letras) en `\"El Sol\"` en la posición 3. ␣ marca un espacio, ? lo que no se sabe y en amarillo, lo que se acaba de escribir.",
-          "dibujos": [
-            {
-              "titulo": "Antes de insertar:",
-              "valores": [
-                "E",
-                "l",
-                "␣",
-                "S",
-                "o",
-                "l",
-                "\\0",
-                "?",
-                "?",
-                "?",
-                "?",
-                "?"
-              ],
-              "marca": [
-                3
-              ],
-              "texto": "`largo` vale 6 y `largoPalabra` vale 5. La palabra va en la posición 3, donde ahora está la `S`."
+          "planteo": {
+            "logro": [
+              "El Sol",
+              "El Gran Sol"
+            ],
+            "texto": "Para insertar \"Gran \" en la posición 3 hay que hacerle lugar: correr hacia la derecha todo lo que está desde esa posición, tantos lugares como letras tiene la palabra, y después copiar la palabra en el hueco que queda.\n\nPara saber cuánto correr y desde dónde, primero hacen falta los largos del titular y de la palabra. Sin `string.h`, se cuentan: se avanza carácter por carácter hasta el final del texto.\n\nEl corrimiento empieza por el último carácter (el final del texto) y va hacia atrás. Si empezara por el primero, lo pisaría con un carácter que todavía no se corrió y se perdería. Al correr también el final del texto, la cadena queda cerrada sin agregar nada.\n\nDos casos a tener en cuenta:\n- una posición negativa no inserta nada;\n- una posición mayor que el largo se cambia por el largo: la palabra va al final.",
+            "inicio": {
+              "titulo": "Al empezar",
+              "texto": "Arriba, el titular que dejó b); abajo, la palabra que se inserta (con su espacio). Lo que está después del final del titular son restos de a): no forman parte del texto."
             },
-            {
-              "titulo": "Después de correr los caracteres:",
-              "valores": [
-                "E",
-                "l",
-                "␣",
-                "S",
-                "o",
-                "l",
-                "\\0",
-                "?",
-                "S",
-                "o",
-                "l",
-                "\\0"
-              ],
-              "marca": [
-                8,
-                9,
-                10,
-                11
-              ],
-              "texto": "Desde el `'\\0'` (posición 6) hasta la posición 3, cada carácter se copió 5 lugares más adelante, empezando por el último. Las posiciones 3 a 7 tienen lo que había antes: se van a pisar."
-            },
-            {
-              "titulo": "Después de copiar la palabra:",
-              "valores": [
-                "E",
-                "l",
-                "␣",
-                "G",
-                "r",
-                "a",
-                "n",
-                "␣",
-                "S",
-                "o",
-                "l",
-                "\\0"
-              ],
-              "marca": [
-                3,
-                4,
-                5,
-                6,
-                7
-              ],
-              "texto": "La palabra ocupa las posiciones 3 a 7. El titular es `\"El Gran Sol\"`."
-            }
-          ]
+            "fases": [
+              {
+                "titulo": "Contar el titular",
+                "texto": "La que lee avanza desde el primer carácter hasta el final del texto. Las casillas que recorre son el largo del titular: 6."
+              },
+              {
+                "titulo": "Contar la palabra",
+                "texto": "Lo mismo con la palabra: 5 caracteres, contando el espacio. Es la cantidad de lugares que hay que correr el final del titular."
+              },
+              {
+                "titulo": "Abrir el hueco",
+                "texto": "La que lee empieza en el final del texto y va hacia atrás hasta la posición 3; la que escribe va 5 lugares más adelante. Cada carácter se copia 5 lugares a la derecha, empezando por el final del texto. Lo que queda en las posiciones 3 a 7 ya no importa: ahí va la palabra."
+              },
+              {
+                "titulo": "Copiar la palabra",
+                "texto": "La que lee recorre la palabra y la que escribe, el hueco desde la posición 3. Cada letra sube a su lugar. Cuando la n pisa el final del texto de la posición 6, el texto pasa a terminar en el que se corrió: por un instante es \"El GranSSol\", hasta que el espacio pisa la S que sobraba de a). El final de la palabra no se copia: el titular ya tiene el suyo, que se corrió antes."
+              }
+            ]
+          },
+          "animacion": {
+            "filas": ["titular", "palabra"],
+            "ciclos": [
+              { "titulo": "Contar el titular", "lee": { "fila": 0, "indice": "largo" }, "resultado": "Es el largo del titular." },
+              { "titulo": "Contar la palabra", "lee": { "fila": 1, "indice": "largoPalabra" }, "resultado": "Es el largo de la palabra, con su espacio: cuántos lugares hay que correr." },
+              {
+                "titulo": "Abrir el hueco",
+                "accion": "correr",
+                "antes": "`pos` vale 3, que no es mayor que `largo` (6): el `if` no lo cambia.",
+                "lee": { "fila": 0, "indice": "i" },
+                "escribe": { "fila": 0, "indice": "i + largoPalabra" }
+              },
+              {
+                "titulo": "Copiar la palabra",
+                "accion": "copiar",
+                "antes": "El hueco empieza en `pos`: mientras `i` recorre la palabra, `pos + i` recorre el hueco.",
+                "lee":{ "fila": 1, "indice": "i" }, "escribe": { "fila": 0, "indice": "pos + i" } }
+            ],
+            "entrada": "  eL   SoL \nGran \n3\n"
+          },
+          "seguimiento": {
+            "intro": "El mismo recorrido con los nombres del código. Cada ciclo que cuenta es un solo paso; en los otros dos, cada vuelta tiene dos pasos: primero se copia y después avanzan los índices y se evalúa la condición. ␣ marca un espacio y, en amarillo, lo que se acaba de escribir.",
+            "inicio": "Arriba, `titular` como lo dejó b), con los restos de a) después del `'\\0'`; abajo, `palabra`, leída con `gets` (con su espacio). `pos`, leída con `scanf`, es la posición del titular donde se inserta la palabra: vale 3, donde ahora está la `S`.",
+            "marcasInicio": ["pos"],
+            "final": "La palabra ocupa las posiciones 3 a 7 y el `'\\0'` que se corrió a la posición 11 cierra la cadena: `titular` es `\"El Gran Sol\"`."
+          }
         }
       ],
       "programa": "#include <stdio.h>\n#include <ctype.h>\n\ntypedef char CADENA[51];\n\nint main() {\n  CADENA titular;\n  CADENA palabra;\n  int i;\n  int j;\n  int pos;\n  int largo;\n  int largoPalabra;\n\n  printf(\"Titular: \");\n  gets(titular);\n\n  /* a) Eliminar los espacios duplicados */\n  i = 0;\n  j = 0;\n\n  while (titular[i] != '\\0') {\n    if (titular[i] != ' ' || (j > 0 && titular[j - 1] != ' ')) {\n      titular[j] = titular[i];\n      j++;\n    }\n\n    i++;\n  }\n\n  if (j > 0 && titular[j - 1] == ' ') {\n    j--;\n  }\n\n  titular[j] = '\\0';\n  printf(\"Luego de a): \\\"%s\\\"\\n\", titular);\n\n  /* b) Capitalizar el titular */\n  i = 0;\n\n  while (titular[i] != '\\0') {\n    if (i == 0 || titular[i - 1] == ' ') {\n      titular[i] = toupper(titular[i]);\n    } else {\n      titular[i] = tolower(titular[i]);\n    }\n\n    i++;\n  }\n\n  printf(\"Luego de b): \\\"%s\\\"\\n\", titular);\n\n  /* c) Insertar una palabra en una posicion */\n  printf(\"Palabra: \");\n  gets(palabra);\n  printf(\"Posicion: \");\n  scanf(\"%d\", &pos);\n\n  if (pos < 0) {\n    printf(\"Posicion negativa: no se inserta la palabra\\n\");\n  } else {\n    largo = 0;\n\n    while (titular[largo] != '\\0') {\n      largo++;\n    }\n\n    largoPalabra = 0;\n\n    while (palabra[largoPalabra] != '\\0') {\n      largoPalabra++;\n    }\n\n    if (pos > largo) {\n      pos = largo;\n    }\n\n    for (i = largo; i >= pos; i--) {\n      titular[i + largoPalabra] = titular[i];\n    }\n\n    i = 0;\n\n    while (palabra[i] != '\\0') {\n      titular[pos + i] = palabra[i];\n      i++;\n    }\n\n    printf(\"Luego de c): \\\"%s\\\"\\n\", titular);\n  }\n\n  return 0;\n}\n",

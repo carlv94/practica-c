@@ -32,13 +32,27 @@ function nodo(etiqueta, clase, texto) {
   return e;
 }
 
+// Una mención a una consigna ("a)", "b)"...): una letra sola seguida de un paréntesis de cierre, sin letras ni números pegados.
+const CONSIGNA = /(?<![\p{L}\p{N}_])[a-h]\)(?![\p{L}\p{N}])/gu;
+
+// Texto suelto a nodos, con las menciones a consignas diferenciadas del resto.
+function conConsignas(fragmento, texto) {
+  let desde = 0;
+  for (const m of texto.matchAll(CONSIGNA)) {
+    if (m.index > desde) fragmento.appendChild(document.createTextNode(texto.slice(desde, m.index)));
+    fragmento.appendChild(nodo('span', 'ref-consigna', m[0]));
+    desde = m.index + m[0].length;
+  }
+  if (desde < texto.length) fragmento.appendChild(document.createTextNode(texto.slice(desde)));
+}
+
 // Texto con `codigo` entre acentos graves, a nodos: nunca como HTML.
 function conCodigo(texto) {
   const fragmento = document.createDocumentFragment();
   texto.split('`').forEach((parte, i) => {
     if (!parte) return;
     if (i % 2) fragmento.appendChild(nodo('code', null, parte));
-    else fragmento.appendChild(document.createTextNode(parte));
+    else conConsignas(fragmento, parte);
   });
   return fragmento;
 }
@@ -395,7 +409,7 @@ async function animacionA(lugar, ejercicio, m, modo) {
         largo,
         nombres: modo === 'seguimiento' ? { lee: a.lee, escribe: a.escribe } : null,
         leyenda: modo === 'planteo',
-        unIndice: !a.escribe,
+        unIndice: !a.escribe && !a.ciclos,
         rotuloPaso: modo === 'planteo' ? 'Fase' : 'Paso',
         titulo: `${m.titulo}: ${modo === 'planteo' ? 'planteo' : 'seguimiento'}`,
         conTexto,

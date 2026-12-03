@@ -179,6 +179,285 @@ export function fasesDesdeTraza(traza, { arreglo, lee, escribe, desde, hasta, ci
   return { largo, fases };
 }
 
+// ----------------------------------------------------------------- varios ciclos y dos filas (como insertar una palabra)
+//
+// "animacion.filas": los arreglos que se dibujan, uno por fila (el primero arriba; el segundo, como la palabra, abajo).
+// "animacion.ciclos": uno por cada ciclo del modulo, en orden: { lee: { fila, indice }, escribe?: { fila, indice } }, donde "indice"
+// es una expresion simple con las variables del programa ("largo", "i + largoPalabra", "pos + i").
+// En el planteo, cada ciclo es una fase. Lo que se escribe en la fila de arriba viaja desde donde esta la que lee (de su misma fila o
+// de la de abajo). Al salir del ciclo, la que lee se queda en la ultima casilla que proceso, salvo que salga al '\0' (el final, que es
+// lo que se buscaba: contar el largo, por ejemplo).
+//
+// El estado tiene, ademas de "a" (la fila de arriba), "b" (la de abajo), y las marcas con su fila: "rf" y "wf".
+
+function evaluarIndice(expr, valor) {
+  const partes = String(expr).replace(/\s+/g, '').match(/[+-]?[^+-]+/g) || [];
+  let total = 0;
+  for (const p of partes) {
+    const signo = p[0] === '-' ? -1 : 1;
+    const t = p.replace(/^[+-]/, '');
+    const n = /^\d+$/.test(t) ? Number(t) : valor(t);
+    if (n == null) return null;
+    total += signo * n;
+  }
+  return total;
+}
+
+// Los ciclos del modulo (lineas absolutas): la cabecera y la llave que lo cierra (por la sangria), y su codigo, para los textos del
+// seguimiento: la condicion, la inicializacion (la del for, o la asignacion anterior al while), el avance (el tercer tramo del for, o el
+// "x++;" del cuerpo) y la asignacion que escribe en un arreglo (si hay).
+function ciclosDelModulo(solucion, desde) {
+  const lineas = solucion.split('\n');
+  const ciclos = [];
+  lineas.forEach((l, n) => {
+    const m = /^\s*(while|for)\s*\((.*)\)\s*\{?\s*$/.exec(l);
+    if (!m) return;
+    const sangria = l.match(/^\s*/)[0].length;
+    let fin = n;
+    for (let k = n + 1; k < lineas.length; k++) {
+      if (lineas[k].match(/^\s*/)[0].length === sangria && /^\s*}/.test(lineas[k])) {
+        fin = k;
+        break;
+      }
+    }
+    const cuerpo = lineas.slice(n + 1, fin).map((x) => x.trim());
+    const codigo = { tipo: m[1] };
+    if (m[1] === 'for') {
+      const [ini, cond, avance] = m[2].split(';').map((x) => x.trim());
+      Object.assign(codigo, { inicio: ini, condicion: cond, avance });
+    } else {
+      codigo.condicion = m[2].trim();
+      const av = cuerpo.find((x) => /^\w+\s*(\+\+|--);$/.test(x));
+      codigo.avance = av ? av.replace(/;$/, '') : null;
+      const v = av ? av.match(/^\w+/)[0] : null;
+      // la inicializacion: la ultima asignacion a esa variable antes del ciclo
+      for (let k = n - 1; k >= 0 && v; k--) {
+        const t = lineas[k].trim();
+        if (new RegExp(`^${v}\\s*=\\s*[^=].*;$`).test(t)) {
+          codigo.inicio = t.replace(/;$/, '');
+          break;
+        }
+      }
+    }
+    const asig = cuerpo.find((x) => /^\w+\[.+\]\s*=\s*[^=].*;$/.test(x));
+    codigo.asignacion = asig ? asig.replace(/;$/, '') : null;
+    ciclos.push({ cabecera: desde + n, fin: desde + fin, codigo });
+  });
+  return ciclos;
+}
+
+// El recorrido de cada ciclo del modulo: sus vueltas (el estado en cada pasada por la cabecera y lo que se escribio en la fila de arriba
+// en cada vuelta), cuantas casillas se dibujan y como se recortan los estados.
+function recorridoPorCiclos(traza, a, solucion, tramo) {
+  const ciclos = ciclosDelModulo(solucion, tramo.desde);
+  if (ciclos.length !== a.ciclos.length) throw new Error(`la animación describe ${a.ciclos.length} ciclos y el módulo tiene ${ciclos.length}`);
+  const variablesDe = (foto) => (foto.marcos && foto.marcos[0] && foto.marcos[0].variables) || [];
+  const arregloDe = (foto, nombre) => {
+    const v = variablesDe(foto).find((x) => x.nombre === nombre);
+    return v && v.valor && v.valor.elems ? { id: v.id, a: v.valor.elems.map(caracter) } : { id: null, a: [] };
+  };
+  const numero = (foto, nombre) => {
+    const v = variablesDe(foto).find((x) => x.nombre === nombre);
+    return v && v.valor && v.valor.k === 'num' ? v.valor.v : null;
+  };
+  const [arriba, abajo] = a.filas;
+  const estado = (foto, ciclo) => {
+    const s = arregloDe(foto, arriba);
+    const b = abajo ? arregloDe(foto, abajo) : null;
+    const indice = (m) => (m ? evaluarIndice(m.indice, (n) => numero(foto, n)) : null);
+    // los valores de las variables numericas (para los textos del seguimiento: "6 >= 3")
+    const vals = {};
+    for (const v of variablesDe(foto)) if (v.valor && v.valor.k === 'num') vals[v.nombre] = v.valor.v;
+    return {
+      a: s.a,
+      b: b ? b.a : null,
+      id: s.id,
+      r: indice(ciclo.lee),
+      rf: ciclo.lee.fila || 0,
+      w: ciclo.escribe ? indice(ciclo.escribe) : null,
+      wf: ciclo.escribe ? ciclo.escribe.fila || 0 : 0,
+      // los nombres de las marcas (en el seguimiento)
+      nl: ciclo.lee.indice,
+      nw: ciclo.escribe ? ciclo.escribe.indice : null,
+      vals,
+      extras: [],
+    };
+  };
+
+  // las vueltas de cada ciclo: el estado al pasar por la cabecera (las variables, de la foto siguiente si ya es del cuerpo: en un for,
+  // la primera foto de la cabecera es de antes de la inicializacion)
+  const porCiclo = ciclos.map((c, n) => {
+    const cabezas = [];
+    traza.forEach((f, k) => {
+      if (f.linea === c.cabecera) cabezas.push(k);
+    });
+    const estados = cabezas.map((k) => {
+      const sig = traza[k + 1];
+      const foto = sig && sig.linea > c.cabecera && sig.linea <= c.fin ? sig : traza[k];
+      return estado(foto, a.ciclos[n]);
+    });
+    // lo que se escribio en la fila de arriba en cada vuelta (aunque sea el mismo valor)
+    const escritas = cabezas.slice(0, -1).map((k0, t) => {
+      const posiciones = new Set();
+      for (let k = k0 + 1; k <= cabezas[t + 1]; k++) {
+        for (const e of traza[k].escritas || []) if (e.a === estados[t].id && e.ruta && e.ruta.length) posiciones.add(e.ruta[0]);
+      }
+      return [...posiciones];
+    });
+    return { cabezas, estados, escritas, config: a.ciclos[n], codigo: c.codigo };
+  });
+  if (porCiclo.some((c) => !c.cabezas.length)) throw new Error('la traza no pasa por todos los ciclos del módulo');
+
+  // cuantas casillas se dibujan: hasta la ultima que se escribe o se marca (arriba), o hasta el '\0' (abajo)
+  const primero = porCiclo[0].estados[0];
+  let largo = Math.max(primero.a.indexOf('\0') + 1, primero.b ? primero.b.indexOf('\0') + 1 : 0);
+  for (const c of porCiclo) for (const ps of c.escritas) for (const p of ps) largo = Math.max(largo, p + 1);
+  const largoAbajo = primero.b ? primero.b.indexOf('\0') + 1 : 0;
+  const recortar = (e) => ({ ...e, a: e.a.slice(0, largo), b: e.b ? e.b.slice(0, largoAbajo) : null });
+  return { porCiclo, largo, recortar };
+}
+
+export function fasesPorCiclos(traza, a, solucion, tramo) {
+  const { porCiclo, largo, recortar } = recorridoPorCiclos(traza, a, solucion, tramo);
+  const filaDe = (e, f) => (f === 1 ? e.b : e.a);
+  const fases = [];
+  for (const c of porCiclo) {
+    const ev = [];
+    const escritas = [];
+    for (let t = 0; t + 1 < c.estados.length; t++) {
+      const x = c.estados[t];
+      const y = c.estados[t + 1];
+      for (const p of c.escritas[t]) {
+        ev.push({ c: 'copia', de: x.r, deFila: x.rf, a: p, ch: y.a[p] });
+        escritas.push(p);
+      }
+      // la ultima vuelta: la que lee sale del ciclo; se queda en la ultima casilla que proceso, salvo que salga al '\0'
+      const ultima = t + 2 === c.estados.length;
+      const alFinal = filaDe(y, y.rf)[y.r] === '\0';
+      if (!ultima || alFinal) ev.push({ c: 'mueve', r: y.r, w: y.w, rf: y.rf, wf: y.wf });
+    }
+    const ultimoMov = [...ev].reverse().find((e) => e.c === 'mueve');
+    const fin = { ...c.estados[c.estados.length - 1] };
+    if (ultimoMov) Object.assign(fin, { r: ultimoMov.r, w: ultimoMov.w });
+    else Object.assign(fin, { r: c.estados[0].r, w: c.estados[0].w });
+    // si la ultima vuelta no se movio (se quedo en la ultima casilla), las marcas quedan donde estaban al empezar esa vuelta
+    if (c.estados.length >= 2 && (!ultimoMov || ev[ev.length - 1].c !== 'mueve')) {
+      const pen = c.estados[c.estados.length - 2];
+      Object.assign(fin, { r: pen.r, w: pen.w });
+    }
+    fases.push({ tipo: 'ciclo', ev, pre: c.estados[0], fin, escritas });
+  }
+  const final = fases.map((f) => ({ ...f, pre: recortar(f.pre), fin: recortar(f.fin) }));
+  const inicio = { ...final[0].pre, r: null, w: null };
+  return { largo, fases: [{ tipo: 'inicio', ev: [], pre: inicio, fin: inicio, escritas: [] }, ...final] };
+}
+
+// El seguimiento con varios ciclos, con los nombres del codigo en las marcas:
+// - un ciclo que solo cuenta (sin "escribe", como el que mide el largo) es un solo paso: la marca avanza hasta el final;
+// - uno que escribe empieza con un paso que muestra la inicializacion y la condicion, y cada vuelta tiene dos: "copiar" (el caracter
+//   viaja; las marcas no se mueven) y "avanzar" (se mueven las marcas y se evalua la condicion con los valores nuevos).
+// Los textos salen del codigo del ciclo y de la ejecucion; del JSON vienen: "seguimiento.inicio" y "seguimiento.final" (los pasos de
+// antes y despues de los ciclos), y en cada ciclo "titulo", "accion" (como "correr") y, opcionales, "antes" (lo que paso antes del
+// ciclo, como el if que acomoda pos) y "resultado" (lo que significa el valor con que termina un ciclo que cuenta).
+export function pasosDelSeguimientoPorCiclos(traza, a, solucion, tramo, seg = {}) {
+  const { porCiclo, largo, recortar } = recorridoPorCiclos(traza, a, solucion, tramo);
+  const n = (t) => `${BT}${t}${BT}`;
+  const filaDe = (e, f) => (f === 1 ? e.b : e.a);
+  const casilla = (f, k) => n(`${a.filas[f]}[${k}]`);
+  const cero = verCaracter('\0');
+  // la condicion de un ciclo, evaluada en el estado e: "titular[3] es 'G', no es '\0': sigue el ciclo" o "6 >= 3 es verdadero"
+  const condicion = (c, e, primera) => {
+    const cond = c.codigo.condicion;
+    const sigue = primera ? 'se entra al ciclo' : 'sigue el ciclo';
+    const m = /^(\w+)\[(.+)\]\s*!=\s*'\\0'$/.exec(cond);
+    if (m) {
+      const f = a.filas.indexOf(m[1]);
+      const k = evaluarIndice(m[2], (v) => e.vals[v]);
+      const ch = f >= 0 && k != null ? filaDe(e, f)[k] : undefined;
+      if (ch === undefined) return '';
+      return ch === '\0' ? `${casilla(f, k)} es ${cero}: la condición es falsa y el ciclo termina.` : `${casilla(f, k)} es ${verCaracter(ch)}, no es ${cero}: ${sigue}.`;
+    }
+    const r = /^(\w+)\s*(>=|<=|>|<|==|!=)\s*(\w+)$/.exec(cond);
+    if (r) {
+      const val = (t) => (/^\d+$/.test(t) ? Number(t) : e.vals[t]);
+      const [x, y] = [val(r[1]), val(r[3])];
+      if (x == null || y == null) return '';
+      const ok = { '>=': x >= y, '<=': x <= y, '>': x > y, '<': x < y, '==': x === y, '!=': x !== y }[r[2]];
+      return `${n(`${x} ${r[2]} ${y}`)} es ${ok ? `verdadero: ${sigue}` : 'falso: el ciclo termina'}.`;
+    }
+    return '';
+  };
+  // quienes se movieron: "i pasa a 5 y i + largoPalabra, a 10"
+  const movimiento = (x, y) => {
+    const partes = [];
+    if (y.r !== x.r) partes.push([y.nl, y.r]);
+    if (y.w != null && y.w !== x.w) partes.push([y.nw, y.w]);
+    if (!partes.length) return '';
+    const [[n0, v0], ...resto] = partes;
+    return `${n(n0)} pasa a ${v0}${resto.map(([t, v]) => ` y ${n(t)}, a ${v}`).join('')}`;
+  };
+
+  const e0 = recortar(porCiclo[0].estados[0]);
+  // "seguimiento.marcasInicio": variables que se presentan al empezar con una marca hueca y gris en la fila de arriba (como "pos": donde
+  // va la palabra); solo en ese paso, porque despues las casillas las recorren las marcas de los ciclos
+  const marcasInicio = (seg.marcasInicio || []).map((t) => ({ texto: t, k: evaluarIndice(t, (v) => e0.vals[v]), clase: 'fases-neutra' }));
+  const inicio = { ...e0, r: null, w: null, extras: marcasInicio.filter((x) => x.k != null) };
+  const pasos = [{ titulo: 'Al empezar', texto: seg.inicio || '', fase: { tipo: 'inicio', ev: [], pre: inicio, fin: inicio, escritas: [] } }];
+  let previo = inicio;
+  for (const c of porCiclo) {
+    const cfg = c.config;
+    const E = c.estados.map(recortar);
+    const ultimo = E[E.length - 1];
+    const titulo = cfg.titulo || 'Ciclo';
+    const antes = cfg.antes ? `${cfg.antes} ` : '';
+    const inicializa = c.codigo.inicio ? `${n(c.codigo.inicio)}: ` : '';
+    if (!cfg.escribe) {
+      // un ciclo que cuenta: un solo paso
+      const ev = E.slice(1).map((y) => ({ c: 'mueve', r: y.r, w: y.w, rf: y.rf, wf: y.wf }));
+      const texto =
+        `${antes}${inicializa}${n(E[0].nl)} empieza en ${E[0].r} y avanza de a uno (${n(c.codigo.avance)}) mientras ${n(c.codigo.condicion)}. ` +
+        `${condicion(c, ultimo, false)} ${n(ultimo.nl)} queda en ${ultimo.r}.` +
+        (cfg.resultado ? ` ${cfg.resultado}` : '');
+      pasos.push({ titulo, texto, fase: { tipo: 'ciclo', ev, pre: E[0], fin: ultimo, escritas: [] } });
+      previo = ultimo;
+      continue;
+    }
+    // un ciclo que escribe: al empezar, y dos pasos por vuelta
+    const valores = `${n(E[0].nl)} vale ${E[0].r}${E[0].w != null ? ` y ${n(E[0].nw)}, ${E[0].w}` : ''}`;
+    pasos.push({
+      titulo: `${titulo}: al empezar`,
+      texto: `${antes}${inicializa}${valores}. ${condicion(c, E[0], true)}`,
+      fase: { tipo: 'empieza', ev: [], pre: E[0], fin: E[0], escritas: [] },
+    });
+    for (let t = 0; t + 1 < E.length; t++) {
+      const x = E[t];
+      const y = E[t + 1];
+      let desde = x;
+      const ps = c.escritas[t];
+      if (ps.length) {
+        const ev = ps.map((p) => ({ c: 'copia', de: x.r, deFila: x.rf, a: p, ch: y.a[p] }));
+        const copiado = { ...x, a: x.a.map((ch, p) => (ps.includes(p) ? y.a[p] : ch)) };
+        const textos = ps.map((p) => `copia ${casilla(x.rf, x.r)}, que es ${verCaracter(y.a[p])}, en ${casilla(0, p)}`);
+        pasos.push({
+          titulo: `${titulo}: vuelta ${t + 1}, ${cfg.accion || 'copiar'}`,
+          texto: `${c.codigo.asignacion ? n(c.codigo.asignacion) + ' ' : 'Se '}${textos.join('; ')}.`,
+          fase: { tipo: 'copia', ev, pre: x, fin: copiado, escritas: ps },
+        });
+        desde = copiado;
+      }
+      const mov = movimiento(desde, y);
+      pasos.push({
+        titulo: `${titulo}: vuelta ${t + 1}, avanzar`,
+        texto: `${n(c.codigo.avance)}: ${mov}. ${condicion(c, y, false)}`,
+        fase: { tipo: 'avance', ev: [{ c: 'mueve', r: y.r, w: y.w, rf: y.rf, wf: y.wf }], pre: desde, fin: y, escritas: [] },
+      });
+    }
+    previo = ultimo;
+  }
+  if (seg.final) pasos.push({ titulo: 'Al terminar', texto: seg.final, fase: { tipo: 'final', ev: [], pre: previo, fin: previo, escritas: [] } });
+  return { largo, pasos };
+}
+
 // Las líneas del módulo dentro del programa (1 es la primera) y la de su primer ciclo, o null si la solución no está escrita igual.
 export function tramoDeModulo(programa, solucion) {
   const i = programa.indexOf(solucion);
@@ -199,7 +478,10 @@ export function pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }) {
   if (!tramo || !tramo.ciclo) throw new Error('el módulo no tiene un ciclo en el programa');
   const res = ejecutar(analizador, ejercicio.programa, { entrada: a.entrada, traza: true });
   if (res.error) throw new Error('el programa falla con la entrada de la animación');
-  const { largo, fases } = fasesDesdeTraza(res.traza, { ...a, ...tramo, porVuelta: modo === 'seguimiento' });
+  if (a.ciclos && modo === 'seguimiento') return pasosDelSeguimientoPorCiclos(res.traza, a, m.solucion, tramo, m.seguimiento);
+  const { largo, fases } = a.ciclos
+    ? fasesPorCiclos(res.traza, a, m.solucion, tramo)
+    : fasesDesdeTraza(res.traza, { ...a, ...tramo, porVuelta: modo === 'seguimiento' });
   if (modo === 'planteo') {
     const textos = m.planteo.fases;
     if (textos.length !== fases.length - 1) throw new Error(`el planteo tiene ${textos.length} textos y la ejecución da ${fases.length - 1} fases`);
@@ -419,7 +701,11 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
   // en el seguimiento, una celda de mas a la izquierda: el lugar de un indice que no existe (como "j - 1" cuando j vale 0)
   const corrimiento = conPosiciones ? 1 : 0;
   const ARRIBA = conPosiciones ? 18 : 0; // la fila de las posiciones
-  const ALTO = ARRIBA + 68;
+  // una o dos filas de casillas (la segunda, como la palabra que se inserta), cada una con sus marcas debajo
+  const FILA = 68 + ARRIBA;
+  const dosFilas = pasos.some((p) => p.fase && p.fase.pre && p.fase.pre.b);
+  const ALTO = ARRIBA + 68 + (dosFilas ? FILA : 0);
+  const arribaDe = (fila) => ARRIBA + (fila || 0) * FILA;
 
   const raiz = nodo('div', 'fases');
   raiz.tabIndex = 0;
@@ -444,7 +730,15 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
     // el espacio no se ve: se dibuja con un simbolo
     const espacio = nodo('span');
     espacio.append(nodo('span', 'fases-simbolo-espacio', verCelda(' ')), 'un espacio');
-    if (unIndice) {
+    if (dosFilas) {
+      ley.append(
+        item('fases-punto-lee', 'la que lee'),
+        item('fases-punto-escribe', 'la que escribe'),
+        item('fases-punto-escrito', 'escrito en esta fase'),
+        item('fases-punto-final', 'llega al final del texto'),
+        espacio,
+      );
+    } else if (unIndice) {
       ley.append(
         item('fases-punto-lee', 'la que recorre'),
         item('fases-punto-escrito', 'escrito en esta fase'),
@@ -561,7 +855,10 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
   // Todas las celdas de indice van en una fila, cada una debajo de su posicion. Si la que lee y la que escribe estan en la misma, van
   // lado a lado (la que lee a la derecha: es la que se adelanta, asi no pasa por encima de la otra); y si dos se enciman (como "j - 1", que es ancha), la de la derecha se corre lo justo.
   function acomodar() {
-    const items = [...zona.querySelectorAll('.fases-marca')].map((m) => ({
+    for (const fila of new Set([...zona.querySelectorAll('.fases-marca')].map((m) => m.dataset.fila || '0'))) acomodarFila(fila);
+  }
+  function acomodarFila(fila) {
+    const items = [...zona.querySelectorAll('.fases-marca')].filter((m) => (m.dataset.fila || '0') === fila).map((m) => ({
       m,
       c: x(Number(m.dataset.lugar)) + 17,
       w: m.querySelector('.fases-caja').offsetWidth || 16,
@@ -579,7 +876,12 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
       t.c = izq + t.w / 2;
       borde = izq + t.w;
     }
-    for (const t of items) t.m.style.left = `${t.c - 17}px`;
+    for (const t of items) {
+      t.m.style.left = `${t.c - 17}px`;
+      // un nombre ancho (como "i + largoPalabra") en una punta del dibujo: el rotulo se corre hacia adentro y la punta sigue en su casilla
+      const sobra = Math.max(0, t.c + t.w / 2 - ancho) - Math.max(0, -(t.c - t.w / 2));
+      t.m.querySelector('.fases-caja').style.transform = sobra ? `translateX(${-sobra}px)` : '';
+    }
   }
   const filaDe = (textoExtra) =>
     nombres && nombres.escribe && new RegExp(`\\b${nombres.escribe}\\b`).test(textoExtra) ? 'fases-escribe' : 'fases-lee';
@@ -606,19 +908,43 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
       const d = nodo('div', 'fases-celda', verCelda(c));
       if (c === '\0') d.classList.add('fases-cero');
       if (escritas.includes(i)) d.classList.add('fases-escrita');
-      if (fin >= 0 && i > fin) d.classList.add('fases-vieja');
+      // lo que queda despues del '\0' (restos), atenuado; salvo lo que se acaba de escribir (como al correr el final para abrir un hueco)
+      else if (fin >= 0 && i > fin) d.classList.add('fases-vieja');
       if (miradas.includes(i)) d.classList.add('fases-mirada');
-      if (quieta && quieta.i === i) d.classList.add(quieta.clase);
+      if (quieta && quieta.i === i && !quieta.fila) d.classList.add(quieta.clase);
       d.style.left = `${x(i)}px`;
       d.style.top = `${ARRIBA}px`;
       d.dataset.i = String(i);
+      d.dataset.f = '0';
       zona.appendChild(d);
     });
-    const marcas = [marca('fases-lee', e.r, nombres && nombres.lee)];
-    if (e.w != null) marcas.push(marca('fases-escribe', e.w, nombres && nombres.escribe));
+    // la segunda fila (como la palabra que se inserta)
+    (e.b || []).forEach((c, i) => {
+      if (conPosiciones) {
+        const n = nodo('div', 'fases-posicion', String(i));
+        n.style.left = `${x(i)}px`;
+        n.style.top = `${arribaDe(1) - ARRIBA}px`;
+        zona.appendChild(n);
+      }
+      const d = nodo('div', 'fases-celda', verCelda(c));
+      if (c === '\0') d.classList.add('fases-cero');
+      if (quieta && quieta.i === i && quieta.fila === 1) d.classList.add(quieta.clase);
+      d.style.left = `${x(i)}px`;
+      d.style.top = `${arribaDe(1)}px`;
+      d.dataset.i = String(i);
+      d.dataset.f = '1';
+      zona.appendChild(d);
+    });
+    const marcas = [];
+    // los nombres de las marcas: los del estado (con varios ciclos cambian, como "largo" o "i + largoPalabra") o los del modulo
+    if (e.r != null) marcas.push(marca('fases-lee', e.r, nombres && (e.nl || nombres.lee)));
+    if (e.w != null) marcas.push(marca('fases-escribe', e.w, nombres && (e.nw || nombres.escribe)));
+    if (marcas[0] && e.rf) marcas[0].dataset.fila = String(e.rf);
+    const esc0 = marcas.find((m) => m.classList.contains('fases-escribe'));
+    if (esc0 && e.wf) esc0.dataset.fila = String(e.wf);
     if (conPosiciones) {
       for (const ex of e.extras || []) {
-        const m = marca(filaDe(ex.texto), ex.k, ex.texto, true);
+        const m = marca(ex.clase || filaDe(ex.texto), ex.k, ex.texto, true);
         m.dataset.extra = ex.texto;
         // la condicion la miro en esta vuelta: resaltada
         if (consultar && fase && leidas.includes(ex.k)) m.classList.add('fases-consultada');
@@ -626,7 +952,7 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
       }
     }
     for (const m of marcas) {
-      m.style.top = `${ARRIBA + 42}px`;
+      m.style.top = `${arribaDe(Number(m.dataset.fila || 0)) + 42}px`;
       m.style.transitionDuration = `${durMov}ms`;
       zona.appendChild(m);
     }
@@ -641,14 +967,25 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
   // donde queda marcada la que lee al terminar la fase: en verde si se detuvo despues de saltear (lo que sigue se copia); en gris si
   // en esta fase llego al '\0'
   const detencion = (f) => {
-    if (f.pre.r !== f.fin.r && f.fin.a[f.fin.r] === '\0') return { i: f.fin.r, clase: 'fases-llegada-fin' };
+    const filaLee = f.fin.rf === 1 ? f.fin.b : f.fin.a;
+    if (f.fin.r != null && f.pre.r !== f.fin.r && filaLee && filaLee[f.fin.r] === '\0') return { i: f.fin.r, fila: f.fin.rf || 0, clase: 'fases-llegada-fin' };
     // en el seguimiento lo dice cada paso ("se debe copiar"); en el planteo, una racha salteada seguida de una que copia
     const verde = f.verde !== undefined ? f.verde : f.tipo === 'saltea' && seCopiaDespues(f);
     if (verde) return { i: f.fin.r, clase: 'fases-detenida' };
     return null;
   };
 
+  // Lo que queda despues del primer '\0' (restos) se atenua, y se recalcula con cada escritura: si se escribe un '\0' antes, lo de
+  // despues se atenua en ese momento; si se pisa el '\0', el texto pasa a terminar en el siguiente y lo del medio deja de estar atenuado.
+  // Lo escrito en esta fase no se atenua (como al correr el final para abrir un hueco).
+  function atenuar(escritasAhora) {
+    const celdas = [...zona.querySelectorAll('.fases-celda[data-f="0"]')];
+    const fin = celdas.findIndex((c) => c.classList.contains('fases-cero'));
+    celdas.forEach((c, i) => c.classList.toggle('fases-vieja', fin >= 0 && i > fin && !escritasAhora.has(i)));
+  }
+
   async function animar(f, tk) {
+    const escritasAhora = new Set();
     const dur = Math.max(120, Math.min(380, 2600 / Math.max(1, f.ev.length))) * factor();
     pintar(f.pre, [], f, dur * 0.6, 'pre');
     const lee = zona.querySelector('.fases-lee:not(.fases-extra)');
@@ -667,7 +1004,7 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
         if (!(await espera(dur, tk))) return false;
         // despues de una seguidilla salteada, la que lee se detiene en lo que se va a copiar: esa celda se resalta un instante
         // y si llega al final (el '\0'), el '\0' se resalta en gris pizarra: ahi termina el recorrido
-        const celda = zona.querySelector(`.fases-celda[data-i="${ev.r}"]`);
+        const celda = zona.querySelector(`.fases-celda[data-f="${ev.rf || 0}"][data-i="${ev.r}"]`);
         // primero un destello y despues queda marcada, mas suave, hasta el paso siguiente
         const quieta = llega && ev === f.ev[f.ev.length - 1] ? detencion(f) : null;
         const clase = celda && quieta && quieta.i === ev.r ? quieta.clase : null;
@@ -679,15 +1016,16 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
         }
         continue;
       }
-      const destino = zona.querySelector(`.fases-celda[data-i="${ev.a}"]`);
-      if (ev.de != null && ev.de !== ev.a) {
+      const destino = zona.querySelector(`.fases-celda[data-f="0"][data-i="${ev.a}"]`);
+      const deFila = ev.deFila || 0;
+      if (ev.de != null && (ev.de !== ev.a || deFila !== 0)) {
         const v = nodo('div', 'fases-vuela', verCelda(ev.ch));
         v.style.left = `${x(ev.de)}px`;
-        v.style.top = `${ARRIBA}px`;
+        v.style.top = `${arribaDe(deFila)}px`;
         v.style.transitionDuration = `${dur * 0.8}ms`;
         zona.appendChild(v);
         await dormir(20);
-        v.style.transform = `translateX(${(ev.a - ev.de) * PASO}px)`;
+        v.style.transform = `translate(${(ev.a - ev.de) * PASO}px, ${-deFila * FILA}px)`;
         const sigue = await espera(dur * 0.8, tk);
         v.remove();
         if (!sigue) return false;
@@ -696,6 +1034,8 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
         destino.textContent = verCelda(ev.ch);
         destino.classList.add('fases-escrita');
         destino.classList.toggle('fases-cero', ev.ch === '\0');
+        escritasAhora.add(ev.a);
+        atenuar(escritasAhora);
         // el '\0' que cierra el texto: al escribirse, un instante con el borde mas grueso
         if (ev.ch === '\0') {
           destino.classList.add('fases-destello');
