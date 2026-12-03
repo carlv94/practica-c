@@ -395,6 +395,7 @@ async function animacionA(lugar, ejercicio, m, modo) {
         largo,
         nombres: modo === 'seguimiento' ? { lee: a.lee, escribe: a.escribe } : null,
         leyenda: modo === 'planteo',
+        unIndice: !a.escribe,
         rotuloPaso: modo === 'planteo' ? 'Fase' : 'Paso',
         titulo: `${m.titulo}: ${modo === 'planteo' ? 'planteo' : 'seguimiento'}`,
         conTexto,

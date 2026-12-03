@@ -81,7 +81,48 @@
           "puntos": 9,
           "enunciado": "Capitalizar el titular: la primera letra de cada palabra en mayúscula y el resto en minúscula. Mostrar el resultado.",
           "solucion": "  i = 0;\n\n  while (titular[i] != '\\0') {\n    if (i == 0 || titular[i - 1] == ' ') {\n      titular[i] = toupper(titular[i]);\n    } else {\n      titular[i] = tolower(titular[i]);\n    }\n\n    i++;\n  }\n\n  printf(\"Luego de b): \\\"%s\\\"\\n\", titular);",
-          "explicacion": "Una letra es la primera de una palabra si está al comienzo (`i == 0`) o después de un espacio: después del inciso a) no hay espacios al principio y las palabras están separadas por uno solo. Esa letra pasa a mayúscula con `toupper` y todas las demás pasan a minúscula con `tolower` (las dos son de la biblioteca `ctype.h`). Los espacios quedan como estaban, porque `toupper` y `tolower` devuelven sin cambios lo que no es una letra."
+          "explicacion": "Una letra es la primera de una palabra si está al comienzo (`i == 0`) o después de un espacio: después del inciso a) no hay espacios al principio y las palabras están separadas por uno solo. Esa letra pasa a mayúscula con `toupper` y todas las demás pasan a minúscula con `tolower` (las dos son de la biblioteca `ctype.h`). Los espacios quedan como estaban, porque `toupper` y `tolower` devuelven sin cambios lo que no es una letra.",
+          "planteo": {
+            "logro": [
+              "eL SoL",
+              "El Sol"
+            ],
+            "texto": "Recorrer el titular de izquierda a derecha y, en cada carácter, decidir si va en mayúscula o en minúscula. Se cambia en su mismo lugar: no hace falta mover nada.\n\nUn carácter va en mayúscula si empieza una palabra:\n- es el primero del titular;\n- el carácter anterior es un espacio.\n\nTodos los demás van en minúscula. Los espacios quedan igual: pasarlos a minúscula no los cambia.\n\nFíjese que alcanza con mirar el carácter anterior porque, después de a), no hay espacios al principio y las palabras están separadas por un solo espacio.",
+            "inicio": {
+              "titulo": "Al empezar",
+              "texto": "La que recorre empieza en el primer carácter del titular, que ya no tiene espacios de más."
+            },
+            "fases": [
+              {
+                "titulo": "La primera letra de la palabra",
+                "texto": "Es el primer carácter del titular: empieza una palabra y va en mayúscula."
+              },
+              {
+                "titulo": "El resto de la palabra y el espacio",
+                "texto": "El carácter anterior no es un espacio: van en minúscula. El espacio que separa las palabras queda igual."
+              },
+              {
+                "titulo": "La primera letra de la palabra siguiente",
+                "texto": "El carácter anterior es un espacio: empieza una palabra y va en mayúscula. Ya estaba en mayúscula, así que queda igual."
+              },
+              {
+                "titulo": "El resto de la palabra",
+                "texto": "Van en minúscula: la que ya estaba en minúscula queda igual y la otra cambia. La que recorre llega al final del texto y el recorrido termina."
+              }
+            ]
+          },
+          "animacion": {
+            "arreglo": "titular",
+            "lee": "i",
+            "compara": " ",
+            "escribir": "convertir",
+            "decisiones": { "si": "va en mayúscula", "sino": "va en minúscula" },
+            "razonInicio": "la condición ve que `i == 0` (es el primer carácter)",
+            "entrada": "  eL   SoL \nNuevas \n20\n"
+          },
+          "seguimiento": {
+            "intro": "El mismo recorrido con los nombres del código: en cada vuelta, primero se convierte la letra y después avanza `i` y se mira la casilla siguiente. ␣ marca un espacio y, en amarillo, lo que se acaba de escribir."
+          }
         },
         {
           "id": "c",

@@ -763,7 +763,8 @@ summary.seccion-titulo:hover {
   flex-shrink: 0;
 }
 /* como el reproductor: los controles pegados abajo y lo demas centrado en el espacio que queda */
-.fases.fases-ampliado > :first-child {
+/* el titulo arriba de todo; el dibujo, centrado en el espacio entre el titulo y el texto */
+.fases.fases-ampliado > .fases-marco {
   margin-top: auto;
 }
 /* el texto, apoyado sobre los controles; con un alto fijo, para que el dibujo no salte cuando el texto cambia de largo */

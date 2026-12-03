@@ -63,8 +63,11 @@ function lecturas(traza, de, hasta, id) {
 // Las fases del tramo [desde, hasta] (lineas del programa, 1 es la primera), cuyo ciclo empieza en la linea "ciclo".
 // "porVuelta": una fase por vuelta (el seguimiento); si no, las vueltas seguidas del mismo tipo forman una sola (el planteo).
 // Devuelve { largo, fases: [{ tipo: 'inicio' | 'copia' | 'saltea' | 'despues', ev, pre, fin, escritas, vuelta?, leidas? }] }.
-export function fasesDesdeTraza(traza, { arreglo, lee, escribe, desde, hasta, ciclo, porVuelta = false }) {
+// Con un solo indice ("escribe" vacio, como en capitalizar): cada vuelta escribe en la casilla donde esta; el tipo de una vuelta es la
+// rama del if que ejecuto ('si' o 'sino', con "si" la linea del if) y se escribe en el lugar, sin viajar.
+export function fasesDesdeTraza(traza, { arreglo, lee, escribe, desde, hasta, ciclo, si = null, porVuelta = false }) {
   const spec = { arreglo, lee, escribe };
+  const unIndice = !escribe;
   const dentro = [];
   let ultimo = -1;
   traza.forEach((f, k) => {
@@ -101,21 +104,61 @@ export function fasesDesdeTraza(traza, { arreglo, lee, escribe, desde, hasta, ci
   const recortar = (e) => ({ ...e, a: e.a.slice(0, largo) });
   const id = estados[0].id;
 
+  // lo que paso en la vuelta t (de una cabecera del ciclo a la siguiente): las lineas que ejecuto, las casillas del arreglo que escribio
+  // (aunque el valor sea el mismo) y las que leyo la condicion del if (las lecturas de una linea quedan en la foto siguiente)
+  const enLaVuelta = (t) => {
+    const lineas = new Set();
+    const escritas = new Set();
+    const condicion = new Set();
+    for (let k = cabezas[t]; k < cabezas[t + 1]; k++) {
+      lineas.add(traza[k].linea);
+      for (const c of traza[k + 1].escritas || []) if (c.a === id && c.ruta && c.ruta.length) escritas.add(c.ruta[0]);
+      if (si != null && traza[k].linea === si) {
+        for (const a of traza[k + 1].accesos || []) {
+          if (a.tipo === 'elemento' && a.a && a.a.a === id && a.a.ruta && a.a.ruta.length) condicion.add(a.a.ruta[0]);
+        }
+      }
+    }
+    return { lineas, escritas: [...escritas], condicion: [...condicion] };
+  };
+
   const fases = [{ tipo: 'inicio', ev: [], pre: recortar(estados[0]), fin: recortar(estados[0]), escritas: [] }];
   let actual = null;
   for (let t = 0; t + 1 < estados.length; t++) {
     const x = recortar(estados[t]);
     const y = recortar(estados[t + 1]);
+    const v = enLaVuelta(t);
     const cambiadas = y.a.map((c, p) => (c !== x.a[p] ? p : -1)).filter((p) => p >= 0);
-    const copia = cambiadas.length > 0 || y.w !== x.w;
-    const tipo = copia ? 'copia' : 'saltea';
+    const copia = !unIndice && (cambiadas.length > 0 || y.w !== x.w);
+    // con un indice, la rama: la linea que sigue al if es la del "si"
+    const tipo = unIndice ? (si != null && v.lineas.has(si + 1) ? 'si' : 'sino') : copia ? 'copia' : 'saltea';
+    // lo que miro la condicion: las lecturas del if si se conocen; si no, todas las de la vuelta
+    const leidas = si != null ? v.condicion : lecturas(traza, cabezas[t], cabezas[t + 1], id);
     if (porVuelta || !actual || actual.tipo !== tipo) {
-      actual = { tipo, ev: [], pre: x, escritas: [], vuelta: t + 1, leidas: lecturas(traza, cabezas[t], cabezas[t + 1], id) };
+      // Con un indice, en el planteo, la fase termina con la marca sobre la ultima casilla que proceso: el avance a la casilla
+      // siguiente (que ya es de la fase proxima) abre la fase proxima. Asi el dibujo de cada fase muestra lo que dice su texto.
+      let pre = x;
+      let arrastre = null;
+      const ultimo = actual && actual.ev[actual.ev.length - 1];
+      if (unIndice && !porVuelta && ultimo && ultimo.c === 'mueve' && actual.ultimaX) {
+        arrastre = actual.ev.pop();
+        actual.fin = { ...actual.fin, r: actual.ultimaX.r, extras: actual.ultimaX.extras };
+        pre = actual.fin;
+      }
+      actual = { tipo, ev: arrastre ? [arrastre] : [], pre, escritas: [], vuelta: t + 1, leidas };
       fases.push(actual);
     }
+    actual.ultimaX = x;
     if (copia) {
       actual.ev.push({ c: 'copia', de: x.r, a: x.w, ch: y.a[x.w] });
       actual.escritas.push(x.w);
+    }
+    if (unIndice) {
+      // se escribe en el lugar: la letra cambia en su casilla (en ambar aunque quede igual)
+      for (const p of v.escritas.filter((p) => p < largo)) {
+        actual.ev.push({ c: 'copia', de: p, a: p, ch: y.a[p] });
+        actual.escritas.push(p);
+      }
     }
     actual.ev.push({ c: 'mueve', r: y.r, w: y.w, extras: y.extras });
     actual.fin = y;
@@ -143,7 +186,9 @@ export function tramoDeModulo(programa, solucion) {
   const desde = programa.slice(0, i).split('\n').length;
   const lineas = solucion.split('\n');
   const k = lineas.findIndex((l) => /^\s*(while|for)\s*\(/.test(l));
-  return { desde, hasta: desde + lineas.length - 1, ciclo: k < 0 ? null : desde + k };
+  // el primer if dentro del ciclo (su condicion decide que hace cada vuelta)
+  const s = k < 0 ? -1 : lineas.findIndex((l, n) => n > k && /^\s*if\s*\(/.test(l));
+  return { desde, hasta: desde + lineas.length - 1, ciclo: k < 0 ? null : desde + k, si: s < 0 ? null : desde + s };
 }
 
 // Las fases de la animación de un módulo, sacadas de la ejecución real del programa con la entrada del ejemplo ("animacion.entrada").
@@ -168,11 +213,15 @@ export function pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }) {
 // - avanzar: se mueven las marcas y, ya en su nuevo lugar, se mira la casilla siguiente y se decide si se debe copiar.
 // "Al empezar" tambien mira la primera casilla. Asi, un caracter copiado lleva dos pasos y uno salteado, uno solo.
 function pasosDelSeguimiento(fases, a, largo) {
-  const vueltas = fases.filter((f) => f.tipo === 'copia' || f.tipo === 'saltea');
+  const vueltas = fases.filter((f) => f.tipo !== 'inicio' && f.tipo !== 'despues');
+  const unIndice = !a.escribe;
+  // lo que se decide en cada tipo de vuelta: con dos indices, copiar o no; con uno, lo dice el JSON ("animacion.decisiones")
+  const decisiones = { copia: 'se debe copiar', saltea: 'no se debe copiar', ...(a.decisiones || {}) };
   const nombrar = (t) => `${BT}${t}${BT}`;
   // que se mira al quedar en el estado "e", antes de la vuelta "v" (o null si ya no hay mas vueltas: el ciclo termina)
   const yaDicho = new Set(); // las celdas de indice extra que no existen y ya se explicaron
-  const evaluar = (e, v) => {
+  // "razon": por que se decide asi cuando la condicion no mira ninguna casilla (al empezar, "animacion.razonInicio": i == 0)
+  const evaluar = (e, v, razon = '') => {
     const partes = [];
     for (const x of e.extras || []) {
       const existe = x.k >= 0 && x.k < largo;
@@ -192,13 +241,20 @@ function pasosDelSeguimiento(fases, a, largo) {
     // solo el resultado ("que no es un espacio": su valor no se usa para otra cosa).
     const comparado = a.compara !== undefined ? verCaracter(a.compara) : null;
     const resultado = (ch) => (ch === a.compara ? `es ${comparado}` : `no es ${comparado}`);
-    const sobreLeida = comparado && c !== a.compara ? `es ${verCaracter(c)}, ${resultado(c)}` : `es ${verCaracter(c)}`;
+    // (solo si la condicion la compara: en capitalizar la condicion mira la anterior, no la que lee)
+    const comparaLeida = comparado && (v.leidas || []).includes(e.r);
+    const sobreLeida = comparaLeida && c !== a.compara ? `es ${verCaracter(c)}, ${resultado(c)}` : `es ${verCaracter(c)}`;
     // la condicion mira tambien otra casilla con una celda de indice extra (como titular[j - 1])
     const otra = (e.extras || []).find((x) => x.k >= 0 && x.k < largo && (v.leidas || []).includes(x.k) && x.k !== e.r);
     const sobreOtra = otra ? (comparado ? resultado(e.a[otra.k]) : `es ${verCaracter(e.a[otra.k])}`) : '';
-    const tambien = otra ? `; la condición también mira ${nombrar(`${a.arreglo}[${otra.k}]`)} (${nombrar(otra.texto)}), que ${sobreOtra}` : '';
-    const decision = v.tipo === 'copia' ? 'se debe copiar' : 'no se debe copiar';
-    return [`${nombrar(`${a.arreglo}[${e.r}]`)} ${sobreLeida}${tambien}: ${decision}.`, ...partes].join(' ');
+    // "tambien" solo si la condicion miro ademas la casilla que lee (en capitalizar mira solo la anterior)
+    const tambien = otra
+      ? `; la condición ${(v.leidas || []).includes(e.r) ? 'también ' : ''}mira ${nombrar(`${a.arreglo}[${otra.k}]`)} (${nombrar(otra.texto)}), que ${sobreOtra}`
+      : razon
+        ? `; ${razon}`
+        : '';
+    const decision = decisiones[v.tipo] || '';
+    return [`${nombrar(`${a.arreglo}[${e.r}]`)} ${sobreLeida}${tambien}${decision ? `: ${decision}` : ''}.`, ...partes].join(' ');
   };
   // quienes se movieron de "x" a "y": "i avanza y pasa a 1" o "i, j y j - 1 avanzan, pasan a 3, 1 y 0, respectivamente"
   const movimiento = (x, y) => {
@@ -224,8 +280,12 @@ function pasosDelSeguimiento(fases, a, largo) {
   pasos.push({
     titulo: 'Al empezar',
     texto: [
-      e0.r === e0.w ? `${nombrar(a.lee)} y ${nombrar(a.escribe)} empiezan en ${e0.r}.` : `${nombrar(a.lee)} empieza en ${e0.r} y ${nombrar(a.escribe)} en ${e0.w}.`,
-      evaluar(e0, v1),
+      unIndice
+        ? `${nombrar(a.lee)} empieza en ${e0.r}.`
+        : e0.r === e0.w
+          ? `${nombrar(a.lee)} y ${nombrar(a.escribe)} empiezan en ${e0.r}.`
+          : `${nombrar(a.lee)} empieza en ${e0.r} y ${nombrar(a.escribe)} en ${e0.w}.`,
+      evaluar(e0, v1, a.razonInicio || ''),
     ].join(' '),
     fase: { ...inicio, leidas: v1 ? v1.leidas : [], mirarAlFinal: true, verde: !!v1 && v1.tipo === 'copia' },
   });
@@ -239,9 +299,17 @@ function pasosDelSeguimiento(fases, a, largo) {
       // el estado con el caracter ya copiado y las marcas todavia en su lugar
       const copiado = { ...x, a: x.a.map((c, p) => (p === copia.a ? copia.ch : c)) };
       const mismo = copia.de === copia.a;
+      const casilla = nombrar(`${a.arreglo}[${copia.a}]`);
+      const antes = x.a[copia.a];
+      // con un indice se escribe en el lugar: la letra cambia (o queda igual, como un espacio)
+      const texto = unIndice
+        ? antes === copia.ch
+          ? `${casilla} queda igual: ${verCaracter(copia.ch)}.`
+          : `${casilla} pasa de ${verCaracter(antes)} a ${verCaracter(copia.ch)}.`
+        : `Se copia ${nombrar(`${a.arreglo}[${copia.de}]`)} en ${casilla}${mismo ? ': es la misma posición, queda en su lugar' : ''}.`;
       pasos.push({
-        titulo: `Vuelta ${v.vuelta}: copiar`,
-        texto: `Se copia ${nombrar(`${a.arreglo}[${copia.de}]`)} en ${nombrar(`${a.arreglo}[${copia.a}]`)}${mismo ? ': es la misma posición, queda en su lugar' : ''}.`,
+        titulo: `Vuelta ${v.vuelta}: ${a.escribir || 'copiar'}`,
+        texto,
         fase: { tipo: 'copia', ev: [copia], pre: x, fin: copiado, escritas: [copia.a], leidas: [], verde: false },
       });
       desde = copiado;
@@ -318,7 +386,7 @@ const verCelda = (c) => (c === ' ' ? '␣' : c === '\0' ? '\\0' : c);
 
 // En los textos, "la que lee" y "la que escribe" van en el color de su marca (como en la leyenda). No toca el codigo.
 function resaltarMarcas(raiz) {
-  const patron = /\b(la que lee|la que escribe)\b/gi;
+  const patron = /\b(la que lee|la que escribe|la que recorre)\b/gi;
   const recorrer = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.parentElement && n.parentElement.closest('code') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
@@ -333,7 +401,7 @@ function resaltarMarcas(raiz) {
     let desde = 0;
     for (const m of t.matchAll(patron)) {
       if (m.index > desde) partes.append(t.slice(desde, m.index));
-      const clase = /lee$/i.test(m[0]) ? 'fases-nombre-lee' : 'fases-nombre-escribe';
+      const clase = /escribe$/i.test(m[0]) ? 'fases-nombre-escribe' : 'fases-nombre-lee';
       partes.append(nodo('span', clase, m[0]));
       desde = m.index + m[0].length;
     }
@@ -345,7 +413,8 @@ function resaltarMarcas(raiz) {
 // "pasos": [{ titulo?, texto, fase }]. "nombres": { lee, escribe } para escribirlos en las celdas de indice y mostrar las posiciones (el
 // seguimiento), o null (el planteo). "leyenda": si se explica que color es cada celda. "conTexto(etiqueta, clase, texto)" arma un
 // parrafo con `codigo`. "rotuloPaso": como se cuenta ('Fase' o 'Paso'). "titulo": para el lector de pantalla y la pantalla completa.
-export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, rotuloPaso = 'Fase', conTexto, titulo: tituloGeneral = '' }) {
+// "unIndice": una sola marca, "la que recorre", que lee y escribe en el lugar (como en capitalizar).
+export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, unIndice = false, rotuloPaso = 'Fase', conTexto, titulo: tituloGeneral = '' }) {
   const conPosiciones = Boolean(nombres);
   // en el seguimiento, una celda de mas a la izquierda: el lugar de un indice que no existe (como "j - 1" cuando j vale 0)
   const corrimiento = conPosiciones ? 1 : 0;
@@ -375,14 +444,23 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
     // el espacio no se ve: se dibuja con un simbolo
     const espacio = nodo('span');
     espacio.append(nodo('span', 'fases-simbolo-espacio', verCelda(' ')), 'un espacio');
-    ley.append(
-      item('fases-punto-lee', 'la que lee'),
-      item('fases-punto-escribe', 'la que escribe'),
-      item('fases-punto-escrito', 'escrito en esta fase'),
-      item('fases-punto-detenida', 'donde se detiene la que lee'),
-      item('fases-punto-final', 'llega al final del texto'),
-      espacio,
-    );
+    if (unIndice) {
+      ley.append(
+        item('fases-punto-lee', 'la que recorre'),
+        item('fases-punto-escrito', 'escrito en esta fase'),
+        item('fases-punto-final', 'llega al final del texto'),
+        espacio,
+      );
+    } else {
+      ley.append(
+        item('fases-punto-lee', 'la que lee'),
+        item('fases-punto-escribe', 'la que escribe'),
+        item('fases-punto-escrito', 'escrito en esta fase'),
+        item('fases-punto-detenida', 'donde se detiene la que lee'),
+        item('fases-punto-final', 'llega al final del texto'),
+        espacio,
+      );
+    }
   }
   const titulo = nodo('p', 'fases-titulo');
   const texto = nodo('div', 'fases-texto');
@@ -504,7 +582,7 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
     for (const t of items) t.m.style.left = `${t.c - 17}px`;
   }
   const filaDe = (textoExtra) =>
-    nombres && new RegExp(`\\b${nombres.escribe}\\b`).test(textoExtra) ? 'fases-escribe' : 'fases-lee';
+    nombres && nombres.escribe && new RegExp(`\\b${nombres.escribe}\\b`).test(textoExtra) ? 'fases-escribe' : 'fases-lee';
 
   // "momento": 'pre' (antes de la fase, al empezar la animacion) o 'fin' (como queda). La celda que la condicion miro con una celda de
   // indice extra (como titular[j - 1]) queda marcada en los dos; la celda de indice, resaltada solo antes de moverse.
@@ -536,7 +614,8 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
       d.dataset.i = String(i);
       zona.appendChild(d);
     });
-    const marcas = [marca('fases-lee', e.r, nombres && nombres.lee), marca('fases-escribe', e.w, nombres && nombres.escribe)];
+    const marcas = [marca('fases-lee', e.r, nombres && nombres.lee)];
+    if (e.w != null) marcas.push(marca('fases-escribe', e.w, nombres && nombres.escribe));
     if (conPosiciones) {
       for (const ex of e.extras || []) {
         const m = marca(filaDe(ex.texto), ex.k, ex.texto, true);
@@ -579,7 +658,7 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
       if (ev.c === 'mueve') {
         const llega = lee.dataset.lugar !== String(ev.r);
         ubicar(lee, ev.r, false);
-        ubicar(esc, ev.w, false);
+        if (esc) ubicar(esc, ev.w, false);
         for (const ex of ev.extras || []) {
           const m = zona.querySelector(`.fases-extra[data-extra="${CSS.escape(ex.texto)}"]`);
           if (m) ubicar(m, ex.k, true);
