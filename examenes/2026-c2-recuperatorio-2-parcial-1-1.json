@@ -25,118 +25,55 @@
           "titulo": "Eliminar espacios duplicados",
           "puntos": 9,
           "enunciado": "Eliminar los espacios duplicados del titular, incluidos los del principio y del final, y mostrar el resultado.",
+          "planteo": {
+            "logro": [
+              "  el   sol ",
+              "el sol"
+            ],
+            "texto": "Recorrer el titular de izquierda a derecha y decidir, carácter por carácter, si se conserva o se descarta. Lo que se conserva se escribe desde el comienzo del mismo titular, uno al lado del otro, tapando los huecos que dejan los descartados.\n\nUn espacio sobra si:\n- todavía no se conservó nada (está al principio);\n- lo último que se conservó ya es un espacio (está repetido).\n\nTodo lo demás se conserva. Fíjese que se mira lo último que se conservó, no lo último que se leyó.\n\nAl terminar, si lo último conservado es un espacio, venía del final del titular y también sobra. Por último, se marca dónde termina el texto nuevo.",
+            "inicio": {
+              "titulo": "Al empezar",
+              "texto": "Las dos marcas empiezan en el primer carácter. La azul lee el titular; la violeta señala dónde va lo que se conserva."
+            },
+            "fases": [
+              {
+                "titulo": "Buscar el primer carácter que no sea espacio",
+                "texto": "Los espacios del principio sobran: la que lee los pasa de largo y la que escribe no se mueve."
+              },
+              {
+                "titulo": "Copiar la palabra y el espacio que la sigue",
+                "texto": "Cada carácter se copia donde marca la que escribe, y las dos avanzan juntas. El primer espacio después de la palabra se conserva: separa las palabras."
+              },
+              {
+                "titulo": "Buscar el próximo carácter que no sea espacio",
+                "texto": "Los espacios repetidos sobran: lo último que se conservó ya es un espacio. La que lee los pasa de largo."
+              },
+              {
+                "titulo": "Copiar la palabra y el espacio que la sigue",
+                "texto": "La palabra se corre hacia la izquierda y tapa el hueco que dejaron los espacios descartados."
+              },
+              {
+                "titulo": "Quitar el espacio del final",
+                "texto": "Lo último que se conservó es un espacio: venía del final del titular y sobra. La que escribe retrocede una posición."
+              },
+              {
+                "titulo": "Marcar el final",
+                "texto": "El fin de la cadena va donde marca la que escribe. Lo que queda después quedó de antes y ya no cuenta."
+              }
+            ]
+          },
           "solucion": "  i = 0;\n  j = 0;\n\n  while (titular[i] != '\\0') {\n    if (titular[i] != ' ' || (j > 0 && titular[j - 1] != ' ')) {\n      titular[j] = titular[i];\n      j++;\n    }\n\n    i++;\n  }\n\n  if (j > 0 && titular[j - 1] == ' ') {\n    j--;\n  }\n\n  titular[j] = '\\0';\n  printf(\"Luego de a): \\\"%s\\\"\\n\", titular);",
-          "explicacion": "Se recorre el titular con dos índices sobre la misma cadena: `i` lee cada carácter y `j` marca dónde se escribe el próximo que se conserva. Una letra se conserva siempre. Un espacio, solo si ya se escribió algo (`j > 0`: así se descartan los del principio) y lo último que se escribió no es un espacio (así se descartan los repetidos). Como `j` nunca pasa a `i`, se escribe sobre lo que ya se leyó y no se pierde nada. Al terminar puede quedar un espacio al final (si el titular terminaba en espacios): se lo descarta retrocediendo `j`. Por último, el `'\\0'` en `titular[j]` cierra la cadena; lo que queda después ya no forma parte de ella.",
-          "tituloDibujos": "Seguimiento de la cadena",
-          "introDibujos": "Un ejemplo corto: el titular `\"  el   sol \"`. ␣ marca un espacio, y en amarillo, lo que se acaba de escribir.",
-          "dibujos": [
-            {
-              "titulo": "El titular leído:",
-              "valores": [
-                "␣",
-                "␣",
-                "e",
-                "l",
-                "␣",
-                "␣",
-                "␣",
-                "s",
-                "o",
-                "l",
-                "␣",
-                "\\0"
-              ],
-              "texto": "`i` recorre todos los caracteres; `j` empieza en 0. Los dos primeros espacios se descartan: todavía no se escribió nada (`j` vale 0)."
-            },
-            {
-              "titulo": "Con `i` en 3:",
-              "valores": [
-                "e",
-                "l",
-                "e",
-                "l",
-                "␣",
-                "␣",
-                "␣",
-                "s",
-                "o",
-                "l",
-                "␣",
-                "\\0"
-              ],
-              "marca": [
-                0,
-                1
-              ],
-              "texto": "La `e` y la `l` se copiaron al comienzo, en las posiciones 0 y 1. `j` vale 2."
-            },
-            {
-              "titulo": "Con `i` en 6:",
-              "valores": [
-                "e",
-                "l",
-                "␣",
-                "l",
-                "␣",
-                "␣",
-                "␣",
-                "s",
-                "o",
-                "l",
-                "␣",
-                "\\0"
-              ],
-              "marca": [
-                2
-              ],
-              "texto": "El primer espacio después de `el` se conserva: lo último que se escribió es una letra. Los dos siguientes se descartan, porque lo último que se escribió es ese espacio. `j` vale 3."
-            },
-            {
-              "titulo": "Al terminar el recorrido:",
-              "valores": [
-                "e",
-                "l",
-                "␣",
-                "s",
-                "o",
-                "l",
-                "␣",
-                "s",
-                "o",
-                "l",
-                "␣",
-                "\\0"
-              ],
-              "marca": [
-                3,
-                4,
-                5,
-                6
-              ],
-              "texto": "Se copiaron `sol` y el espacio que la sigue. `j` vale 7."
-            },
-            {
-              "titulo": "Después del recorrido:",
-              "valores": [
-                "e",
-                "l",
-                "␣",
-                "s",
-                "o",
-                "l",
-                "\\0",
-                "s",
-                "o",
-                "l",
-                "␣",
-                "\\0"
-              ],
-              "marca": [
-                6
-              ],
-              "texto": "Lo último escrito es un espacio: `j` retrocede a 6 y ahí va el `'\\0'`. La cadena es `\"el sol\"`; lo que sigue al `'\\0'` quedó de antes y ya no cuenta."
-            }
-          ]
+          "explicacion": "Se recorre el titular con dos índices sobre la misma cadena: `i` lee cada carácter y `j` marca dónde se escribe el próximo que se conserva. La condición del `if` es el planteo escrito en C: `titular[i] != ' '` conserva todo lo que no es un espacio; para un espacio, `j > 0` pide que ya se haya escrito algo, y `titular[j - 1] != ' '` mira lo último que se escribió (no lo último que se leyó). Como `j` nunca pasa a `i`, se escribe sobre lo que ya se leyó y no se pierde nada. Después del ciclo, si lo último escrito es un espacio, `j` retrocede una posición. Por último, el `'\\0'` en `titular[j]` cierra la cadena; lo que queda después ya no forma parte de ella.",
+          "animacion": {
+            "arreglo": "titular",
+            "lee": "i",
+            "escribe": "j",
+            "compara": " ",
+            "entrada": "  el   sol \nNuevas \n20\n"
+          },
+          "seguimiento": {
+            "intro": "El mismo ejemplo, ahora con los nombres del código: en cada vuelta, primero se copia (si corresponde) y después avanzan los índices y se mira la casilla siguiente. ␣ marca un espacio y, en amarillo, lo que se acaba de escribir."
+          }
         },
         {
           "id": "b",

@@ -1026,6 +1026,21 @@ import { corregir } from '../js/corrector.js';
                   if (!x.programa.includes(mod.solucion)) throw new Error(en + 'la solución del módulo ' + mod.id + ' no está escrita igual en el programa que se ejecuta');
                   const mal = faltasDeFormato(mod.solucion);
                   if (mal.length) throw new Error(en + 'el código del módulo ' + mod.id + ' no sigue el formato: ' + mal.slice(0, 3).join('; '));
+                  // La animacion por fases (js/fases.js) sale de ejecutar el programa con la entrada del ejemplo: el planteo tiene un texto por
+                  // fase, y el seguimiento animado reemplaza a los dibujos (van uno u otro).
+                  if ((mod.planteo && mod.planteo.fases) || mod.seguimiento) {
+                    if (!mod.animacion) throw new Error(en + 'el módulo ' + mod.id + ' tiene planteo o seguimiento animado sin "animacion"');
+                    if (mod.seguimiento && mod.dibujos && mod.dibujos.length) throw new Error(en + 'el módulo ' + mod.id + ' tiene seguimiento animado y dibujos: van uno u otro');
+                    const [{ cargarAnalizador }, { ejecutar }, { pasosDeAnimacion }] = await Promise.all([import('../js/analizador.js'), import('../js/motor/interprete.js'), import('../js/fases.js')]);
+                    const analizador = await cargarAnalizador();
+                    for (const modo of [mod.planteo && mod.planteo.fases ? 'planteo' : null, mod.seguimiento ? 'seguimiento' : null].filter(Boolean)) {
+                      try {
+                        pasosDeAnimacion(x, mod, modo, { analizador, ejecutar });
+                      } catch (error) {
+                        throw new Error(en + 'la animación del ' + modo + ' del módulo ' + mod.id + ': ' + error.message);
+                      }
+                    }
+                  }
                 }
                 const malPrograma = faltasDeFormato(x.programa);
                 if (malPrograma.length) throw new Error(en + 'el programa no sigue el formato: ' + malPrograma.slice(0, 3).join('; '));

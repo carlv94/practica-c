@@ -21,7 +21,7 @@ import { ajustes, montarAjustes, montarHerramientas } from '../ajustes.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import { montarLeyenda } from './leyenda.js';
 
-const VELOCIDADES = [
+export const VELOCIDADES = [
   { nombre: 'Cámara lenta', ms: 4800 },
   { nombre: 'Muy lenta', ms: 2400 },
   { nombre: 'Lenta', ms: 1500 },
@@ -76,7 +76,7 @@ function lineasPintadas(codigo) {
 // La velocidad se guardaba por su posicion; con la lista de antes de "Cámara lenta", la posicion 0 era "Muy lenta".
 const VELOCIDADES_ANTES = ['Muy lenta', 'Lenta', 'Normal', 'Rápida', 'Muy rápida'];
 const POR_DEFECTO = VELOCIDADES.findIndex((v) => v.nombre === 'Normal');
-const leerVelocidad = () => {
+export const leerVelocidad = () => {
   try {
     const nombre = localStorage.getItem(CLAVE_VELOCIDAD_NOMBRE);
     let i = VELOCIDADES.findIndex((v) => v.nombre === nombre);
@@ -104,7 +104,7 @@ const guardarZoom = (z) => {
     // sin almacenamiento: no se recuerda
   }
 };
-const guardarVelocidad = (v) => {
+export const guardarVelocidad = (v) => {
   try {
     localStorage.setItem(CLAVE_VELOCIDAD_NOMBRE, VELOCIDADES[v].nombre);
   } catch (e) {

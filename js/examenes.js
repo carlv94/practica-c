@@ -383,6 +383,29 @@ async function armarPaso(examen, ejercicio, lugar) {
   }
 }
 
+async function animacionA(lugar, ejercicio, m, modo) {
+  lugar.replaceChildren(nodo('p', 'mensaje aviso', 'Preparando la animación...'));
+  try {
+    const [analizador, { ejecutar }, fases] = await Promise.all([cargarAnalizador(), import('./motor/interprete.js'), import('./fases.js')]);
+    const { largo, pasos } = fases.pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar });
+    const a = m.animacion;
+    lugar.replaceChildren(
+      fases.crearAnimacion({
+        pasos,
+        largo,
+        nombres: modo === 'seguimiento' ? { lee: a.lee, escribe: a.escribe } : null,
+        leyenda: modo === 'planteo',
+        rotuloPaso: modo === 'planteo' ? 'Fase' : 'Paso',
+        titulo: `${m.titulo}: ${modo === 'planteo' ? 'planteo' : 'seguimiento'}`,
+        conTexto,
+      })
+    );
+  } catch (e) {
+    console.error(e);
+    lugar.replaceChildren(nodo('p', 'mensaje error', 'No se pudo preparar la animación.'));
+  }
+}
+
 // El contenido de la página de un ejercicio: el título, el enunciado general, las solapas de los módulos (enunciado, resolución y
 // explicación de cada uno) y, debajo, el paso a paso del programa completo. "alCambiar(solapa)" se llama cada vez que se elige una solapa.
 function ejercicioA(examen, ejercicio, alCambiar) {
@@ -413,7 +436,25 @@ function ejercicioA(examen, ejercicio, alCambiar) {
     const enunciadoM = seccionA('Enunciado', { puntos: m.puntos });
     enunciadoM.cuerpo.appendChild(conTexto('p', 'modulo-enunciado', m.enunciado));
     p.appendChild(enunciadoM.caja);
-    const resolucion = seccionA('Resolución', { plegable: true, abierta: true });
+    // El planteo (si el módulo lo tiene): cómo se pensó el algoritmo, sin código ni nombres de variables, con su animación por fases.
+    // Con planteo, la resolución empieza plegada: invita a intentar el código antes de verlo.
+    if (m.planteo) {
+      const planteo = seccionA('Planteo', { plegable: true, abierta: true });
+      planteo.caja.classList.add('planteo');
+      if (m.planteo.logro) {
+        const [antes, despues] = m.planteo.logro.map((t) => '"' + t.replace(/ /g, '␣') + '"');
+        planteo.cuerpo.appendChild(conTexto('p', 'planteo-logro', `Qué hay que lograr: \`${antes}\` → \`${despues}\``));
+      }
+      enunciadoA(planteo.cuerpo, m.planteo.texto);
+      if (m.animacion && m.planteo.fases) {
+        const lugar = nodo('div', 'planteo-animacion');
+        planteo.cuerpo.appendChild(lugar);
+        animacionA(lugar, ejercicio, m, 'planteo');
+      }
+      planteo.cuerpo.appendChild(conTexto('p', 'planteo-invitacion', '¿Puede escribir el código con este planteo? Inténtelo antes de abrir la resolución.'));
+      p.appendChild(planteo.caja);
+    }
+    const resolucion = seccionA('Resolución', { plegable: true, abierta: !m.planteo });
     const archivoM = { nombre: nombreDeModulo(examen, ejercicio, m), texto: archivoDeModulo(examen, ejercicio, m) };
     // (en un ejercicio de varios archivos, el módulo es un pedazo de uno de ellos: se dice cuál y se baja entero)
     if (esMultiple(ejercicio)) resolucion.cuerpo.appendChild(conTexto('p', 'modulo-archivo', `Va en \`${archivoM.nombre}\`.`));
@@ -426,6 +467,16 @@ function ejercicioA(examen, ejercicio, alCambiar) {
       const explicacion = seccionA('Explicación', { plegable: true, abierta: true });
       explicacion.cuerpo.appendChild(conTexto('p', 'modulo-explicacion', m.explicacion));
       p.appendChild(explicacion.caja);
+    }
+    // El seguimiento animado: la misma animación del planteo, con los nombres del código y una vuelta por paso.
+    if (m.animacion && m.seguimiento) {
+      const seguimiento = seccionA('Seguimiento', { plegable: true, abierta: typeof matchMedia === 'function' && matchMedia('(min-width: 700px)').matches });
+      seguimiento.caja.classList.add('seguimiento');
+      if (m.seguimiento.intro) seguimiento.cuerpo.appendChild(conTexto('p', 'seguimiento-intro', m.seguimiento.intro));
+      const lugar = nodo('div', 'planteo-animacion');
+      seguimiento.cuerpo.appendChild(lugar);
+      animacionA(lugar, ejercicio, m, 'seguimiento');
+      p.appendChild(seguimiento.caja);
     }
     // El seguimiento del módulo (cómo cambia el vector, los dígitos...): abierto en pantallas anchas y cerrado en el teléfono.
     if (m.dibujos && m.dibujos.length) {
