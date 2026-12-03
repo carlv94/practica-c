@@ -60,6 +60,87 @@
                 "titulo": "Marcar el final",
                 "texto": "El fin de la cadena va donde marca la que escribe. Lo que queda después quedó de antes y ya no cuenta."
               }
+            ],
+            "caso": "Espacios de más",
+            "detalleCaso": "Espacios al principio, repetidos entre las palabras y al final.",
+            "casos": [
+              {
+                "nombre": "Sin espacios de más",
+                "detalle": "El titular ya está bien escrito: no sobra ningún espacio.",
+                "entrada": "el sol\nGran \n3\n",
+                "logro": [
+                  "el sol",
+                  "el sol"
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "Las dos marcas empiezan en el primer carácter. El titular no tiene espacios de más."
+                },
+                "fases": [
+                  {
+                    "titulo": "Copiar todo",
+                    "texto": "No sobra ningún espacio: no hay espacios al principio, y cuando aparece el espacio, lo último conservado es una letra. Como no se descarta nada, la que lee y la que escribe avanzan siempre juntas: cada carácter se copia en su mismo lugar y queda igual."
+                  },
+                  {
+                    "titulo": "Marcar el final",
+                    "texto": "Lo último conservado es la `l`, no un espacio: no hay nada que quitar. El fin de la cadena se escribe donde ya estaba."
+                  }
+                ]
+              },
+              {
+                "nombre": "Espacios al final",
+                "detalle": "Una palabra seguida de varios espacios.",
+                "entrada": "sol   \nGran \n3\n",
+                "logro": [
+                  "sol   ",
+                  "sol"
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "Las dos marcas empiezan en el primer carácter. Esta vez no hay espacios al principio."
+                },
+                "fases": [
+                  {
+                    "titulo": "Copiar la palabra y el espacio que la sigue",
+                    "texto": "Como no hay espacios al principio, cada carácter se copia en su mismo lugar y queda igual. El primer espacio después de la palabra también se conserva: todavía no se sabe que es el final."
+                  },
+                  {
+                    "titulo": "Buscar el próximo carácter que no sea espacio",
+                    "texto": "Los otros dos espacios están repetidos y sobran. La que lee llega al final del texto sin encontrar otra palabra."
+                  },
+                  {
+                    "titulo": "Quitar el espacio del final",
+                    "texto": "Lo último que se conservó es un espacio: venía del final del titular y sobra. La que escribe retrocede un lugar."
+                  },
+                  {
+                    "titulo": "Marcar el final",
+                    "texto": "El fin de la cadena va donde marca la que escribe, en el cuarto carácter, y pisa el espacio que sobraba."
+                  }
+                ]
+              },
+              {
+                "nombre": "Solo espacios",
+                "detalle": "Un titular de cuatro espacios: no hay ninguna palabra.",
+                "entrada": "    \nGran \n3\n",
+                "logro": [
+                  "    ",
+                  ""
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "Las dos marcas empiezan en el primer carácter. El titular tiene solo espacios."
+                },
+                "fases": [
+                  {
+                    "titulo": "Buscar el primer carácter que no sea espacio",
+                    "texto": "Todavía no se conservó nada, así que todos los espacios sobran. La que lee llega al final del texto y la que escribe no se movió."
+                  },
+                  {
+                    "titulo": "Marcar el final",
+                    "texto": "No se conservó nada, así que no hay un espacio del final que quitar. El fin de la cadena va en el primer carácter: el titular queda vacío."
+                  }
+                ]
+              }
             ]
           },
           "solucion": "  i = 0;\n  j = 0;\n\n  while (titular[i] != '\\0') {\n    if (titular[i] != ' ' || (j > 0 && titular[j - 1] != ' ')) {\n      titular[j] = titular[i];\n      j++;\n    }\n\n    i++;\n  }\n\n  if (j > 0 && titular[j - 1] == ' ') {\n    j--;\n  }\n\n  titular[j] = '\\0';\n  printf(\"Luego de a): \\\"%s\\\"\\n\", titular);",
@@ -108,6 +189,88 @@
               {
                 "titulo": "El resto de la palabra",
                 "texto": "Van en minúscula: la que ya estaba en minúscula queda igual y la otra cambia. La que recorre llega al final del texto y el recorrido termina."
+              }
+            ],
+            "caso": "Mezcladas",
+            "detalleCaso": "Mayúsculas y minúsculas mezcladas: algunas cambian y otras quedan igual.",
+            "casos": [
+              {
+                "nombre": "Todo en mayúsculas",
+                "detalle": "Todas las letras en mayúscula: solo las primeras de cada palabra quedan igual.",
+                "entrada": "EL SOL\nGran \n3\n",
+                "logro": [
+                  "EL SOL",
+                  "El Sol"
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "La que recorre empieza en el primer carácter. Todo el titular está en mayúsculas."
+                },
+                "fases": [
+                  {
+                    "titulo": "La primera letra de la palabra",
+                    "texto": "Es el primer carácter del titular: va en mayúscula. Ya lo estaba, así que queda igual."
+                  },
+                  {
+                    "titulo": "El resto de la palabra y el espacio",
+                    "texto": "La `L` pasa a minúscula. El espacio queda igual."
+                  },
+                  {
+                    "titulo": "La primera letra de la palabra siguiente",
+                    "texto": "El carácter anterior es un espacio: va en mayúscula y queda igual."
+                  },
+                  {
+                    "titulo": "El resto de la palabra",
+                    "texto": "Las dos pasan a minúscula. La que recorre llega al final del texto y el recorrido termina."
+                  }
+                ]
+              },
+              {
+                "nombre": "Con un número",
+                "detalle": "Un titular con un número: un número no tiene mayúscula ni minúscula.",
+                "entrada": "la 9 de julio\nGran \n3\n",
+                "logro": [
+                  "la 9 de julio",
+                  "La 9 De Julio"
+                ],
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "La que recorre empieza en el primer carácter. El titular está en minúsculas y tiene un número."
+                },
+                "fases": [
+                  {
+                    "titulo": "La primera letra de la palabra",
+                    "texto": "Es el primer carácter del titular: la `l` pasa a mayúscula."
+                  },
+                  {
+                    "titulo": "El resto de la palabra y el espacio",
+                    "texto": "La `a` va en minúscula y queda igual, como el espacio."
+                  },
+                  {
+                    "titulo": "El número",
+                    "texto": "Está después de un espacio, así que se trata como el comienzo de una palabra: va en mayúscula. Pero un número no tiene mayúscula: queda igual."
+                  },
+                  {
+                    "titulo": "El espacio",
+                    "texto": "El carácter anterior es el número, no un espacio: va en minúscula y queda igual."
+                  },
+                  {
+                    "titulo": "La primera letra de la palabra siguiente",
+                    "texto": "El carácter anterior es un espacio: la `d` pasa a mayúscula."
+                  },
+                  {
+                    "titulo": "El resto de la palabra y el espacio",
+                    "texto": "La `e` va en minúscula y queda igual, como el espacio."
+                  },
+                  {
+                    "titulo": "La primera letra de la última palabra",
+                    "texto": "El carácter anterior es un espacio: la `j` pasa a mayúscula."
+                  },
+                  {
+                    "titulo": "El resto de la palabra",
+                    "texto": "Van en minúscula y quedan igual. La que recorre llega al final del texto y el recorrido termina."
+                  }
+                ]
               }
             ]
           },

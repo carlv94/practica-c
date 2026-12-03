@@ -166,9 +166,18 @@ export function fasesDesdeTraza(traza, { arreglo, lee, escribe, desde, hasta, ci
   }
   let previo = recortar(estados[estados.length - 1]);
   let desdeFoto = cabezas[cabezas.length - 1];
+  // las casillas escritas entre dos fotos, aunque el valor quede igual (el '\0' que se escribe donde ya habia uno, por ejemplo)
+  const escritasEntre = (de, hasta) => {
+    const s = new Set();
+    for (let k = de + 1; k <= hasta; k++) {
+      for (const c of traza[k].escritas || []) if (c.a === id && c.ruta && c.ruta.length && c.ruta[0] < largo) s.add(c.ruta[0]);
+    }
+    return s;
+  };
   for (const e of despues.map(recortar)) {
-    if (igual(e, previo)) continue;
-    const cambiadas = e.a.map((c, p) => (c !== previo.a[p] ? p : -1)).filter((p) => p >= 0);
+    const escritas = escritasEntre(desdeFoto, e.foto);
+    if (igual(e, previo) && !escritas.size) continue;
+    const cambiadas = [...new Set([...e.a.map((c, p) => (c !== previo.a[p] ? p : -1)).filter((p) => p >= 0), ...escritas])].sort((p, q) => p - q);
     const ev = cambiadas.map((p) => ({ c: 'copia', de: null, a: p, ch: e.a[p] }));
     if (e.r !== previo.r || e.w !== previo.w) ev.push({ c: 'mueve', r: e.r, w: e.w, extras: e.extras });
     // lo que se leyo desde el cambio anterior (la condicion del if que decide este cambio, por ejemplo)
