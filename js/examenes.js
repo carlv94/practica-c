@@ -401,7 +401,7 @@ async function animacionA(lugar, ejercicio, m, modo, caso = null) {
   lugar.replaceChildren(nodo('p', 'mensaje aviso', 'Preparando la animación...'));
   try {
     const [analizador, { ejecutar }, fases] = await Promise.all([cargarAnalizador(), import('./motor/interprete.js'), import('./fases.js')]);
-    const { largo, pasos } = fases.pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }, caso);
+    const { largo, pasos, dibujante } = fases.pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }, caso);
     const a = m.animacion;
     lugar.replaceChildren(
       fases.crearAnimacion({
@@ -413,6 +413,7 @@ async function animacionA(lugar, ejercicio, m, modo, caso = null) {
         rotuloPaso: modo === 'planteo' ? 'Fase' : 'Paso',
         titulo: `${m.titulo}: ${modo === 'planteo' ? 'planteo' : 'seguimiento'}`,
         conTexto,
+        dibujante,
       })
     );
   } catch (e) {

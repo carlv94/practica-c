@@ -16,6 +16,7 @@
 
 import { VELOCIDADES, leerVelocidad, guardarVelocidad } from './motor/reproductor.js';
 import { iconoSvg, ICONOS } from './motor/iconos.js';
+import { pasosDeOrdenamiento, dibujoDeTabla } from './fases-tabla.js';
 
 const PASO = 38; // de una celda a la siguiente, en px
 const NORMAL = VELOCIDADES.find((v) => v.nombre === 'Normal').ms;
@@ -508,6 +509,12 @@ export function pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }, c
   if (!tramo || !tramo.ciclo) throw new Error('el módulo no tiene un ciclo en el programa');
   const res = ejecutar(analizador, ejercicio.programa, { entrada: caso ? caso.entrada : a.entrada, traza: true });
   if (res.error) throw new Error('el programa falla con la entrada de la animación');
+  // un ordenamiento de un arreglo de estructuras: su propio dibujo, la tabla (js/fases-tabla.js)
+  if (a.tipo === 'ordenar') {
+    const fuente = modo === 'planteo' ? { ...(caso || m.planteo), inicio: (caso && caso.inicio) || m.planteo.inicio } : null;
+    const pasos = pasosDeOrdenamiento(res.traza, a, m.solucion, tramo, modo, fuente);
+    return { largo: 0, pasos, dibujante: dibujoDeTabla(a, pasos, modo === 'seguimiento') };
+  }
   if (a.ciclos && modo === 'seguimiento') {
     return pasosDelSeguimientoPorCiclos(res.traza, a, m.solucion, tramo, { ...m.seguimiento, ...((caso && caso.seguimiento) || {}) });
   }
@@ -734,15 +741,18 @@ function resaltarMarcas(raiz) {
 // seguimiento), o null (el planteo). "leyenda": si se explica que color es cada celda. "conTexto(etiqueta, clase, texto)" arma un
 // parrafo con `codigo`. "rotuloPaso": como se cuenta ('Fase' o 'Paso'). "titulo": para el lector de pantalla y la pantalla completa.
 // "unIndice": una sola marca, "la que recorre", que lee y escribe en el lugar (como en capitalizar).
-export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, unIndice = false, rotuloPaso = 'Fase', conTexto, titulo: tituloGeneral = '' }) {
+// "dibujante" (opcional): otro dibujo en lugar de la fila de casillas (como la tabla de un ordenamiento, js/fases-tabla.js), con
+// { ancho, alto, leyenda?: [[clase, texto]], pintar(zona, fase, momento), animar(zona, fase, { espera, factor }) }; los controles son
+// los mismos.
+export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, unIndice = false, rotuloPaso = 'Fase', conTexto, titulo: tituloGeneral = '', dibujante = null }) {
   const conPosiciones = Boolean(nombres);
   // en el seguimiento, una celda de mas a la izquierda: el lugar de un indice que no existe (como "j - 1" cuando j vale 0)
   const corrimiento = conPosiciones ? 1 : 0;
   const ARRIBA = conPosiciones ? 18 : 0; // la fila de las posiciones
   // una o dos filas de casillas (la segunda, como la palabra que se inserta), cada una con sus marcas debajo
   const FILA = 68 + ARRIBA;
-  const dosFilas = pasos.some((p) => p.fase && p.fase.pre && p.fase.pre.b);
-  const ALTO = ARRIBA + 68 + (dosFilas ? FILA : 0);
+  const dosFilas = !dibujante && pasos.some((p) => p.fase && p.fase.pre && p.fase.pre.b);
+  const ALTO = dibujante ? dibujante.alto : ARRIBA + 68 + (dosFilas ? FILA : 0);
   const arribaDe = (fila) => ARRIBA + (fila || 0) * FILA;
 
   const raiz = nodo('div', 'fases');
@@ -751,7 +761,7 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
   if (tituloGeneral) raiz.appendChild(nodo('p', 'fases-titulo-general', tituloGeneral));
   const marco = nodo('div', 'fases-marco');
   const zona = nodo('div', 'fases-zona');
-  const ancho = (largo + corrimiento) * PASO;
+  const ancho = dibujante ? dibujante.ancho : (largo + corrimiento) * PASO;
   zona.style.width = `${ancho}px`;
   zona.style.height = `${ALTO}px`;
   marco.appendChild(zona);
@@ -768,7 +778,9 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
     // el espacio no se ve: se dibuja con un simbolo
     const espacio = nodo('span');
     espacio.append(nodo('span', 'fases-simbolo-espacio', verCelda(' ')), 'un espacio');
-    if (dosFilas) {
+    if (dibujante) {
+      ley.append(...(dibujante.leyenda || []).map(([clase, t]) => item(clase, t)));
+    } else if (dosFilas) {
       ley.append(
         item('fases-punto-lee', 'la que lee'),
         item('fases-punto-escribe', 'la que escribe'),
@@ -1118,15 +1130,25 @@ export function crearAnimacion({ pasos, largo, nombres = null, leyenda = false, 
     if (animado && k > 0 && !sinMovimiento()) {
       animando = true;
       actualizarBotones();
-      const termino = await animar(p.fase, tk);
+      const termino = dibujante
+        ? await animarConDibujante(p.fase, tk)
+        : await animar(p.fase, tk);
       if (tk === ficha) animando = false;
       actualizarBotones();
       return termino;
     }
     animando = false;
-    pintar(p.fase.fin, p.fase.escritas, p.fase);
+    if (dibujante) dibujante.pintar(zona, p.fase, 'fin');
+    else pintar(p.fase.fin, p.fase.escritas, p.fase);
     actualizarBotones();
     return true;
+  }
+
+  // con otro dibujo: el dibujante anima la fase con las esperas de aca (que se detienen y se cortan como las demas)
+  async function animarConDibujante(f, tk) {
+    const termino = await dibujante.animar(zona, f, { espera: (ms) => espera(ms, tk), factor });
+    if (tk === ficha) dibujante.pintar(zona, f, 'fin');
+    return termino && tk === ficha;
   }
 
   const ir = (nuevo, animado = false) => {

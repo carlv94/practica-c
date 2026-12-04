@@ -487,7 +487,121 @@
           "puntos": 10,
           "enunciado": "Ordenar el vector por puntos de mayor a menor. En caso de igualdad de puntos, ordenar por diferencia de gol de mayor a menor.",
           "solucion": "  for (i = 0; i < n - 1; i++) {\n    for (j = 0; j < n - 1 - i; j++) {\n      if (equipos[j].puntos < equipos[j + 1].puntos || (equipos[j].puntos == equipos[j + 1].puntos && equipos[j].difGol < equipos[j + 1].difGol)) {\n        aux = equipos[j];\n        equipos[j] = equipos[j + 1];\n        equipos[j + 1] = aux;\n      }\n    }\n  }",
-          "explicacion": "Es un ordenamiento por burbujeo: en cada pasada se comparan equipos vecinos y se intercambian si están en el orden equivocado. Al terminar cada pasada, el último de los que quedan ya está en su lugar, por eso el `for` de adentro llega cada vez un lugar antes (`n - 1 - i`). Un equipo tiene que ir antes que el siguiente si tiene más puntos o, con los mismos puntos, más diferencia de gol; la condición dice lo contrario, cuándo hay que intercambiarlos. Las estructuras se intercambian completas, con una asignación cada una, usando `aux`. Si dos equipos empatan en puntos y en diferencia de gol, quedan en el orden en que estaban."
+          "explicacion": "Es un ordenamiento por burbujeo: en cada pasada se comparan equipos vecinos y se intercambian si están en el orden equivocado. Al terminar cada pasada, el último de los que quedan ya está en su lugar, por eso el `for` de adentro llega cada vez un lugar antes (`n - 1 - i`). Un equipo tiene que ir antes que el siguiente si tiene más puntos o, con los mismos puntos, más diferencia de gol; la condición dice lo contrario, cuándo hay que intercambiarlos. Las estructuras se intercambian completas, con una asignación cada una, usando `aux`. Si dos equipos empatan en puntos y en diferencia de gol, quedan en el orden en que estaban.",
+          "planteo": {
+            "texto": "Ordenar es dejar arriba al equipo con más puntos y, si dos tienen los mismos puntos, al que tiene más diferencia de gol.\n\nLa idea del burbujeo: recorrer la tabla de arriba hacia abajo comparando cada equipo con el de abajo, y si están en el orden equivocado, intercambiarlos. Un equipo está en el orden equivocado respecto del de abajo si:\n- tiene menos puntos;\n- tiene los mismos puntos y menos diferencia de gol.\n\nEn cada pasada, el peor de los que quedan va bajando, intercambio tras intercambio, hasta el último lugar que falta resolver: al terminar la pasada, ese lugar ya está resuelto y la pasada siguiente llega un lugar antes. Con N equipos alcanza con N − 1 pasadas: cuando todos los de abajo están en su lugar, el primero también.\n\nSi dos equipos empatan en puntos y en diferencia de gol, no se intercambian: quedan en el orden en que estaban.",
+            "inicio": {
+              "titulo": "Al empezar",
+              "texto": "La tabla como quedó después de cargar los equipos, en el orden en que se ingresaron."
+            },
+            "fases": [
+              {
+                "titulo": "Primera pasada",
+                "texto": "Se compara cada equipo con el de abajo, del primer par al último. Juventud Oran y San Martin tienen los mismos puntos, así que decide la diferencia de gol: San Martin tiene más y sube. Al final, El Tribuno, el que menos puntos tiene, quedó en el último lugar: ya está en su lugar."
+              },
+              {
+                "titulo": "Segunda pasada",
+                "texto": "La pasada llega hasta el cuarto lugar: el quinto ya está resuelto. Esta vez San Martin y Juventud Oran ya están en orden. Atletico Norte sube un lugar más y Juventud Oran queda cuarto, en su lugar."
+              },
+              {
+                "titulo": "Tercera pasada",
+                "texto": "Llega hasta el tercer lugar. Atletico Norte, con 15 puntos, pasa por encima de San Martin, que queda tercero."
+              },
+              {
+                "titulo": "Cuarta pasada",
+                "texto": "Solo queda comparar los dos primeros: Los Pumas tiene más puntos que Atletico Norte y no se intercambian. Con el segundo en su lugar, el primero también: la tabla está ordenada."
+              }
+            ],
+            "caso": "Con un empate de puntos",
+            "detalleCaso": "Los 5 equipos del enunciado: Juventud Oran y San Martin empatan en 12 puntos.",
+            "casos": [
+              {
+                "nombre": "Ya ordenada",
+                "detalle": "Tres equipos que ya están ordenados por puntos.",
+                "entrada": "3\nNorte\n3\n0\n0\n6\n1\nSur\n2\n0\n1\n4\n3\nEste\n1\n0\n2\n2\n5\n",
+                "fases": [
+                  {
+                    "titulo": "Primera pasada",
+                    "texto": "Se comparan los dos pares de vecinos y ninguno está en el orden equivocado: no se intercambia nada. Aun así, recién al terminar la pasada se sabe que Este está en su lugar."
+                  },
+                  {
+                    "titulo": "Segunda pasada",
+                    "texto": "Queda un solo par, y también está en orden. El burbujeo no se da cuenta de que la tabla ya estaba ordenada: hace todas las pasadas igual."
+                  }
+                ]
+              },
+              {
+                "nombre": "Empate total",
+                "detalle": "Alfa y Gamma empatan en puntos y en diferencia de gol.",
+                "entrada": "3\nAlfa\n1\n1\n1\n3\n2\nGamma\n1\n1\n0\n2\n1\nBeta\n2\n1\n0\n4\n2\n",
+                "fases": [
+                  {
+                    "titulo": "Primera pasada",
+                    "texto": "Alfa y Gamma empatan en puntos y en diferencia de gol: ninguno está en el orden equivocado, así que no se intercambian. Después, Beta tiene más puntos que Gamma y sube. Gamma queda último, en su lugar."
+                  },
+                  {
+                    "titulo": "Segunda pasada",
+                    "texto": "Beta sube una vez más y queda primero. Alfa y Gamma siguen en el orden en que se ingresaron: un empate total no los cambia de lugar."
+                  }
+                ]
+              },
+              {
+                "nombre": "Al revés",
+                "detalle": "Cuatro equipos ordenados de menos a más puntos: el peor caso.",
+                "entrada": "4\nRio Seco\n0\n1\n2\n1\n5\nLa Loma\n1\n0\n2\n3\n4\nEl Bajo\n2\n0\n1\n5\n3\nVilla Sol\n3\n0\n0\n7\n1\n",
+                "fases": [
+                  {
+                    "titulo": "Primera pasada",
+                    "texto": "Todos los pares están en el orden equivocado: en cada comparación se intercambian, y Rio Seco baja desde el primer lugar hasta el último."
+                  },
+                  {
+                    "titulo": "Segunda pasada",
+                    "texto": "Lo mismo con La Loma, que baja hasta el tercer lugar."
+                  },
+                  {
+                    "titulo": "Tercera pasada",
+                    "texto": "Un solo par, que también se intercambia: la tabla quedó dada vuelta. Es el peor caso: se intercambia en todas las comparaciones."
+                  }
+                ]
+              }
+            ]
+          },
+          "animacion": {
+            "tipo": "ordenar",
+            "arreglo": "equipos",
+            "cantidad": "n",
+            "campos": [
+              {
+                "campo": "nombre",
+                "rotulo": "Equipo"
+              },
+              {
+                "campo": "puntos",
+                "rotulo": "Pts"
+              },
+              {
+                "campo": "difGol",
+                "rotulo": "DG"
+              }
+            ],
+            "criterios": [
+              {
+                "campo": "puntos",
+                "nombre": "los puntos"
+              },
+              {
+                "campo": "difGol",
+                "nombre": "la diferencia de gol"
+              }
+            ],
+            "externo": "i",
+            "interno": "j",
+            "aux": "aux",
+            "entrada": "5\nLos Pumas\n5\n1\n0\n14\n4\nJuventud Oran\n4\n0\n2\n9\n6\nSan Martin\n4\n0\n2\n11\n6\nEl Tribuno\n1\n1\n4\n5\n12\nAtletico Norte\n5\n0\n1\n13\n5\n"
+          },
+          "seguimiento": {
+            "intro": "El mismo caso, con los nombres del código. Cada comparación es un paso, con la condición evaluada; cada intercambio es otro, en tres movimientos a través de `aux`, como en el código; y al terminar cada pasada, un paso más. A la izquierda, los índices; en verde, lo que ya está en su lugar."
+          }
         },
         {
           "id": "c",
