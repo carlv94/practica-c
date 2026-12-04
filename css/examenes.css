@@ -228,6 +228,107 @@
   color: var(--mejora);
 }
 
+/* una tabla de valores (un renglon por elemento): ✓ verde y ✗ gris, como lo que da una condicion en el reproductor */
+.tabla-valores-envoltura {
+  overflow-x: auto;
+}
+.tabla-valores {
+  border-collapse: collapse;
+  margin: 4px 0;
+  /* el mismo fondo que el bloque de código: se despega del fondo azulado de la sección */
+  background: var(--bloque);
+  font: 400 0.95rem Consolas, "Cascadia Mono", Menlo, monospace;
+}
+.tabla-valores th,
+.tabla-valores td {
+  padding: 4px 12px;
+  border: 1px solid var(--borde);
+  text-align: center;
+  white-space: nowrap;
+}
+.tabla-valores th {
+  color: var(--suave);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+.tabla-valores th code {
+  font-size: inherit;
+}
+.tabla-valores .tabla-valores-nombre {
+  text-align: left;
+  font-family: inherit;
+}
+.tabla-valores .tabla-valores-si {
+  color: var(--bien);
+  font-weight: 700;
+}
+.tabla-valores .tabla-valores-no {
+  color: var(--falso);
+  font-weight: 700;
+}
+/* una fila que no es del ejemplo (un caso borde): debajo de una linea punteada */
+.tabla-valores .tabla-valores-aparte td {
+  border-top: 2px dashed var(--suave);
+}
+/* lo que muestra la consola */
+.dibujo-salida {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: var(--codigo);
+  color: var(--salida);
+  font: 400 0.9rem Consolas, "Cascadia Mono", Menlo, monospace;
+}
+
+/* expresiones que se resuelven paso a paso, una al lado de la otra (en el telefono, una debajo de la otra). Todos los recuadros del mismo
+   ancho: columnas fijas de lo que pide la expresion mas larga (19em), sin estirarse para llenar el renglon */
+.dibujo-expresiones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, min(100%, 19em));
+  gap: 12px;
+  margin: 4px 0;
+}
+.dibujo-expresion {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 8px 12px;
+  border: 1.5px solid var(--borde);
+  border-radius: 6px;
+}
+/* el fondo, del color del contorno pero suave */
+.dibujo-expresion-bien {
+  border-color: var(--bien);
+  background: var(--bien-fondo);
+}
+.dibujo-expresion-mal {
+  border-color: var(--error);
+  background: var(--error-fondo);
+}
+.dibujo-expresion-rotulo {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.dibujo-expresion-bien .dibujo-expresion-icono {
+  color: var(--bien);
+}
+.dibujo-expresion-mal .dibujo-expresion-icono {
+  color: var(--error);
+}
+.dibujo-expresion-paso {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  line-height: 1.8;
+  white-space: nowrap;
+}
+.dibujo-expresion-flecha {
+  color: var(--suave);
+}
+
 /* el texto de las secciones: un mismo tamaño */
 .modulo-enunciado,
 .modulo-explicacion,
@@ -387,6 +488,10 @@ summary.seccion-titulo:hover {
   }
   .paginas.paginado > .pagina-activa {
     visibility: visible;
+  }
+  /* mientras el dedo arrastra una página, la vecina entra por el costado: lo que sale del recuadro no se ve */
+  .paginas.arrastrando {
+    overflow-x: clip;
   }
 }
 

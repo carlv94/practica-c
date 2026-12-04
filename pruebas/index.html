@@ -1017,6 +1017,26 @@ import { corregir } from '../js/corrector.js';
                       }
                       continue;
                     }
+                    // una tabla de valores: todas las filas con una celda por columna; lo que muestra la consola, tal cual en la salida
+                    // del programa; y cada fila del ejemplo con ✓ (la condicion dio verdadero) nombrada en esa salida, y las de ✗ no
+                    if (d.tabla) {
+                      const { columnas, filas, aparte = [] } = d.tabla;
+                      if (!Array.isArray(columnas) || !Array.isArray(filas) || !filas.length) throw new Error(en + 'una tabla del módulo ' + mod.id + ' sin columnas o sin filas');
+                      for (const f of [...filas, ...aparte]) if (f.length !== columnas.length) throw new Error(en + 'una fila de una tabla del módulo ' + mod.id + ' no tiene una celda por columna');
+                      if (d.salida != null) {
+                        if (!(x.salida || '').includes(d.salida)) throw new Error(en + 'lo que muestra la consola en una tabla del módulo ' + mod.id + ' no está en la salida del programa');
+                        for (const f of filas) {
+                          const marca = f[f.length - 1];
+                          if (marca !== '✓' && marca !== '✗') continue;
+                          if ((marca === '✓') !== d.salida.split('\n').some((l) => l.startsWith(f[0] + ' '))) throw new Error(en + 'en una tabla del módulo ' + mod.id + ', ' + f[0] + ' tiene ' + marca + ' y la consola dice otra cosa');
+                        }
+                      }
+                      continue;
+                    }
+                    if (d.expresiones) {
+                      if (!Array.isArray(d.expresiones) || !d.expresiones.length || d.expresiones.some((e) => !e.rotulo || !Array.isArray(e.pasos) || e.pasos.length < 2)) throw new Error(en + 'unas expresiones del módulo ' + mod.id + ' sin rótulo o con menos de dos pasos');
+                      continue;
+                    }
                     const largo = d.digitos != null ? String(d.digitos).length : Array.isArray(d.valores) ? d.valores.length : -1;
                     if (largo < 0) throw new Error(en + 'un dibujo del módulo ' + mod.id + ' sin valores, dígitos ni fichas');
                     if (d.indices && d.indices.length !== largo) throw new Error(en + 'un dibujo del módulo ' + mod.id + ' con distinta cantidad de índices y de valores');

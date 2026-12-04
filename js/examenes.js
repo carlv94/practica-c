@@ -5,7 +5,7 @@
 // Qué exámenes hay lo dice examenes/indice.json; cada uno es un archivo (examenes/2026-c2-parcial-2.json) con esta forma:
 //   { id, titulo, detalle, fecha, visibleDesde,
 //     ejercicios: [{ id, titulo, puntos, resumen?, enunciado, codigoDado?, continua?, ejemplo? (el "Por ejemplo" del examen), dibujos?: [{ titulo, valores }],
-//                    modulos: [{ id, titulo, puntos, enunciado, solucion, explicacion, tituloDibujos?, introDibujos?, dibujos?: [{ titulo, valores | digitos, indices?, marca?, texto? }] }],
+//                    modulos: [{ id, titulo, puntos, enunciado, solucion, explicacion, tituloDibujos?, introDibujos?, dibujos?: [{ titulo, valores | digitos | fichas | tabla | expresiones, indices?, marca?, salida?, texto? }] }],
 //                    programa, entrada, salida?, nota? }] }
 // "programa" es el programa completo que se ejecuta paso a paso, y cada "solucion" tiene que estar escrita igual adentro (lo comprueba
 // pruebas/index.html). "visibleDesde" (AAAA-MM-DD) esconde el examen de la lista hasta esa fecha, salvo en el modo docente o en esta PC.
@@ -173,9 +173,73 @@ function fichaA(ficha) {
 // o fichas de datos ("fichas": [{ titulo, campos: [{ nombre, ejemplo? }], resaltar? }], una al lado de la otra si caben) o los dígitos
 // de un número ("digitos": '4732', sin casillas, con "aportes" opcional: lo que suma cada dígito, debajo de él). "marca" (un número o una lista)
 // son las casillas o los dígitos que se están tocando.
+// Una tabla de valores ("tabla": { columnas, filas, aparte? }): una fila por elemento; una celda "✓" o "✗" es lo que dio una condicion
+// (verde o gris, como en el reproductor). "aparte": filas que no son del ejemplo (un caso borde), debajo de una linea punteada.
+// "salida" (opcional): lo que muestra la consola.
+function tablaA(caja, dibujo) {
+  const { columnas, filas, aparte = [] } = dibujo.tabla;
+  const envoltura = nodo('div', 'tabla-valores-envoltura');
+  const tabla = nodo('table', 'tabla-valores');
+  const cabeza = nodo('tr');
+  for (const c of columnas) cabeza.appendChild(conTexto('th', null, c));
+  tabla.appendChild(nodo('thead')).appendChild(cabeza);
+  const cuerpo = tabla.appendChild(nodo('tbody'));
+  const filaA = (valores, clase) => {
+    const tr = nodo('tr', clase);
+    valores.forEach((v, k) => {
+      const td = nodo('td', k === 0 ? 'tabla-valores-nombre' : v === '✓' ? 'tabla-valores-si' : v === '✗' ? 'tabla-valores-no' : null, v);
+      if (v === '✓' || v === '✗') td.setAttribute('aria-label', v === '✓' ? 'verdadero' : 'falso');
+      tr.appendChild(td);
+    });
+    cuerpo.appendChild(tr);
+  };
+  filas.forEach((f) => filaA(f));
+  aparte.forEach((f, k) => filaA(f, k === 0 ? 'tabla-valores-aparte' : null));
+  envoltura.appendChild(tabla);
+  caja.appendChild(envoltura);
+  if (dibujo.salida != null) {
+    const consola = nodo('pre', 'dibujo-salida', dibujo.salida);
+    consola.setAttribute('aria-label', 'Lo que muestra la consola');
+    caja.appendChild(consola);
+  }
+}
+
+// Expresiones que se resuelven paso a paso ("expresiones": [{ rotulo, pasos, bien }]), una al lado de la otra: cada paso, debajo del
+// anterior; "bien" (true o false) marca la que es correcta y las que no.
+function expresionesA(caja, dibujo) {
+  const fila = nodo('div', 'dibujo-expresiones');
+  for (const x of dibujo.expresiones) {
+    const columna = nodo('div', 'dibujo-expresion' + (x.bien === true ? ' dibujo-expresion-bien' : x.bien === false ? ' dibujo-expresion-mal' : ''));
+    const rotulo = conTexto('p', 'dibujo-expresion-rotulo', x.rotulo);
+    if (x.bien != null) {
+      const icono = nodo('span', 'dibujo-expresion-icono', x.bien ? '✓' : '✗');
+      icono.setAttribute('role', 'img');
+      icono.setAttribute('aria-label', x.bien ? 'correcto' : 'incorrecto');
+      rotulo.prepend(icono, ' ');
+    }
+    columna.appendChild(rotulo);
+    x.pasos.forEach((p, k) => {
+      const linea = nodo('div', 'dibujo-expresion-paso');
+      if (k > 0) linea.appendChild(nodo('span', 'dibujo-expresion-flecha', '→'));
+      linea.appendChild(nodo('code', null, p));
+      columna.appendChild(linea);
+    });
+    fila.appendChild(columna);
+  }
+  caja.appendChild(fila);
+}
+
 function arregloA(contenedor, dibujo) {
   const caja = nodo('div', 'dibujo-arreglo');
   if (dibujo.titulo) caja.appendChild(conTexto('p', 'titulo-figura', dibujo.titulo));
+  if (dibujo.tabla || dibujo.expresiones) {
+    if (dibujo.tabla) tablaA(caja, dibujo);
+    else expresionesA(caja, dibujo);
+    // (el texto puede tener varios parrafos, separados por un renglon en blanco)
+    for (const parrafo of (dibujo.texto || '').split(/\n\s*\n/)) if (parrafo.trim()) caja.appendChild(conTexto('p', 'texto-figura', parrafo.trim()));
+    contenedor.appendChild(caja);
+    return caja;
+  }
   const marcadas = [].concat(dibujo.marca ?? []);
   const fila = nodo('div', dibujo.fichas ? (dibujo.fichas.length > 1 ? 'fichas-en-fila' : 'fichas-solas') : dibujo.digitos != null ? 'digitos' : 'arreglo');
   const sinTildes = (dibujo.titulo || (dibujo.fichas ? 'Fichas' : dibujo.digitos != null ? 'Dígitos' : 'Arreglo')).replace(/`/g, '');
@@ -268,15 +332,109 @@ function paginarA(cuerpo, paginas) {
     if (ev.key === 'ArrowLeft') ir(actual - 1);
     else if (ev.key === 'ArrowRight') ir(actual + 1);
   });
-  // deslizar el dedo
-  let inicioX = null;
-  contenedor.addEventListener('touchstart', (ev) => (inicioX = ev.touches[0].clientX), { passive: true });
-  contenedor.addEventListener('touchend', (ev) => {
-    if (inicioX === null || !(angosta.matches && deAUno)) return;
-    const dx = ev.changedTouches[0].clientX - inicioX;
-    inicioX = null;
-    if (Math.abs(dx) > 50) ir(actual + (dx < 0 ? 1 : -1));
-  });
+  // Deslizar el dedo: la página sigue al dedo y deja ver la vecina; pasado un cuarto del ancho (o con un golpe rápido) pasa a ella, y si
+  // no, vuelve a su lugar. Si el toque empieza sobre algo que se desplaza de costado (un dibujo más ancho que la pantalla), el gesto lo
+  // desplaza; solo arrastra la página si ese dibujo ya estaba en el borde y el dedo sigue empujando hacia afuera. Un gesto más vertical
+  // que horizontal es para bajar por la página y no hace nada.
+  const quieto = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const SEPARACION = 16;
+  const desplazableDe = (el) => {
+    for (; el && el !== contenedor; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return el;
+    }
+    return null;
+  };
+  let gesto = null;
+  let animando = false;
+  const mover = (el, x, transicion) => {
+    el.style.transition = transicion ? 'transform 220ms ease-out' : 'none';
+    el.style.transform = `translateX(${x}px)`;
+  };
+  const soltarEstilos = (...els) => {
+    for (const el of els) {
+      if (!el) continue;
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.visibility = '';
+    }
+    contenedor.classList.remove('arrastrando');
+  };
+  contenedor.addEventListener(
+    'touchstart',
+    (ev) => {
+      gesto = null;
+      if (animando || ev.touches.length !== 1 || !(angosta.matches && deAUno)) return;
+      const d = desplazableDe(ev.target);
+      gesto = {
+        x: ev.touches[0].clientX,
+        y: ev.touches[0].clientY,
+        t: Date.now(),
+        estado: 'indeciso',
+        // dónde estaba el dibujo ancho al empezar: solo el borde al que se llegó deja arrastrar la página
+        alPrincipio: !d || d.scrollLeft <= 1,
+        alFinal: !d || d.scrollLeft >= d.scrollWidth - d.clientWidth - 1,
+      };
+    },
+    { passive: true }
+  );
+  contenedor.addEventListener(
+    'touchmove',
+    (ev) => {
+      if (!gesto || gesto.estado === 'no') return;
+      const dx = ev.touches[0].clientX - gesto.x;
+      const dy = ev.touches[0].clientY - gesto.y;
+      if (gesto.estado === 'indeciso') {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+        // vertical, o hacia un lado en que el dibujo ancho todavía se puede desplazar: no es para pasar de página
+        if (Math.abs(dx) <= Math.abs(dy) || (dx < 0 && !gesto.alFinal) || (dx > 0 && !gesto.alPrincipio)) {
+          gesto.estado = 'no';
+          return;
+        }
+        gesto.estado = 'arrastra';
+        gesto.k = actual + (dx < 0 ? 1 : -1);
+        gesto.ancho = contenedor.clientWidth + SEPARACION;
+        gesto.esta = paginas[actual];
+        gesto.vecina = paginas[gesto.k] || null;
+        contenedor.classList.add('arrastrando');
+        if (gesto.vecina) gesto.vecina.style.visibility = 'visible';
+      }
+      gesto.dx = dx;
+      if (!gesto.vecina) {
+        // no hay página de ese lado: se resiste
+        mover(gesto.esta, dx / 4);
+        return;
+      }
+      mover(gesto.esta, dx);
+      mover(gesto.vecina, dx + (gesto.k > actual ? gesto.ancho : -gesto.ancho));
+    },
+    { passive: true }
+  );
+  const terminar = () => {
+    const g = gesto;
+    gesto = null;
+    if (!g || g.estado !== 'arrastra') return;
+    const dx = g.dx || 0;
+    const rapido = Math.abs(dx) > 50 && Date.now() - g.t < 300;
+    const pasa = g.vecina && (Math.abs(dx) > g.ancho / 4 || rapido);
+    const fin = () => {
+      if (pasa) ir(g.k);
+      soltarEstilos(g.esta, g.vecina);
+      animando = false;
+    };
+    if (quieto.matches) return fin();
+    animando = true;
+    const lado = g.k > actual ? g.ancho : -g.ancho;
+    if (pasa) {
+      mover(g.esta, -lado, true);
+      mover(g.vecina, 0, true);
+    } else {
+      mover(g.esta, 0, true);
+      if (g.vecina) mover(g.vecina, lado, true);
+    }
+    setTimeout(fin, 240);
+  };
+  contenedor.addEventListener('touchend', terminar);
+  contenedor.addEventListener('touchcancel', terminar);
   if (angosta.addEventListener) angosta.addEventListener('change', aplicar);
   cuerpo.append(barra, contenedor);
   aplicar();

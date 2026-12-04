@@ -609,7 +609,115 @@
           "puntos": 8,
           "enunciado": "Mostrar la tabla de posiciones completa y listar los equipos con altas probabilidades de salir campeones, que son aquellos cuya efectividad supera el 70%, calculada como: *efectividad = puntos / (pj * 3) * 100*.",
           "solucion": "  printf(\"\\nTabla de posiciones\\n\");\n  printf(\"Pos Equipo PJ PG PE PP GF GC DG Pts\\n\");\n\n  for (i = 0; i < n; i++) {\n    printf(\"%d %s %d %d %d %d %d %d %d %d\\n\", i + 1, equipos[i].nombre, equipos[i].pj, equipos[i].pg, equipos[i].pe, equipos[i].pp, equipos[i].gf, equipos[i].gc, equipos[i].difGol, equipos[i].puntos);\n  }\n\n  printf(\"\\nCon altas probabilidades de salir campeones:\\n\");\n\n  for (i = 0; i < n; i++) {\n    efectividad = (float) equipos[i].puntos / (equipos[i].pj * 3) * 100;\n\n    if (efectividad > 70) {\n      printf(\"%s (%.1f%%)\\n\", equipos[i].nombre, efectividad);\n    }\n  }",
-          "explicacion": "La tabla se muestra recorriendo el vector ya ordenado, así que la posición de cada equipo es `i + 1`. En la efectividad hay una trampa: `puntos` y `pj * 3` son enteros, y la división entre enteros descarta los decimales (`16 / 18` da 0, y la efectividad saldría 0). Por eso `puntos` se convierte a `float` antes de dividir: `(float) equipos[i].puntos`. Como todos jugaron al menos un partido, `pj * 3` nunca es 0. En el `printf`, `%%` muestra el signo de porcentaje."
+          "explicacion": "La tabla se muestra recorriendo el vector ya ordenado, así que la posición de cada equipo es `i + 1`. En la efectividad hay una trampa: `puntos` y `pj * 3` son enteros, y la división entre enteros descarta los decimales (`16 / 18` da 0, y la efectividad saldría 0). Por eso `puntos` se convierte a `float` antes de dividir: `(float) equipos[i].puntos`. Como todos jugaron al menos un partido, `pj * 3` nunca es 0. En el `printf`, `%%` muestra el signo de porcentaje.",
+          "tituloDibujos": "Cómo se calcula la efectividad",
+          "introDibujos": "Dos dibujos: los candidatos que salen del ejemplo, con un caso borde, y la cuenta de la efectividad hecha paso a paso, con y sin el `(float)`.",
+          "dibujos": [
+            {
+              "titulo": "La efectividad de cada equipo, en el orden de la tabla ya ordenada:",
+              "tabla": {
+                "columnas": [
+                  "Equipo",
+                  "`puntos`",
+                  "`pj`",
+                  "`pj * 3`",
+                  "`efectividad`",
+                  "`> 70`"
+                ],
+                "filas": [
+                  [
+                    "Los Pumas",
+                    "16",
+                    "6",
+                    "18",
+                    "88.9",
+                    "✓"
+                  ],
+                  [
+                    "Atletico Norte",
+                    "15",
+                    "6",
+                    "18",
+                    "83.3",
+                    "✓"
+                  ],
+                  [
+                    "San Martin",
+                    "12",
+                    "6",
+                    "18",
+                    "66.7",
+                    "✗"
+                  ],
+                  [
+                    "Juventud Oran",
+                    "12",
+                    "6",
+                    "18",
+                    "66.7",
+                    "✗"
+                  ],
+                  [
+                    "El Tribuno",
+                    "4",
+                    "6",
+                    "18",
+                    "22.2",
+                    "✗"
+                  ]
+                ],
+                "aparte": [
+                  [
+                    "Otro equipo",
+                    "21",
+                    "10",
+                    "30",
+                    "70.0",
+                    "✗"
+                  ]
+                ]
+              },
+              "salida": "Con altas probabilidades de salir campeones:\nLos Pumas (88.9%)\nAtletico Norte (83.3%)",
+              "texto": "La efectividad, con un decimal como la muestra el `printf`. Solo se muestran los equipos con ✓: la condición se evalúa para todos, pero el `printf` está dentro del `if`.\n\nLa última fila no es del ejemplo: un equipo con 21 puntos en 10 partidos tiene una efectividad de exactamente 70.0, y 70 no supera 70. Con `>` queda afuera; con `>=` entraría."
+            },
+            {
+              "titulo": "La cuenta de Los Pumas (16 puntos en 6 partidos), resuelta paso a paso:",
+              "expresiones": [
+                {
+                  "rotulo": "Con el `(float)`, como en la solución",
+                  "bien": true,
+                  "pasos": [
+                    "(float) 16 / (6 * 3) * 100",
+                    "16.0 / 18 * 100",
+                    "0.888… * 100",
+                    "88.888…"
+                  ]
+                },
+                {
+                  "rotulo": "Sin el `(float)`",
+                  "bien": false,
+                  "pasos": [
+                    "16 / (6 * 3) * 100",
+                    "16 / 18 * 100",
+                    "0 * 100",
+                    "0"
+                  ]
+                },
+                {
+                  "rotulo": "Con el `(float)` sobre la división",
+                  "bien": false,
+                  "pasos": [
+                    "(float) (16 / (6 * 3)) * 100",
+                    "(float) (16 / 18) * 100",
+                    "(float) 0 * 100",
+                    "0.0 * 100",
+                    "0.0"
+                  ]
+                }
+              ],
+              "texto": "El `(float)` se aplica a lo que tiene inmediatamente a su derecha, antes que la división: convierte 16 en 16.0, y una división con un `float` da decimales.\n\nSin el `(float)`, `16 / 18` es una división entre enteros: da 0 y los decimales se pierden. Después, `0 * 100` es 0, y ningún equipo supera el 70.\n\nCon el `(float)` sobre la división pasa lo mismo: primero se hace `16 / 18` entre enteros, que da 0, y recién después se convierte el 0 en 0.0. El cast llega tarde."
+            }
+          ]
         }
       ],
       "programa": "#include <stdio.h>\n\ntypedef char CADENA[31];\ntypedef struct {\n  CADENA nombre;\n  int pj, pg, pe, pp; // jugados, ganados, empatados, perdidos\n  int gf, gc; // goles a favor y en contra\n  int puntos;\n  int difGol;\n} EQUIPO;\n\nint main() {\n  EQUIPO equipos[20];\n  EQUIPO aux;\n  int n;\n  int i;\n  int j;\n  float efectividad;\n\n  /* a) Cargar los equipos */\n  do {\n    printf(\"Cantidad de equipos (2 a 20): \");\n    scanf(\"%d\", &n);\n  } while (n < 2 || n > 20);\n\n  for (i = 0; i < n; i++) {\n    while (getchar() != '\\n');\n    printf(\"Nombre del equipo %d: \", i + 1);\n    gets(equipos[i].nombre);\n    printf(\"Partidos ganados: \");\n    scanf(\"%d\", &equipos[i].pg);\n    printf(\"Partidos empatados: \");\n    scanf(\"%d\", &equipos[i].pe);\n    printf(\"Partidos perdidos: \");\n    scanf(\"%d\", &equipos[i].pp);\n    printf(\"Goles a favor: \");\n    scanf(\"%d\", &equipos[i].gf);\n    printf(\"Goles en contra: \");\n    scanf(\"%d\", &equipos[i].gc);\n    equipos[i].pj = equipos[i].pg + equipos[i].pe + equipos[i].pp;\n    equipos[i].puntos = 3 * equipos[i].pg + equipos[i].pe;\n    equipos[i].difGol = equipos[i].gf - equipos[i].gc;\n  }\n\n  /* b) Ordenar por puntos y por diferencia de gol */\n  for (i = 0; i < n - 1; i++) {\n    for (j = 0; j < n - 1 - i; j++) {\n      if (equipos[j].puntos < equipos[j + 1].puntos || (equipos[j].puntos == equipos[j + 1].puntos && equipos[j].difGol < equipos[j + 1].difGol)) {\n        aux = equipos[j];\n        equipos[j] = equipos[j + 1];\n        equipos[j + 1] = aux;\n      }\n    }\n  }\n\n  /* c) Mostrar la tabla y los candidatos */\n  printf(\"\\nTabla de posiciones\\n\");\n  printf(\"Pos Equipo PJ PG PE PP GF GC DG Pts\\n\");\n\n  for (i = 0; i < n; i++) {\n    printf(\"%d %s %d %d %d %d %d %d %d %d\\n\", i + 1, equipos[i].nombre, equipos[i].pj, equipos[i].pg, equipos[i].pe, equipos[i].pp, equipos[i].gf, equipos[i].gc, equipos[i].difGol, equipos[i].puntos);\n  }\n\n  printf(\"\\nCon altas probabilidades de salir campeones:\\n\");\n\n  for (i = 0; i < n; i++) {\n    efectividad = (float) equipos[i].puntos / (equipos[i].pj * 3) * 100;\n\n    if (efectividad > 70) {\n      printf(\"%s (%.1f%%)\\n\", equipos[i].nombre, efectividad);\n    }\n  }\n\n  return 0;\n}\n",
