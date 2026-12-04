@@ -153,7 +153,7 @@
             "entrada": "  el   sol \nNuevas \n20\n"
           },
           "seguimiento": {
-            "intro": "El mismo ejemplo, ahora con los nombres del código: en cada vuelta, primero se copia (si corresponde) y después avanzan los índices y se mira la casilla siguiente. ␣ marca un espacio y, en amarillo, lo que se acaba de escribir."
+            "intro": "El mismo caso, ahora con los nombres del código: en cada vuelta, primero se copia (si corresponde) y después avanzan los índices y se mira la casilla siguiente. ␣ marca un espacio y, en amarillo, lo que se acaba de escribir."
           }
         },
         {
@@ -327,6 +327,11 @@
             "casos": [
               {
                 "nombre": "Posición 0",
+                "seguimiento": {
+                  "inicio": "Arriba, `titular` como lo dejó b), con los restos de a) después del `'\\0'`; abajo, `palabra`, leída con `gets` (con su espacio). `pos`, leída con `scanf`, es la posición del titular donde se inserta la palabra: vale 0, donde ahora está la `E`.",
+                  "ciclos": [{}, {}, {"antes": "`pos` vale 0, que no es mayor que `largo` (6): el `if` no lo cambia."}],
+                  "final": "La palabra ocupa las posiciones 0 a 4 y el `'\\0'` que se corrió a la posición 11 cierra la cadena: `titular` es `\"Gran El Sol\"`."
+                },
                 "detalle": "Palabra \"Gran␣\" y posición 0: la palabra va al principio.",
                 "entrada": "  eL   SoL \nGran \n0\n",
                 "logro": [
@@ -358,6 +363,11 @@
               },
               {
                 "nombre": "Posición 20",
+                "seguimiento": {
+                  "inicio": "Arriba, `titular` como lo dejó b), con los restos de a) después del `'\\0'`; abajo, `palabra`, leída con `gets` (con su espacio adelante). `pos`, leída con `scanf`, es la posición del titular donde se inserta la palabra: vale 20, más allá del final del titular (por eso no tiene marca).",
+                  "ciclos": [{}, {}, {"antes": "`pos` vale 20, que es mayor que `largo` (6): el `if` lo cambia por 6, y la palabra va al final."}],
+                  "final": "La palabra ocupa las posiciones 6 a 10 y el `'\\0'` que se corrió a la posición 11 cierra la cadena: `titular` es `\"El Sol Gran\"`."
+                },
                 "detalle": "Palabra \"␣Gran\" (con el espacio adelante, para separarla) y posición 20, mayor que el largo: la palabra va al final.",
                 "entrada": "  eL   SoL \n Gran\n20\n",
                 "logro": [
@@ -389,6 +399,10 @@
               },
               {
                 "nombre": "Posición −1",
+                "seguimiento": {
+                  "inicio": "Arriba, `titular` como lo dejó b), con los restos de a) después del `'\\0'`; abajo, `palabra`, leída con `gets` (con su espacio). `pos`, leída con `scanf`, vale -1 (por eso no tiene marca): es negativa.",
+                  "final": "Como `pos < 0` es verdadero, se ejecuta la rama del `if` que muestra el aviso y no se entra a ninguno de los ciclos: `titular` sigue siendo `\"El Sol\"`."
+                },
                 "detalle": "Palabra \"Gran␣\" y posición −1, negativa: no se inserta.",
                 "entrada": "  eL   SoL \nGran \n-1\n",
                 "logro": [

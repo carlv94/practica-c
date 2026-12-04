@@ -1045,6 +1045,8 @@ import { corregir } from '../js/corrector.js';
                       if (!caso.nombre || !caso.entrada || !caso.fases) throw new Error(en + 'un caso del planteo del módulo ' + mod.id + ' sin nombre, entrada o fases');
                       try {
                         pasosDeAnimacion(x, mod, 'planteo', { analizador, ejecutar }, caso);
+                        // el seguimiento ofrece los mismos casos
+                        if (mod.seguimiento) pasosDeAnimacion(x, mod, 'seguimiento', { analizador, ejecutar }, caso);
                       } catch (error) {
                         throw new Error(en + 'el caso "' + caso.nombre + '" del módulo ' + mod.id + ': ' + error.message);
                       }

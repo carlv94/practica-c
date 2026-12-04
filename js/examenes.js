@@ -421,10 +421,10 @@ async function animacionA(lugar, ejercicio, m, modo, caso = null) {
   }
 }
 
-// Los casos del planteo: el ejemplo ("planteo.caso", su nombre) y los de "planteo.casos" ({ nombre, detalle?, entrada, logro, inicio?, fases }).
-// Elegir uno cambia la animación de "lugar" y la línea que dice qué entra y qué sale.
+// Los casos del planteo: el ejemplo ("planteo.caso", su nombre) y los de "planteo.casos" ({ nombre, detalle?, entrada, logro, inicio?, fases,
+// seguimiento? }). Elegir uno cambia la animación de "lugar" (del planteo o del seguimiento, según "modo") y la línea que dice qué entra y qué sale.
 const comillas = (t) => '"' + t.replace(/ /g, '␣') + '"';
-function casosA(lugar, ejercicio, m) {
+function casosA(lugar, ejercicio, m, modo = 'planteo') {
   const caja = nodo('div', 'planteo-casos');
   const fila = nodo('label', 'planteo-casos-fila');
   fila.appendChild(nodo('span', 'planteo-casos-rotulo', 'Probar con:'));
@@ -444,7 +444,7 @@ function casosA(lugar, ejercicio, m) {
     detalle.replaceChildren();
     if (c.detalle) detalle.appendChild(conTexto('p', null, c.detalle));
     if (c.logro) detalle.appendChild(conTexto('p', 'planteo-logro', `\`${comillas(c.logro[0])}\` → \`${comillas(c.logro[1])}\``));
-    if (lugar.isConnected) animacionA(lugar, ejercicio, m, 'planteo', c.ejemplo ? null : c);
+    if (lugar.isConnected) animacionA(lugar, ejercicio, m, modo, c.ejemplo ? null : c);
   }
   caja.append(fila, detalle);
   elegir(0);
@@ -521,6 +521,8 @@ function ejercicioA(examen, ejercicio, alCambiar) {
       seguimiento.caja.classList.add('seguimiento');
       if (m.seguimiento.intro) seguimiento.cuerpo.appendChild(conTexto('p', 'seguimiento-intro', m.seguimiento.intro));
       const lugar = nodo('div', 'planteo-animacion');
+      // los mismos casos del planteo, ahora con los nombres del código
+      if (m.planteo && m.planteo.casos && m.planteo.casos.length) seguimiento.cuerpo.appendChild(casosA(lugar, ejercicio, m, 'seguimiento'));
       seguimiento.cuerpo.appendChild(lugar);
       animacionA(lugar, ejercicio, m, 'seguimiento');
       p.appendChild(seguimiento.caja);

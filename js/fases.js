@@ -313,7 +313,7 @@ function recorridoPorCiclos(traza, a, solucion, tramo) {
       }
       return [...posiciones];
     });
-    return { cabezas, estados, escritas, config: a.ciclos[n], codigo: c.codigo };
+    return { n, cabezas, estados, escritas, config: a.ciclos[n], codigo: c.codigo };
   });
   // los ciclos por los que no pasa la ejecucion (con una posicion negativa, por ejemplo, no corre ninguno) no tienen fase
   const corridos = porCiclo.filter((c) => c.cabezas.length);
@@ -385,8 +385,7 @@ export function fasesPorCiclos(traza, a, solucion, tramo) {
 // antes y despues de los ciclos), y en cada ciclo "titulo", "accion" (como "correr") y, opcionales, "antes" (lo que paso antes del
 // ciclo, como el if que acomoda pos) y "resultado" (lo que significa el valor con que termina un ciclo que cuenta).
 export function pasosDelSeguimientoPorCiclos(traza, a, solucion, tramo, seg = {}) {
-  const { porCiclo, largo, recortar } = recorridoPorCiclos(traza, a, solucion, tramo);
-  if (!porCiclo.length) throw new Error('la ejecución no pasa por ningún ciclo del módulo');
+  const { porCiclo, base, largo, recortar } = recorridoPorCiclos(traza, a, solucion, tramo);
   const n = (t) => `${BT}${t}${BT}`;
   const filaDe = (e, f) => (f === 1 ? e.b : e.a);
   const casilla = (f, k) => n(`${a.filas[f]}[${k}]`);
@@ -423,15 +422,17 @@ export function pasosDelSeguimientoPorCiclos(traza, a, solucion, tramo, seg = {}
     return `${n(n0)} pasa a ${v0}${resto.map(([t, v]) => ` y ${n(t)}, a ${v}`).join('')}`;
   };
 
-  const e0 = recortar(porCiclo[0].estados[0]);
+  // (si la ejecucion no pasa por ningun ciclo, como con una posicion negativa, queda "Al empezar" y, si hay, "Al terminar")
+  const e0 = recortar(porCiclo.length ? porCiclo[0].estados[0] : base);
   // "seguimiento.marcasInicio": variables que se presentan al empezar con una marca hueca y gris en la fila de arriba (como "pos": donde
-  // va la palabra); solo en ese paso, porque despues las casillas las recorren las marcas de los ciclos
+  // va la palabra); solo en ese paso, porque despues las casillas las recorren las marcas de los ciclos. Solo si senalan una casilla.
   const marcasInicio = (seg.marcasInicio || []).map((t) => ({ texto: t, k: evaluarIndice(t, (v) => e0.vals[v]), clase: 'fases-neutra' }));
-  const inicio = { ...e0, r: null, w: null, extras: marcasInicio.filter((x) => x.k != null) };
+  const inicio = { ...e0, r: null, w: null, extras: marcasInicio.filter((x) => x.k != null && x.k >= 0 && x.k < largo) };
   const pasos = [{ titulo: 'Al empezar', texto: seg.inicio || '', fase: { tipo: 'inicio', ev: [], pre: inicio, fin: inicio, escritas: [] } }];
   let previo = inicio;
   for (const c of porCiclo) {
-    const cfg = c.config;
+    // "seguimiento.ciclos" (de un caso): textos de cada ciclo que reemplazan los de "animacion.ciclos" ({ antes?, resultado? }, por orden)
+    const cfg = { ...c.config, ...((seg.ciclos || [])[c.n] || {}) };
     const E = c.estados.map(recortar);
     const ultimo = E[E.length - 1];
     const titulo = cfg.titulo || 'Ciclo';
@@ -498,15 +499,18 @@ export function tramoDeModulo(programa, solucion) {
 
 // Las fases de la animación de un módulo, sacadas de la ejecución real del programa con la entrada del ejemplo ("animacion.entrada").
 // "modo": 'planteo' (rachas de vueltas del mismo tipo, con los textos del planteo) o 'seguimiento' (una vuelta por paso, con nombres).
-// "caso" (solo en el planteo): uno de "planteo.casos", { nombre, entrada, logro, inicio?, fases }, con su propia entrada y sus textos;
-// sin caso, el ejemplo del planteo (la entrada de "animacion" y los textos de "planteo").
+// "caso": uno de "planteo.casos", { nombre, entrada, logro, inicio?, fases, seguimiento? }, con su propia entrada y sus textos; sin caso,
+// el ejemplo del planteo (la entrada de "animacion" y los textos de "planteo"). En el seguimiento, los pasos y sus textos salen de la
+// ejecucion; con varios ciclos, "caso.seguimiento" ({ inicio?, final?, marcasInicio? }) reemplaza los textos fijos de "seguimiento".
 export function pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }, caso = null) {
   const a = m.animacion;
   const tramo = tramoDeModulo(ejercicio.programa, m.solucion);
   if (!tramo || !tramo.ciclo) throw new Error('el módulo no tiene un ciclo en el programa');
   const res = ejecutar(analizador, ejercicio.programa, { entrada: caso ? caso.entrada : a.entrada, traza: true });
   if (res.error) throw new Error('el programa falla con la entrada de la animación');
-  if (a.ciclos && modo === 'seguimiento') return pasosDelSeguimientoPorCiclos(res.traza, a, m.solucion, tramo, m.seguimiento);
+  if (a.ciclos && modo === 'seguimiento') {
+    return pasosDelSeguimientoPorCiclos(res.traza, a, m.solucion, tramo, { ...m.seguimiento, ...((caso && caso.seguimiento) || {}) });
+  }
   const { largo, fases } = a.ciclos
     ? fasesPorCiclos(res.traza, a, m.solucion, tramo)
     : fasesDesdeTraza(res.traza, { ...a, ...tramo, porVuelta: modo === 'seguimiento' });
@@ -660,7 +664,12 @@ export function textoDeSeguimiento(f, { arreglo, lee, escribe, compara }, largo 
   const sobreExtras = () =>
     (e.extras || [])
       .map((x) => {
-        if (x.k < 0) return ` En esta vuelta, ${BT}${x.texto}${BT} era ${x.k}: esa posición no existe, y el código no la usa.`;
+        if (x.k < 0) {
+          // (despues del ciclo ya no hay vuelta: se dice cuanto vale ahora)
+          return f.tipo === 'despues'
+            ? ` ${BT}${x.texto}${BT} es ${x.k}: esa posición no existe, y el código no la usa.`
+            : ` En esta vuelta, ${BT}${x.texto}${BT} era ${x.k}: esa posición no existe, y el código no la usa.`;
+        }
         if ((f.leidas || []).includes(x.k) && x.k < largo) return ` La condición mira ${BT}${arreglo}[${x.k}]${BT} (${BT}${x.texto}${BT}), que ${queEs(e.a[x.k])}.`;
         return '';
       })
