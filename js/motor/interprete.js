@@ -120,7 +120,7 @@ class Interprete {
     this.analizador = analizador;
     this.arbol = arbol;
     this.opciones = opciones;
-    this.memoria = new Memoria();
+    this.memoria = new Memoria(!!(opciones && opciones.dispersa));
     this.tipos = new Map();
     this.etiquetas = new Map();
     this.constantes = new Map();

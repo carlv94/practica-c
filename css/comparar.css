@@ -1,0 +1,46 @@
+/* "Comparar en la memoria" (comparar.html, js/comparar.js) */
+.comparar { max-width: 76rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+.comparar-intro, .comparar-nota { margin: 0; max-width: 60rem; }
+.comparar-nota { color: var(--suave); font-size: 0.9rem; }
+.comparar-mando { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.comparar-mando .estado { color: var(--suave); font-size: 0.9rem; margin-left: 0.5rem; }
+.comparar-columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .comparar-columnas { grid-template-columns: minmax(0, 1fr); } }
+.comparar-col { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+.comparar-col h2 { margin: 0; font-size: 1.05rem; }
+.comparar-codigo { margin: 0; padding: 0.4rem 0; overflow-x: auto; font: 13px/1.5 ui-monospace, Consolas, monospace; background: transparent; }
+.comparar-linea { display: block; padding: 0 0.6rem; white-space: pre; border-left: 3px solid transparent; }
+.comparar-linea.actual { background: color-mix(in srgb, var(--acento) 16%, transparent); border-left-color: var(--acento); }
+.comparar-linea.fuera { opacity: 0.55; }
+.comparar-region { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.8rem; }
+.comparar-region-nombre { font-size: 0.8rem; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: 0.04em; }
+/* la memoria como una matriz: una celda por cada 4 bytes, en el lugar que le toca por su direccion */
+.comparar-matriz { --celda: 36px; display: grid; grid-auto-rows: 38px; grid-template-rows: 1.1rem; width: max-content; max-width: 100%; overflow-x: auto; }
+.comparar-regla { font-size: 0.62rem; color: var(--suave); text-align: center; align-self: end; }
+.comparar-fila-dir { font: 0.7rem ui-monospace, Consolas, monospace; color: var(--suave); align-self: center; padding-right: 0.4rem; text-align: right; }
+.comparar-celda { box-sizing: border-box; display: grid; place-items: center; font: 600 13px ui-monospace, Consolas, monospace; position: relative; background: var(--panel); min-width: 0; }
+.comparar-celda.libre { background: transparent; }
+.comparar-celda.relleno { background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--suave) 30%, transparent) 4px 5px); }
+.comparar-celda.vacia { color: var(--suave); font-weight: 400; }
+.comparar-celda.puntero { color: var(--acento); }
+.comparar-celda.liberada { opacity: 0.45; }
+.comparar-celda.leida { background: color-mix(in srgb, var(--acento) 28%, var(--panel)); box-shadow: inset 0 0 0 2px var(--acento); color: var(--texto); }
+.comparar-celda.escrita { background: var(--aviso-fondo); box-shadow: inset 0 0 0 2px var(--aviso); color: var(--aviso); }
+.comparar-celda.con-nombre { padding-top: 11px; }
+.comparar-nombre { position: absolute; top: 1px; left: 3px; right: 2px; font: 400 9px ui-monospace, Consolas, monospace; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.comparar-opcion { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: auto; cursor: pointer; }
+.comparar-contador { display: flex; gap: 1.2rem; flex-wrap: wrap; align-items: baseline; border-bottom: 1px solid var(--borde); padding-bottom: 0.6rem; }
+.comparar-contador strong { font-size: 1.7rem; line-height: 1; }
+.comparar-contador span { color: var(--suave); font-size: 0.85rem; }
+.comparar-paso { margin: 0; font-size: 0.9rem; min-height: 2.6em; }
+.comparar-paso code { font-size: 0.85em; }
+.comparar-cuerpo { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+/* en una pantalla ancha, como dos reproductores uno al lado del otro: en cada uno, el codigo a la izquierda y la memoria a la derecha */
+@media (min-width: 1500px) {
+  .comparar { max-width: none; }
+  .comparar-cuerpo { display: grid; grid-template-columns: minmax(14rem, 19rem) minmax(0, 1fr); align-items: start; }
+  .comparar-cuerpo .comparar-codigo { order: -1; }
+}
+/* (la pagina usa mas ancho que las demas) */
+#contenido { max-width: 76rem; }
+@media (min-width: 1500px) { #contenido { max-width: none; } }

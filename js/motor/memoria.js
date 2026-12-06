@@ -104,10 +104,16 @@ export function direccionDe(p) {
 const DIRECCION_GLOBALES = 200;
 const DIRECCION_PILA = 1000;
 const DIRECCION_MONTICULO = 5000;
+// donde empieza cada region (lo usa la pagina de comparar para dibujar la memoria como una matriz)
+export const DIRECCIONES = { globales: DIRECCION_GLOBALES, pila: DIRECCION_PILA, monticulo: DIRECCION_MONTICULO };
 const MEMORIA_MAXIMA = 1 << 20; // bytes vivos en el montículo antes de que malloc devuelva NULL
 
 export class Memoria {
-  constructor() {
+  // "dispersa": cada malloc deja antes un hueco de tamano variable (0 a 40 bytes, siempre los mismos para el mismo programa), como si
+  // el programa ya hubiera reservado y liberado otras cosas; sin ella, los bloques se asignan uno detras del otro.
+  constructor(dispersa = false) {
+    this.dispersa = dispersa;
+    this.semilla = 12345;
     this.sigId = 1;
     this.globales = [];
     this.monticulo = [];
@@ -164,6 +170,10 @@ export class Memoria {
   // Un bloque del montículo, todavia sin tipo (lo toma al asignarlo a un puntero).
   reservar(bytes, enCeros = false) {
     if (this.vivos + bytes > MEMORIA_MAXIMA) return null;
+    if (this.dispersa) {
+      this.semilla = (this.semilla * 1103515245 + 12345) & 0x7fffffff;
+      this.dirMonticulo += 8 * ((this.semilla >> 16) % 6);
+    }
     const dir = Math.ceil(this.dirMonticulo / 8) * 8;
     this.dirMonticulo = dir + Math.max(bytes, 1);
     this.vivos += bytes;
