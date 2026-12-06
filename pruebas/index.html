@@ -389,7 +389,7 @@ import { corregir } from '../js/corrector.js';
             ['condicion compuesta dentro de un ciclo', programa('int main() {\n  int v[5] = {1, 2, 3, 4, 5};\n  int s = 0;\n  int i = 0;\n  while (i < 5) {\n    if (v[i] % 2 == 1 && s < 100) {\n      s = s + v[i];\n    }\n    i++;\n  }\n  return 0;\n}'), 'int s = 0;'],
           ];
           const comparaciones = {};
-          for (const id of ['acceso-por-posicion', 'insertar-al-inicio']) {
+          for (const id of ['acceso-por-posicion', 'insertar-al-inicio', 'recorrer-todo']) {
             comparaciones[id] = await fetch(`../comparaciones/${id}.json`).then((r) => r.json());
             for (const c of [comparaciones[id].a, comparaciones[id].b]) CASOS_DE_CONTEO.push([`comparacion ${id}: ${c.titulo}`, `${c.codigo.join('\n')}\n`, c.medirDesde || comparaciones[id].medirDesde]);
           }
@@ -418,6 +418,7 @@ import { corregir } from '../js/corrector.js';
           const FORMAS = {
             'acceso-por-posicion': { a: ['constante', () => 1], b: ['lineal', (n) => n] },
             'insertar-al-inicio': { a: ['lineal', (n) => 2 * n + 1], b: ['constante', () => 2] },
+            'recorrer-todo': { a: ['lineal', (n) => n], b: ['lineal', (n) => 2 * n] },
           };
           for (const [id, forma] of Object.entries(FORMAS)) {
             try {
