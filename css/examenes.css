@@ -1155,3 +1155,290 @@ summary.seccion-titulo:hover {
     transition: none;
   }
 }
+
+/* ---- la vista conceptual de una lista enlazada (js/fases-lista.js): nodos en fila, flechas y etiquetas de los punteros */
+.lista-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+.lista-nodo {
+  position: absolute;
+  display: flex;
+  width: 72px;
+  height: 34px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  background: var(--panel);
+  font: 600 15px ui-monospace, Consolas, monospace;
+  z-index: 1;
+  --anillo: var(--texto);
+}
+/* las lineas del nodo (el contorno y la division) van encima de las casillas, dibujadas con sombras y no con bordes: el navegador
+   redondea el ancho de un borde a pixeles enteros y una sombra no, asi el resalte de una casilla puede coincidir justo con ellas */
+.lista-nodo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--anillo);
+  background: linear-gradient(var(--anillo), var(--anillo)) 36.5px 0 / 1.5px 100% no-repeat;
+  pointer-events: none;
+}
+.lista-dato,
+.lista-sig {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  box-sizing: border-box;
+}
+.lista-dato {
+  width: 38px;
+  /* (la division ocupa el ultimo pixel y medio) */
+  padding-right: 1.5px;
+  /* (las esquinas, para que un fondo resaltado siga la curva del contorno) */
+  border-radius: 5px 0 0 5px;
+}
+.lista-sig {
+  flex: 1;
+  border-radius: 0 5px 5px 0;
+}
+/* sin valor todavia (recien pedido con malloc): la casilla punteada y vacia */
+.lista-dato.lista-sin-valor,
+.lista-sig.lista-sin-valor {
+  background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--suave) 25%, transparent) 4px 5px);
+}
+.lista-nulo {
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--suave);
+}
+/* en el planteo, lo que no apunta a nada: la casilla cruzada con una diagonal (sin NULL, que es cosa de C) */
+.lista-nada {
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.9px),
+    currentColor calc(50% - 0.9px) calc(50% + 0.9px),
+    transparent calc(50% + 0.9px)
+  );
+}
+/* lo que cambia en el paso: ambar */
+.lista-nodo.lista-escrito {
+  --anillo: var(--aviso);
+}
+/* grueso: el nodo nuevo (ambar) y el nodo con una casilla que se consulta o cambia (el color va solo en la casilla) */
+.lista-nodo:is(.lista-escrito, .lista-mirado)::after {
+  box-shadow: inset 0 0 0 1.5px var(--anillo), 0 0 0 1.5px var(--anillo);
+}
+/* la pregunta de una condicion (planteo), arriba de lo que mira; la respuesta en el color de la casilla */
+.lista-pregunta {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 8px;
+  border: 1.5px solid var(--marca, var(--borde));
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.lista-pregunta.lista-centrada {
+  transform: translateX(-50%);
+}
+.lista-pregunta-respuesta {
+  font-weight: 700;
+  color: var(--marca);
+}
+.lista-pregunta-respuesta:empty {
+  display: none;
+}
+.lista-dato.lista-escrito,
+.lista-sig.lista-escrito {
+  background-color: var(--aviso-fondo);
+  color: var(--aviso);
+}
+/* el contorno propio de una casilla: ambar si cambio, azul si se consulta, verde o gris con la respuesta de una condicion */
+.lista-escrito,
+.lista-suelto.lista-escrita {
+  --marca: var(--aviso);
+}
+.lista-leido {
+  --marca: var(--acento);
+}
+.lista-si {
+  --marca: var(--bien);
+}
+.lista-no {
+  --marca: var(--falso);
+}
+/* el resalte de una casilla tapa la linea gruesa del nodo: por fuera llega justo hasta donde llega ella (el mismo tamano que el nodo);
+   por dentro se pasa medio pixel, para que no asome un hilo blanco; del lado de la division la tapa entera */
+.lista-dato.lista-escrito::after,
+.lista-sig:is(.lista-escrito, .lista-leido, .lista-si, .lista-no)::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: -1.5px -1.5px -1.5px -3px;
+  box-shadow: inset 0 0 0 3.5px var(--marca);
+  border-radius: 0 6.5px 6.5px 0;
+  pointer-events: none;
+}
+.lista-dato.lista-escrito::after {
+  inset: -1.5px -0.5px -1.5px -1.5px;
+  border-radius: 6.5px 0 0 6.5px;
+}
+.lista-sig.lista-leido,
+.lista-suelto-celda.lista-leido {
+  background-color: color-mix(in srgb, var(--acento) 18%, var(--panel));
+}
+.lista-sig.lista-si,
+.lista-suelto-celda.lista-si {
+  background-color: var(--bien-fondo);
+}
+.lista-sig.lista-no,
+.lista-suelto-celda.lista-no {
+  background-color: color-mix(in srgb, var(--falso) 22%, var(--panel));
+}
+.lista-suelto-celda:is(.lista-leido, .lista-si, .lista-no) {
+  border-color: var(--marca);
+  box-shadow: 0 0 0 1.5px var(--marca);
+}
+/* perdido: ningun puntero llega a el */
+.lista-nodo.lista-perdido::after {
+  box-shadow: none;
+  border: 1.5px dashed var(--anillo);
+}
+.lista-nodo.lista-perdido {
+  color: var(--suave);
+  filter: grayscale(1);
+  opacity: 0.4 !important;
+}
+.lista-flecha {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 1.8;
+}
+.lista-punta,
+.lista-origen {
+  fill: var(--texto);
+}
+.lista-flecha.lista-escrita {
+  stroke: var(--aviso);
+  stroke-width: 2.5;
+}
+.lista-punta.lista-escrita,
+.lista-origen.lista-escrita {
+  fill: var(--aviso);
+}
+.lista-flecha:is(.lista-leido, .lista-si, .lista-no) {
+  stroke: var(--marca);
+  stroke-width: 2.5;
+}
+.lista-punta:is(.lista-leido, .lista-si, .lista-no),
+.lista-origen:is(.lista-leido, .lista-si, .lista-no) {
+  fill: var(--marca);
+}
+/* el flujo que recorre la flecha que se copia */
+.lista-flujo {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 6;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.lista-flujo-punta {
+  fill: var(--acento);
+  filter: drop-shadow(0 0 4px var(--acento));
+}
+.lista-perdida {
+  opacity: 0.4;
+}
+.lista-suelto {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  z-index: 1;
+}
+/* la casilla de un puntero suelto: como la del siguiente de un nodo */
+.lista-suelto-celda {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid var(--texto);
+  border-radius: 5px;
+  background-color: var(--panel);
+  font: 600 15px ui-monospace, Consolas, monospace;
+}
+.lista-suelto-nombre {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 600 12px/16px ui-monospace, Consolas, monospace;
+  color: var(--acento);
+}
+.lista-suelto.lista-abajo .lista-suelto-nombre {
+  top: 100%;
+  bottom: auto;
+}
+.lista-suelto.lista-escrita .lista-suelto-celda {
+  border-color: var(--aviso);
+  box-shadow: 0 0 0 1.5px var(--aviso);
+  background-color: var(--aviso-fondo);
+}
+.lista-suelto.lista-escrita .lista-suelto-nombre {
+  color: var(--aviso);
+}
+/* en el planteo, el nodo nuevo lleva un rotulo (no es una casilla) */
+.lista-suelto.lista-rotulo {
+  height: 16px;
+}
+.lista-suelto.lista-rotulo .lista-suelto-celda {
+  display: none;
+}
+.lista-suelto.lista-rotulo .lista-suelto-nombre {
+  top: 0;
+  bottom: auto;
+}
+.lista-brilla {
+  position: relative;
+  z-index: 4;
+}
+.lista-punto-escrito {
+  background: var(--aviso-fondo);
+  border: 1.5px solid var(--aviso);
+}
+.lista-punto-afuera {
+  background: var(--panel);
+  border: 1.5px solid var(--texto);
+}
+.lista-punto-nada {
+  background: linear-gradient(to top right, transparent calc(50% - 0.8px), var(--texto) calc(50% - 0.8px) calc(50% + 0.8px), transparent calc(50% + 0.8px)), var(--panel);
+  border: 1.5px solid var(--texto);
+}
+.lista-punto-leido {
+  background: color-mix(in srgb, var(--acento) 18%, var(--panel));
+  border: 1.5px solid var(--acento);
+}
+.lista-punto-si {
+  background: var(--bien-fondo);
+  border: 1.5px solid var(--bien);
+}
+.lista-punto-no {
+  background: color-mix(in srgb, var(--falso) 22%, var(--panel));
+  border: 1.5px solid var(--falso);
+}
+.lista-punto-perdido {
+  background: transparent;
+  border: 1.5px dashed var(--suave);
+}

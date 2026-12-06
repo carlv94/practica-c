@@ -757,7 +757,86 @@
           "archivo": "libTADLista.c",
           "enunciado": "Implementar en `libTADLista.c` **insertarInicio**: recibe una lista por referencia y un entero, y lo inserta al comienzo de la lista.",
           "solucion": "void insertarInicio(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}",
-          "explicacion": "Se pide memoria para un nodo nuevo con `malloc`; si no hay memoria, no se inserta nada. El nodo nuevo apunta al que era el primero (`nuevo->sig = *lista`) y pasa a ser el primero (`*lista = nuevo`). El orden de esas dos asignaciones importa: si se cambiara primero `*lista`, se perdería el resto de la lista. Con la lista vacía funciona igual: el nuevo nodo apunta a `NULL`."
+          "explicacion": "Se pide memoria para un nodo nuevo con `malloc`; si no hay memoria, no se inserta nada. El nodo nuevo apunta al que era el primero (`nuevo->sig = *lista`) y pasa a ser el primero (`*lista = nuevo`). El orden de esas dos asignaciones importa: si se cambiara primero `*lista`, se perdería el resto de la lista. Con la lista vacía funciona igual: el nuevo nodo apunta a `NULL`.",
+          "animacion": {
+            "tipo": "lista",
+            "funcion": "insertarInicio",
+            "llamada": 3,
+            "lista": "lista",
+            "nuevo": "nuevo",
+            "entrada": "5\n7\n4\n11\n9\n2\n6\n"
+          },
+          "planteo": {
+            "texto": "Insertar al comienzo es hacer que el nodo nuevo pase a ser el primero, sin perder los que ya estaban. Hacen falta dos cambios de flechas, y el orden importa:\n- primero, el nodo nuevo apunta al que hoy es el primero;\n- después, la lista pasa a empezar en el nodo nuevo.\n\nSi se hiciera al revés, al cambiar el comienzo ya no quedaría ninguna flecha hacia el resto de la lista: se perdería. Con la lista vacía funciona igual: el nodo nuevo no apunta a ningún otro y queda como el único.",
+            "inicio": {
+              "titulo": "Al empezar",
+              "texto": "La lista tiene cuatro notas, 9 → 7 → 4 → 2, y hay que agregar el 6 al comienzo."
+            },
+            "fases": [
+              {
+                "titulo": "Crear el nodo",
+                "texto": "Se crea un nodo nuevo, todavía fuera de la lista (arriba), y se guarda en él el 6."
+              },
+              {
+                "titulo": "Apuntar al primero",
+                "texto": "El nodo nuevo apunta al que hoy es el primero, el 9. Por un momento, dos flechas llegan al 9: la del comienzo de la lista y la del nodo nuevo. La lista todavía empieza en el 9."
+              },
+              {
+                "titulo": "Cambiar el comienzo",
+                "texto": "La lista pasa a empezar en el nodo nuevo, que queda enlazado: 6 → 9 → 7 → 4 → 2. Ningún nodo se movió de lugar en la memoria: solo cambiaron dos flechas. El dibujo baja el nodo nuevo a la fila solo para que la lista se lea en orden."
+              }
+            ],
+            "caso": "Con cuatro notas",
+            "detalleCaso": "La última llamada del ejemplo: el 6 entra delante de 9 → 7 → 4 → 2.",
+            "casos": [
+              {
+                "nombre": "Lista vacía",
+                "detalle": "La primera llamada del ejemplo: el 7 entra en la lista vacía.",
+                "llamada": 1,
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "La lista está vacía: su comienzo no apunta a ningún nodo. Hay que agregar el 7."
+                },
+                "fases": [
+                  {
+                    "titulo": "Crear el nodo",
+                    "texto": "Se crea el nodo nuevo con el 7. Al apuntar al que hoy es el primero, no apunta a ninguno: la lista está vacía."
+                  },
+                  {
+                    "titulo": "Cambiar el comienzo",
+                    "texto": "La lista, que estaba vacía, pasa a empezar en el nodo nuevo: tiene un solo nodo, que es el primero y el último a la vez."
+                  }
+                ]
+              },
+              {
+                "nombre": "Con el orden invertido (error)",
+                "detalle": "Lo que pasaría si se cambiara primero el comienzo de la lista. No es lo que hace la solución: es el error que hay que evitar.",
+                "llamada": 3,
+                "invertido": true,
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "La misma lista, 9 → 7 → 4 → 2, y el mismo 6 para agregar al comienzo. Esta vez, con las dos asignaciones en el orden equivocado."
+                },
+                "fases": [
+                  {
+                    "titulo": "Crear el nodo",
+                    "texto": "Se crea el nodo nuevo con el 6, fuera de la lista."
+                  },
+                  {
+                    "titulo": "Cambiar el comienzo (antes de tiempo)",
+                    "texto": "La lista pasa a empezar en el nodo nuevo, pero el nodo nuevo todavía no apunta a ningún otro. Ya no queda ninguna flecha hacia el 9: el 9, el 7, el 4 y el 2 quedaron perdidos."
+                  },
+                  {
+                    "titulo": "Apuntar al primero",
+                    "texto": "Ahora el nodo nuevo apunta al primero de la lista… que ya es él mismo: se apunta a sí mismo. Los cuatro nodos perdidos siguen ocupando memoria, y no hay forma de volver a llegar a ellos."
+                  }
+                ]
+              }
+            ]
+          },
+          "seguimiento": {
+            "intro": "Los mismos casos, con los nombres del código: un paso por cada línea que cambia una flecha o un valor."
+          }
         },
         {
           "id": "d",
@@ -766,7 +845,87 @@
           "archivo": "libTADLista.c",
           "enunciado": "Implementar en `libTADLista.c` **insertarFinal**: recibe una lista por referencia y un entero, y lo inserta al final de la lista.",
           "solucion": "void insertarFinal(LISTA *lista, int dato) {\n  NODO *nuevo = malloc(sizeof(NODO));\n  NODO *aux;\n\n  if (nuevo == NULL) {\n    return;\n  }\n\n  nuevo->dato = dato;\n  nuevo->sig = NULL;\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n  } else {\n    aux = *lista;\n\n    while (aux->sig != NULL) {\n      aux = aux->sig;\n    }\n\n    aux->sig = nuevo;\n  }\n}",
-          "explicacion": "El nodo nuevo va a ser el último, así que su `sig` es `NULL`. Si la lista está vacía, pasa a ser el primero. Si no, un puntero auxiliar recorre la lista hasta el último nodo (el que tiene `sig` en `NULL`) y el nuevo se enlaza ahí. Se recorre con `aux` y no con `*lista`: si se avanzara con `*lista`, se perdería el comienzo de la lista de quien llama."
+          "explicacion": "El nodo nuevo va a ser el último, así que su `sig` es `NULL`. Si la lista está vacía, pasa a ser el primero. Si no, un puntero auxiliar recorre la lista hasta el último nodo (el que tiene `sig` en `NULL`) y el nuevo se enlaza ahí. Se recorre con `aux` y no con `*lista`: si se avanzara con `*lista`, se perdería el comienzo de la lista de quien llama.",
+          "animacion": {
+            "tipo": "lista",
+            "funcion": "insertarFinal",
+            "llamada": 2,
+            "lista": "lista",
+            "nuevo": "nuevo",
+            "aux": "aux",
+            "entrada": "5\n7\n4\n11\n9\n2\n6\n"
+          },
+          "planteo": {
+            "texto": "Insertar al final es enlazar el nodo nuevo después del último. Como la lista solo se conoce por su comienzo, hay que recorrerla hasta encontrar el último: el que no tiene siguiente.\n- El nodo nuevo va a ser el último, así que no apunta a ningún otro.\n- Si la lista está vacía, el nodo nuevo pasa a ser el primero.\n- Si no, se recorre con una marca aparte, sin mover el comienzo de la lista: si se avanzara con el comienzo, se perderían los nodos que quedan atrás.\n- Al llegar al último, se lo hace apuntar al nodo nuevo.",
+            "inicio": {
+              "titulo": "Al empezar",
+              "texto": "La lista tiene tres notas, 9 → 7 → 4, y hay que agregar el 2 al final."
+            },
+            "fases": [
+              {
+                "titulo": "Crear el nodo",
+                "texto": "Se crea el nodo nuevo con el 2, fuera de la lista (arriba). Va a ser el último, así que no apunta a ningún otro."
+              },
+              {
+                "titulo": "Buscar el último",
+                "texto": "La lista no está vacía: hay que encontrar el último. La marca arranca en el primero, el 9, y avanza mientras el nodo en el que está tenga un siguiente: pasa al 7 y después al 4, que no tiene siguiente."
+              },
+              {
+                "titulo": "Enlazar",
+                "texto": "El último, el 4, apunta al nodo nuevo, que queda enlazado: 9 → 7 → 4 → 2. El comienzo de la lista no cambió. En la memoria el nodo nuevo no se mueve: el dibujo lo baja a la fila solo para que la lista se lea en orden."
+              }
+            ],
+            "caso": "Con tres notas",
+            "detalleCaso": "La segunda llamada del ejemplo: el 2 va al final de 9 → 7 → 4.",
+            "casos": [
+              {
+                "nombre": "Lista vacía",
+                "detalle": "Una lista vacía en la que el primero que entra es un desaprobado, el 4.",
+                "entrada": "3\n4\n8\n5\n",
+                "llamada": 1,
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "La lista está vacía: su comienzo no apunta a ningún nodo. Hay que agregar el 4 al final."
+                },
+                "fases": [
+                  {
+                    "titulo": "Crear el nodo",
+                    "texto": "Se crea el nodo nuevo con el 4, que no apunta a ningún otro."
+                  },
+                  {
+                    "titulo": "La lista estaba vacía",
+                    "texto": "No hay ningún último que buscar: la lista pasa a empezar en el nodo nuevo, que es el primero y el último a la vez."
+                  }
+                ]
+              },
+              {
+                "nombre": "Con una sola nota",
+                "detalle": "La primera llamada del ejemplo: el 4 va al final de una lista que solo tiene el 7.",
+                "llamada": 1,
+                "inicio": {
+                  "titulo": "Al empezar",
+                  "texto": "La lista tiene una sola nota, el 7, y hay que agregar el 4 al final."
+                },
+                "fases": [
+                  {
+                    "titulo": "Crear el nodo",
+                    "texto": "Se crea el nodo nuevo con el 4, que no apunta a ningún otro."
+                  },
+                  {
+                    "titulo": "Buscar el último",
+                    "texto": "La marca arranca en el primero, el 7, que no tiene siguiente: ya es el último, y la marca no avanza."
+                  },
+                  {
+                    "titulo": "Enlazar",
+                    "texto": "El 7 apunta al nodo nuevo: 7 → 4."
+                  }
+                ]
+              }
+            ]
+          },
+          "seguimiento": {
+            "intro": "Los mismos casos, con los nombres del código: un paso por cada línea que cambia una flecha o un valor, y uno por cada vez que se evalúa una condición."
+          }
         },
         {
           "id": "e",

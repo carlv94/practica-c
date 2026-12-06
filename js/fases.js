@@ -17,6 +17,7 @@
 import { VELOCIDADES, leerVelocidad, guardarVelocidad } from './motor/reproductor.js';
 import { iconoSvg, ICONOS } from './motor/iconos.js';
 import { pasosDeOrdenamiento, dibujoDeTabla } from './fases-tabla.js';
+import { pasosDeLista, dibujoDeLista } from './fases-lista.js';
 
 const PASO = 38; // de una celda a la siguiente, en px
 const NORMAL = VELOCIDADES.find((v) => v.nombre === 'Normal').ms;
@@ -506,6 +507,15 @@ export function tramoDeModulo(programa, solucion) {
 export function pasosDeAnimacion(ejercicio, m, modo, { analizador, ejecutar }, caso = null) {
   const a = m.animacion;
   const tramo = tramoDeModulo(ejercicio.programa, m.solucion);
+  // una insercion en una lista enlazada: la vista conceptual (js/fases-lista.js); el modulo es una funcion, sin ciclo obligatorio
+  if (a.tipo === 'lista') {
+    if (!tramo) throw new Error('el módulo no está en el programa');
+    const res = ejecutar(analizador, ejercicio.programa, { entrada: (caso && caso.entrada) || a.entrada, traza: true });
+    if (res.error) throw new Error('el programa falla con la entrada de la animación');
+    const fuente = modo === 'planteo' ? { ...(caso || m.planteo), inicio: (caso && caso.inicio) || m.planteo.inicio } : null;
+    const { pasos, lugares } = pasosDeLista(res.traza, a, m.solucion, tramo, modo, fuente, caso);
+    return { largo: 0, pasos, dibujante: dibujoDeLista(a, pasos, lugares, modo === 'seguimiento') };
+  }
   if (!tramo || !tramo.ciclo) throw new Error('el módulo no tiene un ciclo en el programa');
   const res = ejecutar(analizador, ejercicio.programa, { entrada: caso ? caso.entrada : a.entrada, traza: true });
   if (res.error) throw new Error('el programa falla con la entrada de la animación');

@@ -1061,8 +1061,10 @@ import { corregir } from '../js/corrector.js';
                       }
                     }
                     // los casos del planteo: cada uno con su entrada y un texto por fase, y lo que dice que se logra es lo que sale
+                    // (en una lista, un caso puede usar la entrada del ejemplo y animar otra llamada a la funcion)
                     for (const caso of (mod.planteo && mod.planteo.casos) || []) {
-                      if (!caso.nombre || !caso.entrada || !caso.fases) throw new Error(en + 'un caso del planteo del módulo ' + mod.id + ' sin nombre, entrada o fases');
+                      const conEntrada = caso.entrada || (mod.animacion.tipo === 'lista' && caso.llamada);
+                      if (!caso.nombre || !conEntrada || !caso.fases) throw new Error(en + 'un caso del planteo del módulo ' + mod.id + ' sin nombre, entrada o fases');
                       try {
                         pasosDeAnimacion(x, mod, 'planteo', { analizador, ejecutar }, caso);
                         // el seguimiento ofrece los mismos casos
