@@ -4,7 +4,7 @@
 // el programa desde que empezo la operacion, y cuantas de ellas fueron por seguir un puntero.
 //
 // Todo sale de la traza real del motor (js/motor/interprete.js); las direcciones son las del simulador (inventadas, pero fijas).
-// El archivo de cada comparacion esta en comparaciones/ ({ titulo, intro, medirDesde, a, b, nota }).
+// El archivo de cada comparacion esta en comparaciones/ ({ titulo, intro, medirDesde, a, b, nota }; a y b pueden traer su propio medirDesde).
 
 import { cargarAnalizador } from './analizador.js';
 import { pintar } from './editor.js';
@@ -245,6 +245,7 @@ function describir(t) {
     return { x, c };
   };
   for (const k of t.leidas) {
+    if (t.escritas.has(k)) continue; // (una celda que se escribe cuenta una vez, como escrita: no se la lee ademas)
     const { x, c } = celda(k);
     const cuentaDeIndice = x.valor.k === 'arr' && typeof c.ruta[0] === 'number' && c.ruta.length === 1 ? ` (${x.dir} + ${c.ruta[0]} × ${c.tam} = ${c.dir})` : '';
     const dice = c.v.k === 'ptr' ? `guarda la dirección ${textoDe(c, t.porId)}` : `vale ${textoDe(c, t.porId)}`;
@@ -258,6 +259,9 @@ function describir(t) {
 }
 
 // ----------------------------------------------------------------- una columna
+
+// cuantas celdas toco un paso: una que se lee y se escribe en el mismo paso (nuevo->dato = 6: se llega a ella por el puntero y se la escribe) cuenta una vez
+const celdasTocadas = (t) => new Set([...t.leidas, ...t.escritas]).size;
 
 // los pasos que se miden: desde la fotografia de la linea "buscar" (sin la ultima, la de despues de que main termina: ya no tiene variables)
 function pasosDe(traza, buscar) {
@@ -274,7 +278,7 @@ export function conteoDeTraza(traza, buscar) {
   pasos.forEach((f, i) => {
     if (i === 0) return;
     const t = tocadas(f);
-    accesos += t.leidas.size + t.escritas.size;
+    accesos += celdasTocadas(t);
     punteros += t.saltos.size;
   });
   return { accesos, punteros };
@@ -294,7 +298,7 @@ function columna(def, medirDesde, traza) {
   let total = 0;
   let punteros = 0;
   for (const t of toques) {
-    total += t.leidas.size + t.escritas.size;
+    total += celdasTocadas(t);
     punteros += t.saltos.size;
     acumulado.push({ total, punteros });
   }
@@ -321,7 +325,7 @@ function columna(def, medirDesde, traza) {
     const i = Math.min(n, pasos.length - 1);
     const f = pasos[i];
     filas.forEach((l, k) => l.classList.toggle('actual', f.linea === k + 1));
-    paso.textContent = i === 0 ? 'Así está la memoria antes de la operación.' : describir(toques[i]) || 'Este paso solo cambia variables sueltas: no toca los datos.';
+    paso.textContent = n > pasos.length - 1 ? 'Este programa ya terminó: el otro sigue.' : i === 0 ? 'Así está la memoria antes de la operación.' : describir(toques[i]) || 'Este paso solo cambia variables sueltas: no toca los datos.';
     dibujarMemoria(memoria, toques[i], fines);
     contador.replaceChildren();
     const a = nodo('div');
@@ -340,13 +344,31 @@ const GUARDADO = 'comparar-dispersa';
 async function pagina() {
   const contenido = $('contenido');
   const id = (location.hash.replace(/^#\/?/, '') || 'acceso-por-posicion').split('/')[0];
-  const [analizador, motor, def] = await Promise.all([cargarAnalizador(), import('./motor/interprete.js'), fetch(`${CARPETA}${id}.json`, { cache: 'no-cache' }).then((r) => r.json())]);
+  const leer = (archivo) => fetch(`${CARPETA}${archivo}`, { cache: 'no-cache' }).then((r) => r.json());
+  const [analizador, motor, def, indice] = await Promise.all([cargarAnalizador(), import('./motor/interprete.js'), leer(`${id}.json`), leer('indice.json')]);
   $('titulo').textContent = def.titulo;
   document.title = `${def.titulo} · Comparar en la memoria`;
   let dispersa = localStorage.getItem(GUARDADO) !== 'no';
   let paso = 0;
 
   const raiz = nodo('div', 'comparar');
+  // (de que se compara: cada comparacion es un archivo de comparaciones/, listado en comparaciones/indice.json)
+  if (indice.comparaciones.length > 1) {
+    const elegir = nodo('label', 'comparar-eleccion');
+    const lista = nodo('select');
+    for (const c of indice.comparaciones) {
+      const o = nodo('option', null, c.titulo);
+      o.value = c.id;
+      o.selected = c.id === id;
+      lista.appendChild(o);
+    }
+    lista.addEventListener('change', () => {
+      location.hash = `#${lista.value}`;
+      location.reload();
+    });
+    elegir.append('Comparación: ', lista);
+    raiz.appendChild(elegir);
+  }
   raiz.appendChild(nodo('p', 'comparar-intro', def.intro));
   const mando = nodo('div', 'comparar-mando');
   const botones = {};
@@ -426,7 +448,7 @@ async function pagina() {
         cols.replaceChildren(nodo('p', 'mensaje error', `El programa "${c.titulo}" dio un error: ${r.error.mensaje || r.error.tipo || JSON.stringify(r.error)}`));
         return;
       }
-      nuevas.push(columna(c, def.medirDesde, r.traza));
+      nuevas.push(columna(c, c.medirDesde || def.medirDesde, r.traza));
     }
     columnas = nuevas;
     largo = Math.max(...columnas.map((c) => c.largo));

@@ -388,8 +388,11 @@ import { corregir } from '../js/corrector.js';
             ['estructura, bloque liberado y copia de estructura', programa('typedef struct { int a; int b; } PAR;\nint main() {\n  PAR *p = malloc(sizeof(PAR));\n  PAR q;\n  int x = 1;\n  p->a = 3;\n  p->b = p->a + 1;\n  q = *p;\n  q.a = q.b * 2;\n  x = q.a;\n  free(p);\n  return 0;\n}'), 'int x = 1;'],
             ['condicion compuesta dentro de un ciclo', programa('int main() {\n  int v[5] = {1, 2, 3, 4, 5};\n  int s = 0;\n  int i = 0;\n  while (i < 5) {\n    if (v[i] % 2 == 1 && s < 100) {\n      s = s + v[i];\n    }\n    i++;\n  }\n  return 0;\n}'), 'int s = 0;'],
           ];
-          const comparacion = await fetch('../comparaciones/acceso-por-posicion.json').then((r) => r.json());
-          for (const c of [comparacion.a, comparacion.b]) CASOS_DE_CONTEO.push([`comparacion: ${c.titulo}`, `${c.codigo.join('\n')}\n`, comparacion.medirDesde]);
+          const comparaciones = {};
+          for (const id of ['acceso-por-posicion', 'insertar-al-inicio']) {
+            comparaciones[id] = await fetch(`../comparaciones/${id}.json`).then((r) => r.json());
+            for (const c of [comparaciones[id].a, comparaciones[id].b]) CASOS_DE_CONTEO.push([`comparacion ${id}: ${c.titulo}`, `${c.codigo.join('\n')}\n`, c.medirDesde || comparaciones[id].medirDesde]);
+          }
           for (const [nombre, codigo, desde] of CASOS_DE_CONTEO) {
             const linea = codigo.split('\n').findIndex((l) => l.includes(desde)) + 1;
             for (const dispersa of [false, true]) {
@@ -411,24 +414,30 @@ import { corregir } from '../js/corrector.js';
             const m = ajustarCurva(forma(f));
             anotar(m.id === esperado, `grafico: el ajuste reconoce una curva ${nombre}`, m.id === esperado ? '' : `dio ${m.id}`);
           }
-          try {
-            const g = comparacion.grafico;
-            const medidos = { a: [], b: [] };
-            for (const n of PUNTOS_DEL_GRAFICO) {
-              for (const c of ['a', 'b']) {
-                const codigo = `${g.programas[c].codigo.join('\n').replaceAll('{n}', n).replaceAll('{k}', n - 1)}\n`;
-                const linea = codigo.split('\n').findIndex((l) => l.includes(g.medirDesde)) + 1;
-                const r = ejecutarMotor(analizador, codigo, { contar: { desde: linea } });
-                if (r.error) throw new Error(`${c} con n = ${n}: ${r.error.mensaje}`);
-                medidos[c].push([n, r.conteo.accesos]);
+          // (de cada comparacion: la forma que debe tener la curva de cada programa, y lo que cuenta con cada n)
+          const FORMAS = {
+            'acceso-por-posicion': { a: ['constante', () => 1], b: ['lineal', (n) => n] },
+            'insertar-al-inicio': { a: ['lineal', (n) => 2 * n + 1], b: ['constante', () => 2] },
+          };
+          for (const [id, forma] of Object.entries(FORMAS)) {
+            try {
+              const g = comparaciones[id].grafico;
+              const medidos = { a: [], b: [] };
+              for (const n of PUNTOS_DEL_GRAFICO) {
+                for (const c of ['a', 'b']) {
+                  const codigo = `${g.programas[c].codigo.join('\n').replaceAll('{n}', n).replaceAll('{k}', n - 1)}\n`;
+                  const linea = codigo.split('\n').findIndex((l) => l.includes(g.programas[c].medirDesde || g.medirDesde)) + 1;
+                  const r = ejecutarMotor(analizador, codigo, { contar: { desde: linea } });
+                  if (r.error) throw new Error(`${c} con n = ${n}: ${r.error.mensaje}`);
+                  medidos[c].push([n, r.conteo.accesos]);
+                }
               }
+              const ajustes = { a: ajustarCurva(medidos.a), b: ajustarCurva(medidos.b) };
+              const bien = ['a', 'b'].every((c) => ajustes[c].id === forma[c][0] && medidos[c].every((p) => p[1] === forma[c][1](p[0])));
+              anotar(bien, `grafico ${id}: el arreglo y la lista tienen la forma esperada con los n del grafico`, bien ? '' : `arreglo ${ajustes.a.id} ${JSON.stringify(medidos.a)}; lista ${ajustes.b.id} ${JSON.stringify(medidos.b)}`);
+            } catch (e) {
+              anotar(false, `grafico ${id}: el arreglo y la lista tienen la forma esperada con los n del grafico`, e.stack);
             }
-            const a = ajustarCurva(medidos.a);
-            const b = ajustarCurva(medidos.b);
-            const bien = a.id === 'constante' && b.id === 'lineal' && medidos.a.every((p) => p[1] === 1) && medidos.b.every((p) => p[1] === p[0]);
-            anotar(bien, 'grafico: arreglo constante y lista lineal con los n del grafico', bien ? '' : `arreglo ${a.id} ${JSON.stringify(medidos.a)}; lista ${b.id} ${JSON.stringify(medidos.b)}`);
-          } catch (e) {
-            anotar(false, 'grafico: arreglo constante y lista lineal con los n del grafico', e.stack);
           }
           // (una lista de mil nodos, que con la traza no entra: se llega al ultimo nodo con 1000 accesos y 1000 punteros seguidos)
           try {

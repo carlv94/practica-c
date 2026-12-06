@@ -4,7 +4,7 @@
 // proyeccion: se ajusta a lo medido el modelo mas simple que lo explica (constante, lineal, n log n o cuadratico) y se lo extiende. El grafico
 // cuenta accesos a la memoria, no segundos: el efecto de la memoria cache depende de la computadora y no se simula.
 //
-// El archivo de la comparacion trae "grafico": { intro, medirDesde, preguntas: { a, b }, programas: { a, b } }, con los programas
+// (cada programa puede traer su propio medirDesde, si no empiezan en la misma linea.) El archivo de la comparacion trae "grafico": { intro, medirDesde, preguntas: { a, b }, programas: { a, b } }, con los programas
 // armados por n: en su codigo, {n} es la cantidad de elementos y {k} la posicion que se busca (n - 1, la ultima).
 
 const MAX_REAL = 1000;
@@ -62,7 +62,7 @@ export function ajustar(puntos) {
 
 function medir(def, motor, analizador, programa, n) {
   const codigo = `${programa.codigo.join('\n').replaceAll('{n}', n).replaceAll('{k}', n - 1)}\n`;
-  const linea = codigo.split('\n').findIndex((l) => l.includes(def.grafico.medirDesde)) + 1;
+  const linea = codigo.split('\n').findIndex((l) => l.includes(programa.medirDesde || def.grafico.medirDesde)) + 1;
   const r = motor.ejecutar(analizador, codigo, { contar: { desde: linea } });
   if (r.error) throw new Error(`"${programa.titulo}" con n = ${n}: ${r.error.mensaje || r.error.codigo}`);
   return r.conteo.accesos;

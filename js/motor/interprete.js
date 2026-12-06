@@ -279,7 +279,7 @@ class Interprete {
         if (ruta) escritasClaves.add(`${reserva.id}|${ruta.join('.')}`);
       }
     }
-    c.accesos += leidas.size + escritasClaves.size;
+    c.accesos += new Set([...leidas, ...escritasClaves]).size; // (una celda que se lee y se escribe en el mismo paso cuenta una vez)
     c.punteros += saltos.size;
   }
 

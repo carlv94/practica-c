@@ -82,3 +82,5 @@
 .grafico-barra input { flex: 1; max-width: 32rem; }
 .grafico-lectura { margin: 0; }
 .grafico-origen { color: var(--suave); font-size: 0.9rem; }
+
+.comparar-eleccion { display: flex; gap: 0.5rem; align-items: center; font-weight: 600; }
