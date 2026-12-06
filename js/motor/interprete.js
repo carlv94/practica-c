@@ -8,6 +8,7 @@
 //   r.retorno  lo que devolvio main
 //   r.fugas    los bloques que quedaron sin liberar
 //   r.traza    una fotografia por paso, si se pidio (ver traza.js)
+//   r.conteo   con { contar: { desde: linea } } (sin traza): { accesos, punteros } desde esa linea (ver contarPaso)
 //
 // El programa nunca se ejecuta de verdad: se interpreta, asi que un error del
 // alumno (un puntero NULL, un bloque liberado) se informa en lugar de colgar nada.
@@ -119,8 +120,10 @@ class Interprete {
   constructor(analizador, arbol, opciones) {
     this.analizador = analizador;
     this.arbol = arbol;
-    this.opciones = opciones;
-    this.memoria = new Memoria(!!(opciones && opciones.dispersa));
+    // Con "contar" no se guarda la traza, pero se anotan los mismos accesos que ella usa (ver contarPaso).
+    this.opciones = opciones.contar ? { ...opciones, traza: true, preguntas: false } : opciones;
+    this.conteo = opciones.contar ? { desde: opciones.contar.desde, activo: false, accesos: 0, punteros: 0 } : null;
+    this.memoria = new Memoria(!!(opciones && opciones.dispersa), !!opciones.contar);
     this.tipos = new Map();
     this.etiquetas = new Map();
     this.constantes = new Map();
@@ -208,6 +211,7 @@ class Interprete {
       fugas: this.error ? [] : this.memoria.fugas().map((r) => ({ id: r.id, dir: r.dir, tam: r.tam })),
       finales: this.finales,
       traza: this.traza,
+      ...(this.conteo ? { conteo: { accesos: this.conteo.accesos, punteros: this.conteo.punteros } } : {}),
       llamadas: this.registroLlamadas,
       entrada: this.entrada.texto,
       pasos: this.pasos,
@@ -215,7 +219,75 @@ class Interprete {
     };
   }
 
+  // Con la opcion "contar" ({ desde: linea }) no hay fotografias: se cuentan los accesos a la memoria de los datos desde esa linea, con el
+  // mismo criterio con que la pagina de comparar los cuenta sobre la traza (las celdas leidas y escritas de arreglos, estructuras y bloques
+  // del monticulo, y los punteros seguidos), pero cada paso cuesta lo mismo aunque haya mil nodos. El resultado queda en "conteo".
+  contarPaso(linea) {
+    const accesos = this.accesos;
+    const escritas = this.escritas;
+    this.accesos = [];
+    this.escrituras = [];
+    this.escritas = [];
+    this.indicesDe = new Map();
+    this.salidas = [];
+    this.condicionHecha = null;
+    this.muestraHecha = null;
+    this.lecturaHecha = null;
+    const c = this.conteo;
+    if (linea == null) return; // la de despues de que main termina: no cuenta
+    if (!c.activo) {
+      if (linea === c.desde) c.activo = true; // el estado de partida: no cuenta lo anterior
+      return;
+    }
+    // (las reservas que la traza mostraria: las globales con nombre, las variables vivas de la pila y todos los bloques del monticulo)
+    const cuenta = (r) => {
+      if (!r || !r.raiz) return false;
+      if (r.region === 'monticulo') return true;
+      if (r.region === 'texto' || (r.region === 'global' && !r.nombre) || (r.region === 'pila' && !r.vivo)) return false;
+      return Boolean(r.raiz.elems || r.raiz.campos);
+    };
+    const celdas = (ref) => {
+      const r = this.memoria.porId.get(ref.a);
+      if (!cuenta(r)) return [];
+      let st = r.raiz;
+      for (const k of ref.ruta) {
+        st = st.elems ? st.elems[k] : st.campos ? st.campos.get(k) : undefined;
+        if (!st) return [];
+      }
+      const claves = [];
+      const bajar = (x, ruta) => {
+        if (x.elems) x.elems.forEach((e, i) => bajar(e, [...ruta, i]));
+        else if (x.campos) for (const [nombre, e] of x.campos) bajar(e, [...ruta, nombre]);
+        else claves.push(`${r.id}|${ruta.join('.')}`);
+      };
+      bajar(st, ref.ruta);
+      return claves;
+    };
+    const leidas = new Set();
+    const escritasClaves = new Set();
+    const saltos = new Set();
+    for (const e of accesos) {
+      if (e.tipo === 'copia' || e.tipo === 'vieja') continue;
+      for (const k of [...celdas(e.a), ...(e.tipo === 'valor' && e.de ? celdas(e.de) : [])]) leidas.add(k);
+      if (!e.tipo && e.de && !e.cond) for (const k of celdas(e.a)) saltos.add(k);
+    }
+    const hojas = (st) => (st.campos ? [...st.campos.values()].flatMap(hojas) : st.elems ? st.elems.flatMap(hojas) : [st]);
+    for (const { reserva, st } of escritas) {
+      if (!cuenta(reserva)) continue;
+      for (const h of hojas(st)) {
+        const ruta = rutaDe(reserva.raiz, h);
+        if (ruta) escritasClaves.add(`${reserva.id}|${ruta.join('.')}`);
+      }
+    }
+    c.accesos += leidas.size + escritasClaves.size;
+    c.punteros += saltos.size;
+  }
+
   instantanea(linea, error = null, pregunta = null) {
+    if (this.conteo) {
+      this.contarPaso(linea);
+      return;
+    }
     if (this.traza.length >= MAX_TRAZA) {
       this.accesos = [];
       this.escrituras = [];
@@ -2287,7 +2359,7 @@ class Interprete {
   // La fotografia de una funcion que esta por devolver un valor (solo la de una recursion; ver el return): lleva "retorno"
   // con el valor escrito. No toca los accesos ni lo demas que espera la proxima fotografia.
   fotoDeRetorno(n, rv) {
-    if (!this.opciones.traza || this.traza.length >= MAX_TRAZA || rv.t.k === 'struct' || rv.t.k === 'void') return;
+    if (!this.opciones.traza || this.conteo || this.traza.length >= MAX_TRAZA || rv.t.k === 'struct' || rv.t.k === 'void') return;
     const foto = fotografia(this, n.startPosition.row + 1);
     foto.retorno = { texto: textoDeValor(rv) };
     this.traza.push(foto);

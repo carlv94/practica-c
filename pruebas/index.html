@@ -32,6 +32,7 @@
       import { CASOS_DEL_SIMULADOR, resultadoDelSimulador } from './casos-simulador.js';
       import { problemasDeLaTabla } from './casos-pila.js';
       import { ejecutar as ejecutarMotor } from '../js/motor/interprete.js';
+      import { conteoDeTraza } from '../js/comparar.js';
       import { dibujarFotografia } from '../js/motor/figura.js';
       import { CASOS_DEL_MOTOR, resultadoDelMotor, CASOS_DE_LA_REGLA, resultadoDeLaRegla } from './casos-motor.js';
 import { corregir } from '../js/corrector.js';
@@ -377,6 +378,44 @@ import { corregir } from '../js/corrector.js';
           const r = resultadoDelMotor(analizador, ejecutarMotor, caso);
           anotar(r.bien, `motor: ${caso.nombre}`, r.detalle);
         }
+        // Contar accesos sin traza (opcion "contar" del motor, para los graficos de comparar) da lo mismo que la traza: en los programas de
+        // las comparaciones (con y sin la asignacion dispersa) y en otros que tocan estructuras, bloques liberados y condiciones compuestas.
+        {
+          const programa = (cuerpo) => `#include <stdio.h>\n#include <stdlib.h>\n${cuerpo}\n`;
+          const CASOS_DE_CONTEO = [
+            ['insertar al inicio en un arreglo', programa('int main() {\n  int v[8] = {9, 7, 4, 2, 0, 0, 0, 0};\n  int n = 4;\n  int nuevo = 6;\n  for (int i = n; i > 0; i--) {\n    v[i] = v[i - 1];\n  }\n  v[0] = nuevo;\n  n++;\n  return 0;\n}'), 'int n = 4;'],
+            ['estructura, bloque liberado y copia de estructura', programa('typedef struct { int a; int b; } PAR;\nint main() {\n  PAR *p = malloc(sizeof(PAR));\n  PAR q;\n  int x = 1;\n  p->a = 3;\n  p->b = p->a + 1;\n  q = *p;\n  q.a = q.b * 2;\n  x = q.a;\n  free(p);\n  return 0;\n}'), 'int x = 1;'],
+            ['condicion compuesta dentro de un ciclo', programa('int main() {\n  int v[5] = {1, 2, 3, 4, 5};\n  int s = 0;\n  int i = 0;\n  while (i < 5) {\n    if (v[i] % 2 == 1 && s < 100) {\n      s = s + v[i];\n    }\n    i++;\n  }\n  return 0;\n}'), 'int s = 0;'],
+          ];
+          const comparacion = await fetch('../comparaciones/acceso-por-posicion.json').then((r) => r.json());
+          for (const c of [comparacion.a, comparacion.b]) CASOS_DE_CONTEO.push([`comparacion: ${c.titulo}`, `${c.codigo.join('\n')}\n`, comparacion.medirDesde]);
+          for (const [nombre, codigo, desde] of CASOS_DE_CONTEO) {
+            const linea = codigo.split('\n').findIndex((l) => l.includes(desde)) + 1;
+            for (const dispersa of [false, true]) {
+              const etiqueta = `contar sin traza: ${nombre}${dispersa ? ' (dispersa)' : ''}`;
+              try {
+                const conTraza = conteoDeTraza(ejecutarMotor(analizador, codigo, { traza: true, preguntas: false, dispersa }).traza, linea);
+                const r = ejecutarMotor(analizador, codigo, { contar: { desde: linea }, dispersa });
+                const bien = !r.error && r.traza.length === 0 && JSON.stringify(r.conteo) === JSON.stringify(conTraza);
+                anotar(bien, etiqueta, bien ? '' : `traza: ${JSON.stringify(conTraza)}, contar: ${JSON.stringify(r.conteo)}${r.error ? ' ' + r.error.mensaje : ''}`);
+              } catch (e) {
+                anotar(false, etiqueta, e.stack);
+              }
+            }
+          }
+          // (una lista de mil nodos, que con la traza no entra: se llega al ultimo nodo con 1000 accesos y 1000 punteros seguidos)
+          try {
+            const largo = 1000;
+            const codigo = programa(`typedef struct nodo { int dato; struct nodo *sig; } NODO;\nint main() {\n  NODO *primero = NULL;\n  NODO *ultimo = NULL;\n  for (int i = 0; i < ${largo}; i++) {\n    NODO *nuevo = malloc(sizeof(NODO));\n    nuevo->dato = i;\n    nuevo->sig = NULL;\n    if (primero == NULL) { primero = nuevo; } else { ultimo->sig = nuevo; }\n    ultimo = nuevo;\n  }\n  int k = ${largo};\n  NODO *p = primero;\n  for (int j = 0; j < k - 1; j++) { p = p->sig; }\n  int valor = p->dato;\n  return 0;\n}`);
+            const linea = codigo.split('\n').findIndex((l) => l.includes('int k =')) + 1;
+            const r = ejecutarMotor(analizador, codigo, { contar: { desde: linea } });
+            const bien = !r.error && r.conteo.accesos === largo && r.conteo.punteros === largo - 1 + 1;
+            anotar(bien, 'contar sin traza: lista de mil nodos', bien ? '' : `${JSON.stringify(r.conteo)}${r.error ? ' ' + r.error.mensaje : ''}`);
+          } catch (e) {
+            anotar(false, 'contar sin traza: lista de mil nodos', e.stack);
+          }
+        }
+
         // La figura se dibuja en todos los pasos de todos los programas, sin fallar.
         for (const caso of CASOS_DEL_MOTOR) {
           try {

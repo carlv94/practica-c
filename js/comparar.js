@@ -259,12 +259,31 @@ function describir(t) {
 
 // ----------------------------------------------------------------- una columna
 
+// los pasos que se miden: desde la fotografia de la linea "buscar" (sin la ultima, la de despues de que main termina: ya no tiene variables)
+function pasosDe(traza, buscar) {
+  const ini = Math.max(0, traza.findIndex((f) => f.linea === buscar));
+  return traza.slice(ini).filter((f) => f.linea != null);
+}
+
+// el total que cuenta la traza desde la linea "buscar": { accesos, punteros } (el motor lo cuenta sin traza con la opcion "contar": las
+// pruebas comprueban que dan lo mismo)
+export function conteoDeTraza(traza, buscar) {
+  const pasos = pasosDe(traza, buscar);
+  let accesos = 0;
+  let punteros = 0;
+  pasos.forEach((f, i) => {
+    if (i === 0) return;
+    const t = tocadas(f);
+    accesos += t.leidas.size + t.escritas.size;
+    punteros += t.saltos.size;
+  });
+  return { accesos, punteros };
+}
+
 function columna(def, medirDesde, traza) {
   const lineas = def.codigo;
   const buscar = lineas.findIndex((l) => l.includes(medirDesde)) + 1;
-  const ini = Math.max(0, traza.findIndex((f) => f.linea === buscar));
-  // (sin la ultima fotografia, la de despues de que main termina: ya no tiene variables)
-  const pasos = traza.slice(ini).filter((f) => f.linea != null);
+  const pasos = pasosDe(traza, buscar);
   // lo que toca cada paso (el primero es el estado de partida: no cuenta lo anterior)
   const toques = pasos.map((f, i) => (i === 0 ? { leidas: new Set(), escritas: new Set(), saltos: new Set(), res: reservasDe(f), porId: new Map() } : tocadas(f)));
   toques.forEach((t) => (t.porId = new Map(t.res.map((x) => [x.id, x]))));
@@ -391,7 +410,10 @@ async function pagina() {
   armar();
 }
 
-pagina().catch((e) => {
-  $('contenido').replaceChildren(nodo('p', 'mensaje error', `No se pudo cargar: ${e.message}`));
-  console.error(e);
-});
+// (las pruebas importan este archivo para usar conteoDeTraza: sin la pagina de comparar no hay nada que armar)
+if ($('contenido')) {
+  pagina().catch((e) => {
+    $('contenido').replaceChildren(nodo('p', 'mensaje error', `No se pudo cargar: ${e.message}`));
+    console.error(e);
+  });
+}

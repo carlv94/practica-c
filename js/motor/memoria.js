@@ -111,8 +111,10 @@ const MEMORIA_MAXIMA = 1 << 20; // bytes vivos en el montículo antes de que mal
 export class Memoria {
   // "dispersa": cada malloc deja antes un hueco de tamano variable (0 a 40 bytes, siempre los mismos para el mismo programa), como si
   // el programa ya hubiera reservado y liberado otras cosas; sin ella, los bloques se asignan uno detras del otro.
-  constructor(dispersa = false) {
+  // "registrar": guarda cada reserva por su id (porId), para que el motor pueda contar accesos sin sacar fotografias (ver "contar" en interprete.js).
+  constructor(dispersa = false, registrar = false) {
     this.dispersa = dispersa;
+    this.porId = registrar ? new Map() : null;
     this.semilla = 12345;
     this.sigId = 1;
     this.globales = [];
@@ -140,6 +142,7 @@ export class Memoria {
       ceros(reserva.raiz);
       this.globales.push(reserva);
     }
+    if (this.porId) this.porId.set(reserva.id, reserva);
     return reserva;
   }
 
@@ -179,6 +182,7 @@ export class Memoria {
     this.vivos += bytes;
     const reserva = { id: this.sigId++, region: 'monticulo', nombre: null, tipo: null, dir, tam: bytes, vivo: true, muerte: null, raiz: null, enCeros };
     this.monticulo.push(reserva);
+    if (this.porId) this.porId.set(reserva.id, reserva);
     return reserva;
   }
 
