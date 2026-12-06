@@ -33,6 +33,7 @@
       import { problemasDeLaTabla } from './casos-pila.js';
       import { ejecutar as ejecutarMotor } from '../js/motor/interprete.js';
       import { conteoDeTraza } from '../js/comparar.js';
+      import { ajustar as ajustarCurva, PUNTOS as PUNTOS_DEL_GRAFICO } from '../js/comparar-grafico.js';
       import { dibujarFotografia } from '../js/motor/figura.js';
       import { CASOS_DEL_MOTOR, resultadoDelMotor, CASOS_DE_LA_REGLA, resultadoDeLaRegla } from './casos-motor.js';
 import { corregir } from '../js/corrector.js';
@@ -402,6 +403,32 @@ import { corregir } from '../js/corrector.js';
                 anotar(false, etiqueta, e.stack);
               }
             }
+          }
+          // El grafico de comparar: el ajuste reconoce cada forma de crecimiento, y los programas de la comparacion (armados por n) dan, medidos
+          // con n = 1 y con los n del grafico, un arreglo constante y una lista que crece parejo con n.
+          const forma = (f) => PUNTOS_DEL_GRAFICO.map((x) => [x, f(x)]);
+          for (const [nombre, f, esperado] of [['constante', () => 1, 'constante'], ['lineal', (x) => 3 * x + 2, 'lineal'], ['n log n', (x) => x * Math.log2(x), 'nlogn'], ['cuadratica', (x) => x * x / 2, 'cuadratico']]) {
+            const m = ajustarCurva(forma(f));
+            anotar(m.id === esperado, `grafico: el ajuste reconoce una curva ${nombre}`, m.id === esperado ? '' : `dio ${m.id}`);
+          }
+          try {
+            const g = comparacion.grafico;
+            const medidos = { a: [], b: [] };
+            for (const n of PUNTOS_DEL_GRAFICO) {
+              for (const c of ['a', 'b']) {
+                const codigo = `${g.programas[c].codigo.join('\n').replaceAll('{n}', n).replaceAll('{k}', n - 1)}\n`;
+                const linea = codigo.split('\n').findIndex((l) => l.includes(g.medirDesde)) + 1;
+                const r = ejecutarMotor(analizador, codigo, { contar: { desde: linea } });
+                if (r.error) throw new Error(`${c} con n = ${n}: ${r.error.mensaje}`);
+                medidos[c].push([n, r.conteo.accesos]);
+              }
+            }
+            const a = ajustarCurva(medidos.a);
+            const b = ajustarCurva(medidos.b);
+            const bien = a.id === 'constante' && b.id === 'lineal' && medidos.a.every((p) => p[1] === 1) && medidos.b.every((p) => p[1] === p[0]);
+            anotar(bien, 'grafico: arreglo constante y lista lineal con los n del grafico', bien ? '' : `arreglo ${a.id} ${JSON.stringify(medidos.a)}; lista ${b.id} ${JSON.stringify(medidos.b)}`);
+          } catch (e) {
+            anotar(false, 'grafico: arreglo constante y lista lineal con los n del grafico', e.stack);
           }
           // (una lista de mil nodos, que con la traza no entra: se llega al ultimo nodo con 1000 accesos y 1000 punteros seguidos)
           try {

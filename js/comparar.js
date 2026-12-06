@@ -383,7 +383,38 @@ async function pagina() {
   const cols = nodo('div', 'comparar-columnas');
   const aviso = nodo('p', 'comparar-nota');
   aviso.textContent = 'Cada celda son 4 bytes. El número de la izquierda de cada fila es la dirección de su primera celda, y lo de arriba (+0, +4…) es cuánto se corre cada celda dentro de la fila. Un puntero se ve como la dirección a la que apunta. Rayado: relleno que deja la alineación. Punteado: memoria sin usar.';
-  raiz.append(mando, cols, aviso, nodo('p', 'comparar-nota', def.nota));
+  const panelPaso = nodo('div', 'comparar-panel');
+  panelPaso.append(mando, cols, aviso, nodo('p', 'comparar-nota', def.nota));
+  raiz.appendChild(panelPaso);
+  // las pestanas: el paso a paso (con n chico, para entender) y el grafico (con n grande, para ver como crece)
+  if (def.grafico) {
+    const { grafico } = await import('./comparar-grafico.js');
+    const g = grafico(def, { analizador, motor });
+    const panelGrafico = g.raiz;
+    panelGrafico.hidden = true;
+    const pestanas = nodo('div', 'comparar-pestanas');
+    pestanas.setAttribute('role', 'tablist');
+    const elegir = (cual) => {
+      panelPaso.hidden = cual !== 'paso';
+      panelGrafico.hidden = cual !== 'grafico';
+      for (const [clave, b] of Object.entries(botonesPestana)) {
+        b.setAttribute('aria-selected', String(clave === cual));
+        b.classList.toggle('activa', clave === cual);
+      }
+    };
+    const botonesPestana = {};
+    for (const [clave, texto] of [['paso', 'Paso a paso'], ['grafico', 'Gráfico']]) {
+      const b = nodo('button', 'comparar-pestana', texto);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.addEventListener('click', () => elegir(clave));
+      botonesPestana[clave] = b;
+      pestanas.appendChild(b);
+    }
+    raiz.insertBefore(pestanas, panelPaso);
+    raiz.appendChild(panelGrafico);
+    elegir('paso');
+  }
   contenido.replaceChildren(raiz);
 
   function armar() {
