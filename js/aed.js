@@ -1,6 +1,8 @@
 // La pagina de entrada de Algoritmos y Estructuras de Datos (aed.html): una tarjeta por cada comparacion de comparaciones/indice.json.
 // Cada tarjeta abre comparar.html#id. Cuando haya series o ejercicios propios de AED, se suman aca como otros grupos de tarjetas.
 
+import { esLocal, esDocente } from './estadisticas.js';
+
 const $ = (id) => document.getElementById(id);
 
 function nodo(etiqueta, clase, texto) {
@@ -22,6 +24,28 @@ async function cargar() {
     return;
   }
 
+  // Las series de AED: los grupos de consignas/indice.json de esta materia (se abren en la pagina de series).
+  const secciones = [];
+  try {
+    const r = await fetch('consignas/indice.json');
+    if (r.ok) {
+      const ver = esLocal() || esDocente();
+      for (const g of (await r.json()).grupos) {
+        if (g.materia !== 'aed' || (g.oculto && !ver)) continue;
+        const caja = nodo('div', 'grupo');
+        const enlace = nodo('a', 'tarjeta');
+        enlace.href = 'index.html#/grupo/' + encodeURIComponent(g.id);
+        enlace.appendChild(nodo('h3', null, g.titulo));
+        if (g.descripcion) enlace.appendChild(nodo('p', null, g.descripcion));
+        if (g.oculto) enlace.appendChild(nodo('span', 'oculta', 'Oculto para los alumnos'));
+        caja.appendChild(enlace);
+        secciones.push(caja);
+      }
+    }
+  } catch {
+    // sin las series, la pagina muestra solo las comparaciones
+  }
+
   const grupo = nodo('div', 'grupo');
   grupo.appendChild(nodo('h2', null, 'Comparar estructuras'));
   grupo.appendChild(
@@ -37,7 +61,7 @@ async function cargar() {
     enlace.appendChild(nodo('h3', null, c.titulo));
     grupo.appendChild(enlace);
   }
-  contenido.replaceChildren(grupo);
+  contenido.replaceChildren(...secciones, grupo);
 }
 
 cargar();

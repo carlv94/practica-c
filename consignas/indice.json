@@ -183,6 +183,16 @@
         "dinamica-lista-mas.json",
         "dinamica-lista-tad.json"
       ]
+    },
+    {
+      "id": "aed-tp1",
+      "materia": "aed",
+      "oculto": true,
+      "titulo": "TP1: Eficiencia y herramientas",
+      "descripcion": "Contar operaciones, escribir funciones con pruebas y medir.",
+      "series": [
+        "aed-tp1-escribir.json"
+      ]
     }
   ]
 }

@@ -558,7 +558,8 @@ function mostrarLista(deGrupo) {
   // abren por su direccion. Un grupo oculto, abierto por la suya, muestra todo.
   const aVer = (s) => VE_LAS_OCULTAS || !s.oculta;
   const conLoVisible = (g, todo) => ({ ...g, series: g.series.filter((s) => todo || aVer(s)) });
-  const visibles = grupos.filter((g) => VE_LAS_OCULTAS || !g.oculto).map((g) => conLoVisible(g, false)).filter((g) => g.series.length);
+  // Cada materia lista sus grupos: esta portada es la de Programacion (los de otra materia se abren desde la suya).
+  const visibles = grupos.filter((g) => g.materia === 'programacion').filter((g) => VE_LAS_OCULTAS || !g.oculto).map((g) => conLoVisible(g, false)).filter((g) => g.series.length);
   const pedido = deGrupo && grupos.find((g) => g.id === deGrupo);
   const aparte = pedido && conLoVisible(pedido, pedido.oculto);
   $('lista').replaceChildren(
@@ -2334,6 +2335,7 @@ async function cargarSeries() {
       descripcion: g.descripcion,
       agrupar: !!g.agrupar,
       oculto: !!g.oculto,
+      materia: g.materia || 'programacion',
       series: [],
     };
     leidas[k].forEach((leida, i) => {
