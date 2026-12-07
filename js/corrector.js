@@ -178,7 +178,7 @@ const MEJORA_FIN_EN_EL_TEXTO =
 const DE_LA_BIBLIOTECA = [
   'strcpy', 'strncpy', 'strcat', 'strncat', 'strcmp', 'strncmp', 'strlen', 'strchr', 'strstr',
   'printf', 'scanf', 'puts', 'gets', 'fgets', 'sprintf', 'memcpy', 'getchar', 'fflush',
-  'malloc', 'calloc', 'realloc', 'free',
+  'malloc', 'calloc', 'realloc', 'free', 'assert',
 ];
 
 // La biblioteca que hay que agregar para usar una funcion, en las reglas que la
@@ -194,6 +194,7 @@ const BIBLIOTECA_DE = {
   calloc: 'stdlib.h',
   realloc: 'stdlib.h',
   free: 'stdlib.h',
+  assert: 'assert.h',
 };
 
 // El plural de un nombre de nivel: curso -> cursos, parcial -> parciales.
@@ -7177,7 +7178,7 @@ const DE_LA_BIBLIOTECA_C = new Set([
   'printf', 'scanf', 'gets', 'fgets', 'puts', 'putchar', 'getchar', 'strlen', 'strcpy', 'strncpy', 'strcmp',
   'strncmp', 'strcat', 'strncat', 'strchr', 'strstr', 'toupper', 'tolower', 'isalpha', 'isdigit', 'isspace',
   'isupper', 'islower', 'isalnum', 'pow', 'sqrt', 'abs', 'fabs', 'rand', 'srand', 'time', 'exit', 'atoi',
-  'atof', 'fflush', 'sprintf', 'sscanf', 'malloc', 'calloc', 'realloc', 'free',
+  'atof', 'fflush', 'sprintf', 'sscanf', 'malloc', 'calloc', 'realloc', 'free', 'assert',
 ]);
 
 // Llamar a lo que no existe, o a una funcion antes de que este definida o

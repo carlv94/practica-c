@@ -1,0 +1,66 @@
+{
+  "id": "aed-tp1-perdidas",
+  "titulo": "Pérdidas de memoria",
+  "descripcion": "Un programa que funciona pero pierde memoria: medir cuánto se pierde y corregirlo.",
+  "cabecera": "#include <stdio.h>\n#include <stdlib.h>",
+  "consignas": [
+    {
+      "id": "aed1-perdida-cuantos",
+      "titulo": "Cuántos bytes se pierden",
+      "archivo": "int *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}",
+      "enunciado": "Este programa funciona, pero pierde memoria. Primero ejecútelo con Valgrind en su computadora (compílelo con `gcc -g -Wall -std=c99 perdida.c -o perdida` y ejecute `valgrind --leak-check=full ./perdida`) y mire el informe: la línea `definitely lost` dice cuántos bytes se pierden.\n\nLuego conteste: ¿cuántos bytes se pierden?",
+      "codigo": "int v[] = {4, 8, 15, 16, 23, 42};\n\nfor (int k = 0; k < 3; k++) {\n  int *c = copiar(v, 6);\n\n  printf(\"%d\\n\", c[5]);\n}",
+      "opciones": [
+        {
+          "texto": "72 bytes",
+          "correcta": true,
+          "explicacion": "En cada vuelta se reserva una copia de 6 enteros, o sea `6 * 4 = 24` bytes, y nunca se libera: `c` se pierde al terminar la vuelta. Son 3 vueltas: `3 * 24 = 72` bytes en 3 bloques. Valgrind lo informa como `definitely lost`."
+        },
+        {
+          "texto": "24 bytes",
+          "codigo": "OPCION_SOLO_LA_ULTIMA",
+          "explicacion": "Eso es una sola copia. Se reservan tres, una por vuelta, y ninguna se libera."
+        },
+        {
+          "texto": "18 bytes",
+          "codigo": "OPCION_SIN_TAMANO",
+          "explicacion": "`3 * 6 = 18` cuenta enteros, no bytes. Cada entero ocupa 4 bytes: `18 * 4 = 72`."
+        },
+        {
+          "texto": "0 bytes",
+          "codigo": "OPCION_NO_PIERDE",
+          "explicacion": "El programa muestra `42` tres veces y termina sin errores, pero eso no significa que libere lo que reservó: sin un `free`, cada bloque queda reservado hasta que el programa termina."
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n#include <stdlib.h>\n\nint *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}\n\nint main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n  }\n  return 0;\n}",
+        "guia": "Avance hasta el final de cada vuelta del ciclo: `c` desaparece, pero el bloque que reservó `copiar` sigue ahí, sin ninguna variable que apunte a él. Al terminar, los tres bloques quedan sin liberar."
+      }
+    },
+    {
+      "id": "aed1-perdida-corregir",
+      "titulo": "Corregir la pérdida",
+      "en": "archivo",
+      "descarga": "perdida.c",
+      "enunciado": "La función `copiar` ya está escrita. Escriba `main` de modo que haga lo mismo (copiar `{4, 8, 15, 16, 23, 42}` tres veces y mostrar `c[5]` cada vez), pero sin perder memoria: cada copia se libera cuando ya no se necesita.\n\nPara probarlo en su computadora, descargue el archivo y compílelo con `gcc -g -Wall -std=c99 perdida.c -o programa`; después ejecute `./programa`. Verifique con `valgrind --leak-check=full ./programa` que diga `All heap blocks were freed -- no leaks are possible`.",
+      "dado": "int *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}",
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "42\n42\n42",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true,
+            "usa": [
+              "free"
+            ]
+          }
+        }
+      ],
+      "referencia": "int main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n    free(c);\n  }\n  return 0;\n}"
+    }
+  ]
+}

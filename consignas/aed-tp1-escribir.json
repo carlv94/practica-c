@@ -1,15 +1,16 @@
 {
   "id": "aed-tp1-escribir",
   "titulo": "Invertir un arreglo, con pruebas",
-  "descripcion": "Escribir una función y comprobarla con las pruebas que trae el programa.",
+  "descripcion": "Escribir una función y comprobarla con las pruebas que trae el programa; después, decir su orden.",
   "cabecera": "#include <stdio.h>\n#include <assert.h>",
   "consignas": [
     {
-      "id": "invertir",
+      "id": "aed1-invertir",
       "titulo": "Invertir un arreglo sin usar otro",
       "en": "archivo",
-      "enunciado": "Escriba la función `invertir`, que recibe un arreglo de enteros y su cantidad de elementos `n` y deja los elementos en el orden contrario, sin usar otro arreglo: se intercambia `v[i]` con `v[n - 1 - i]`.\n\nEl `main` ya está escrito, con pruebas hechas con `assert`: un arreglo de cantidad par, uno de cantidad impar y uno de un solo elemento. Si todas se cumplen, el programa muestra `Todas las pruebas pasaron`. Si una falla, el programa se detiene e indica cuál.",
-      "despues": "int main(void) {\n  int par[] = {1, 2, 3, 4};\n  int impar[] = {1, 2, 3, 4, 5};\n  int uno[] = {7};\n\n  invertir(par, 4);\n  assert(par[0] == 4 && par[1] == 3 && par[2] == 2 && par[3] == 1);\n  invertir(impar, 5);\n  assert(impar[0] == 5 && impar[1] == 4 && impar[2] == 3 && impar[3] == 2 && impar[4] == 1);\n  invertir(uno, 1);\n  assert(uno[0] == 7);\n  printf(\"Todas las pruebas pasaron\n\");\n  return 0;\n}",
+      "descarga": "invertir.c",
+      "enunciado": "Escriba la función `invertir`, que recibe un arreglo de enteros y su cantidad de elementos `n` y deja los elementos en el orden contrario, sin usar otro arreglo: se intercambia `v[i]` con `v[n - 1 - i]`.\n\nEl `main` ya está escrito, con pruebas hechas con `assert`: un arreglo de cantidad par, uno de cantidad impar y uno de un solo elemento. Si todas se cumplen, el programa muestra `Todas las pruebas pasaron`. Si una falla, el programa se detiene e indica cuál.\n\nPara probarlo en su computadora, descargue el archivo y compílelo con `gcc -g -Wall -std=c99 invertir.c -o programa`; después ejecute `./programa`.",
+      "despues": "int main(void) {\n  int par[] = {1, 2, 3, 4};\n  int impar[] = {1, 2, 3, 4, 5};\n  int uno[] = {7};\n\n  invertir(par, 4);\n  assert(par[0] == 4 && par[1] == 3 && par[2] == 2 && par[3] == 1);\n  invertir(impar, 5);\n  assert(impar[0] == 5 && impar[1] == 4 && impar[2] == 3 && impar[3] == 2 && impar[4] == 1);\n  invertir(uno, 1);\n  assert(uno[0] == 7);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "requiere": [
         {
           "memoria": {
@@ -23,6 +24,35 @@
         }
       ],
       "referencia": "void invertir(int v[], int n) {\n  for (int i = 0; i < n / 2; i++) {\n    int aux = v[i];\n\n    v[i] = v[n - 1 - i];\n    v[n - 1 - i] = aux;\n  }\n}"
+    },
+    {
+      "id": "aed1-invertir-orden",
+      "titulo": "El orden de invertir",
+      "archivo": "void invertir(int v[], int n) {\n  for (int i = 0; i < n / 2; i++) {\n    int aux = v[i];\n\n    v[i] = v[n - 1 - i];\n    v[n - 1 - i] = aux;\n  }\n}",
+      "enunciado": "¿Cuál es el orden de `invertir`, en tiempo y en memoria extra, en función de `n`?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "Tiempo `O(n)`, memoria extra `O(1)`",
+          "correcta": true,
+          "explicacion": "El ciclo da `n / 2` vueltas y la constante `1/2` no cambia el orden: `O(n)`. Solo usa una variable auxiliar (`aux`), sin importar el tamaño del arreglo: `O(1)` de memoria extra. Por eso se llama \"en el lugar\": no necesita otro arreglo."
+        },
+        {
+          "texto": "Tiempo `O(n²)`, memoria extra `O(1)`",
+          "codigo": "OPCION_CUADRATICO",
+          "explicacion": "Hay un solo ciclo, sin otro adentro: las vueltas son `n / 2`, no `n * n`."
+        },
+        {
+          "texto": "Tiempo `O(n)`, memoria extra `O(n)`",
+          "codigo": "OPCION_MEMORIA_LINEAL",
+          "explicacion": "La memoria extra sería `O(n)` si se copiara el arreglo en otro. Acá se intercambian elementos dentro del mismo, con una sola variable `aux`."
+        },
+        {
+          "texto": "Tiempo `O(n / 2)`, mejor que `O(n)`",
+          "codigo": "OPCION_MITAD",
+          "explicacion": "`O(n / 2)` es `O(n)`: en la notación O grande se descartan las constantes, porque duplicar `n` duplica el tiempo, con o sin el `1/2`."
+        }
+      ]
     }
   ]
 }

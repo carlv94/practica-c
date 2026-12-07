@@ -1,0 +1,213 @@
+{
+  "id": "aed-tp1-contar",
+  "titulo": "Contar cuántas veces se ejecuta",
+  "descripcion": "Leer fragmentos de código, contar cuántas veces se ejecuta una línea y expresarlo con la notación O grande.",
+  "cabecera": "#include <stdio.h>",
+  "consignas": [
+    {
+      "id": "aed1-contar-a",
+      "titulo": "Un ciclo",
+      "enunciado": "En este fragmento, `n` es la cantidad de elementos de `v`. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`, y cuál es su orden?",
+      "codigo": "int v[] = {4, 8, 15, 16};\nint n = 4;\nint suma = 0;\n\nfor (int i = 0; i < n; i++)\n  suma += v[i]; /* X */",
+      "opciones": [
+        {
+          "texto": "`n` veces, O(n)",
+          "correcta": true,
+          "explicacion": "La línea es el cuerpo del ciclo: se ejecuta una vez por cada valor de `i`, de `0` a `n - 1`, o sea `n` veces. El trabajo crece parejo con `n`: es de orden `O(n)`."
+        },
+        {
+          "texto": "`n + 1` veces, O(n)",
+          "codigo": "OPCION_UNA_DE_MAS",
+          "explicacion": "La condición `i < n` se evalúa `n + 1` veces (la última, cuando `i` vale `n`, da falso y el ciclo termina), pero la línea marcada es el cuerpo, que no se ejecuta esa última vez."
+        },
+        {
+          "texto": "1 vez, O(1)",
+          "codigo": "OPCION_UNA_VEZ",
+          "explicacion": "El `for` se escribe una sola vez, pero la línea del cuerpo se ejecuta en cada vuelta del ciclo, no una sola vez."
+        },
+        {
+          "texto": "`n * n` veces, O(n²)",
+          "codigo": "OPCION_CUADRATICO",
+          "explicacion": "Hay un solo ciclo, no dos uno dentro del otro: `n * n` aparecería con un segundo ciclo anidado."
+        }
+      ]
+    },
+    {
+      "id": "aed1-contar-b",
+      "titulo": "Dos ciclos anidados",
+      "enunciado": "En este fragmento, `n` es la cantidad de vueltas de cada ciclo. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`, y cuál es su orden?",
+      "codigo": "int n = 5;\nint cont = 0;\n\nfor (int i = 0; i < n; i++)\n  for (int j = 0; j < n; j++)\n    cont++; /* X */",
+      "opciones": [
+        {
+          "texto": "`n * n` veces, O(n²)",
+          "correcta": true,
+          "explicacion": "Por cada una de las `n` vueltas del ciclo de afuera, el de adentro da `n` vueltas: `n * n` en total. Si `n` se duplica, el trabajo se multiplica por 4: es de orden `O(n²)`."
+        },
+        {
+          "texto": "`2n` veces, O(n)",
+          "codigo": "OPCION_SUMA_DE_CICLOS",
+          "explicacion": "Eso pasaría si los ciclos fueran uno después del otro (`n` vueltas más `n` vueltas). Acá uno está dentro del otro: las vueltas se multiplican."
+        },
+        {
+          "texto": "`n` veces, O(n)",
+          "codigo": "OPCION_SOLO_UN_CICLO",
+          "explicacion": "Con `n = 5` el ciclo de adentro da 5 vueltas por cada una de las 5 del de afuera: son 25, no 5."
+        },
+        {
+          "texto": "`n(n - 1) / 2` veces, O(n²)",
+          "codigo": "OPCION_MITAD",
+          "explicacion": "Esa cuenta sale cuando el ciclo de adentro empieza donde está el de afuera (se ve en el fragmento c). Acá el de adentro siempre empieza en `0`: son `n * n`."
+        }
+      ]
+    },
+    {
+      "id": "aed1-contar-c",
+      "titulo": "Comparar cada par",
+      "enunciado": "En este fragmento, `n` es la cantidad de elementos de `v`. Se cuenta cada comparación `v[i] == v[j]`. ¿Cuántas veces se ejecuta esa comparación, en función de `n`, y cuál es su orden?",
+      "codigo": "int v[] = {4, 8, 15, 16, 23};\nint n = 5;\nint repetidos = 0;\n\nfor (int i = 0; i < n; i++)\n  for (int j = i + 1; j < n; j++)\n    if (v[i] == v[j]) /* X */\n      repetidos++;",
+      "opciones": [
+        {
+          "texto": "`n(n - 1) / 2` veces, O(n²)",
+          "correcta": true,
+          "explicacion": "Con `i = 0` el ciclo de adentro compara con `n - 1` elementos; con `i = 1`, con `n - 2`; y así hasta `0`. La suma es `(n - 1) + (n - 2) + ... + 1 = n(n - 1) / 2`, la cantidad de pares distintos. Crece como `n²` (si `n` se duplica, se multiplica por casi 4): `O(n²)`."
+        },
+        {
+          "texto": "`n * n` veces, O(n²)",
+          "codigo": "OPCION_N_POR_N",
+          "explicacion": "El orden es el mismo, pero la cuenta no: como `j` empieza en `i + 1`, cada par se compara una sola vez. Son `n(n - 1) / 2`, más o menos la mitad de `n * n`."
+        },
+        {
+          "texto": "`n` veces, O(n)",
+          "codigo": "OPCION_LINEAL",
+          "explicacion": "Hay dos ciclos anidados: el de adentro da varias vueltas por cada una del de afuera."
+        },
+        {
+          "texto": "`n log n` veces, O(n log n)",
+          "codigo": "OPCION_N_LOG_N",
+          "explicacion": "El `log n` aparece cuando algo se divide a la mitad en cada paso. Acá `j` avanza de a uno, así que no hay ninguna división."
+        }
+      ]
+    },
+    {
+      "id": "aed1-contar-d",
+      "titulo": "Dividir a la mitad",
+      "enunciado": "En este fragmento, `n` es el valor inicial de `i`. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`, y cuál es su orden?",
+      "codigo": "int n = 16;\nint pasos = 0;\nint i = n;\n\nwhile (i > 1) {\n  i = i / 2;\n  pasos++; /* X */\n}",
+      "opciones": [
+        {
+          "texto": "`log n` veces (en base 2), O(log n)",
+          "correcta": true,
+          "explicacion": "En cada vuelta `i` se divide por 2: `16, 8, 4, 2, 1`. La cantidad de veces que se puede dividir `n` a la mitad hasta llegar a 1 es `log₂ n` (con `n = 16`, 4 veces). Si `n` se duplica, se suma una sola vuelta: `O(log n)`."
+        },
+        {
+          "texto": "`n / 2` veces, O(n)",
+          "codigo": "OPCION_N_MEDIOS",
+          "explicacion": "`n / 2` serían las vueltas si `i` bajara de a 2 (`i = i - 2`). Acá `i` se divide por 2, que baja mucho más rápido."
+        },
+        {
+          "texto": "`n` veces, O(n)",
+          "codigo": "OPCION_N_VECES",
+          "explicacion": "`i` no baja de a uno: se divide por 2 en cada vuelta, así que llega a 1 mucho antes."
+        },
+        {
+          "texto": "`n²` veces, O(n²)",
+          "codigo": "OPCION_N_CUADRADO",
+          "explicacion": "No hay ciclos anidados, y el único que hay termina más rápido que `n` vueltas."
+        }
+      ]
+    },
+    {
+      "id": "aed1-contar-e",
+      "titulo": "Una función recursiva",
+      "enunciado": "La función `potencia` calcula `base` elevado a `exp`. En esta consigna se cuentan las llamadas a `potencia`, en función de `exp`: ¿cuántas llamadas hace, contando la primera, y cuál es su orden?",
+      "codigo": "printf(\"%d\\n\", potencia(2, 5));",
+      "opciones": [
+        {
+          "texto": "`exp + 1` llamadas, O(exp)",
+          "correcta": true,
+          "explicacion": "Cada llamada con `exp` distinto de 0 hace otra con `exp - 1`: `exp`, `exp - 1`, ..., `1` y, por último, `0` (el caso base, que ya no llama a nadie). Son `exp + 1` llamadas, y crecen parejo con `exp`: `O(exp)`."
+        },
+        {
+          "texto": "`exp` llamadas, O(exp)",
+          "codigo": "OPCION_SIN_EL_CASO_BASE",
+          "explicacion": "Falta contar la llamada con `exp == 0`, que también es una llamada a `potencia`, aunque no haga otra."
+        },
+        {
+          "texto": "`2^exp` llamadas, O(2^exp)",
+          "codigo": "OPCION_EXPONENCIAL",
+          "explicacion": "Cada llamada hace una sola llamada recursiva, no dos: las llamadas forman una cadena, no un árbol."
+        },
+        {
+          "texto": "1 llamada, O(1)",
+          "codigo": "OPCION_UNA_LLAMADA",
+          "explicacion": "La función se llama a sí misma en `return base * potencia(base, exp - 1)`: cada llamada genera otra hasta llegar a `exp == 0`."
+        }
+      ],
+      "archivo": "int potencia(int base, int exp) {\n  if (exp == 0) {\n    return 1;\n  }\n  return base * potencia(base, exp - 1);\n}"
+    },
+    {
+      "id": "aed1-contar-c-probar",
+      "titulo": "Comprobar el fragmento c con un contador",
+      "enunciado": "El fragmento c se ejecuta ahora con `n = 10` y un contador, `comparaciones`, que suma 1 cada vez que se compara un par. Antes de ver el resultado, calcúlelo con su fórmula: ¿qué valor tendría `comparaciones` al terminar?",
+      "codigo": "int n = 10;\nint v[10] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};\nint repetidos = 0;\nint comparaciones = 0;\n\nfor (int i = 0; i < n; i++) {\n  for (int j = i + 1; j < n; j++) {\n    comparaciones++;\n    if (v[i] == v[j]) {\n      repetidos++;\n    }\n  }\n}",
+      "opciones": [
+        {
+          "texto": "45",
+          "correcta": true,
+          "explicacion": "`n(n - 1) / 2` con `n = 10` es `10 * 9 / 2 = 45`. El contador confirma la fórmula: es la cantidad de pares distintos de 10 elementos."
+        },
+        {
+          "texto": "100",
+          "codigo": "OPCION_N_POR_N",
+          "explicacion": "`100` es `10 * 10`. Como `j` empieza en `i + 1`, cada par se compara una sola vez: son 45."
+        },
+        {
+          "texto": "90",
+          "codigo": "OPCION_PARES_ORDENADOS",
+          "explicacion": "`90` es `10 * 9`: contaría cada par dos veces (`i` con `j` y `j` con `i`). Acá solo se compara cuando `j > i`."
+        },
+        {
+          "texto": "55",
+          "codigo": "OPCION_SUMA_HASTA_N",
+          "explicacion": "`55` es `1 + 2 + ... + 10`. El ciclo de adentro da `9` vueltas la primera vez y `0` la última, así que la suma es `9 + 8 + ... + 0 = 45`."
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint main() {\n  int n = 10;\n  int v[10] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};\n  int repetidos = 0;\n  int comparaciones = 0;\n\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      comparaciones++;\n      if (v[i] == v[j]) {\n        repetidos++;\n      }\n    }\n  }\n  printf(\"%d\\n\", comparaciones);\n  return 0;\n}",
+        "guia": "Avance por las vueltas del ciclo de afuera y fíjese cómo cambia la cantidad de vueltas del de adentro: baja de a una. Mire `comparaciones` al final."
+      }
+    },
+    {
+      "id": "aed1-contar-d-probar",
+      "titulo": "Comprobar el fragmento d con un contador",
+      "enunciado": "El fragmento d se ejecuta ahora con `n = 1000`. Antes de ver el resultado, estímelo con `log₂ n` (`2¹⁰ = 1024`): ¿qué valor tendría `pasos` al terminar?",
+      "codigo": "int n = 1000;\nint pasos = 0;\nint i = n;\n\nwhile (i > 1) {\n  i = i / 2;\n  pasos++;\n}",
+      "opciones": [
+        {
+          "texto": "9",
+          "correcta": true,
+          "explicacion": "`log₂ 1000` es casi 10 (`2¹⁰ = 1024`), pero `i` es entero y la división descarta los decimales: `1000, 500, 250, 125, 62, 31, 15, 7, 3, 1` son 9 divisiones. Con mil elementos, el trabajo es de apenas 9 pasos: eso es `O(log n)`."
+        },
+        {
+          "texto": "10",
+          "codigo": "OPCION_REDONDEO_ARRIBA",
+          "explicacion": "`log₂ 1000` vale casi 10, pero `i` baja a 1 después de 9 divisiones: `1000 → 500 → 250 → 125 → 62 → 31 → 15 → 7 → 3 → 1`."
+        },
+        {
+          "texto": "500",
+          "codigo": "OPCION_LA_MITAD",
+          "explicacion": "`500` es el valor de `i` después de la primera vuelta, no la cantidad de vueltas."
+        },
+        {
+          "texto": "1000",
+          "codigo": "OPCION_N_VUELTAS",
+          "explicacion": "`i` no baja de a uno: se divide por 2 en cada vuelta, así que no hacen falta 1000 vueltas."
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint main() {\n  int n = 1000;\n  int pasos = 0;\n  int i = n;\n\n  while (i > 1) {\n    i = i / 2;\n    pasos++;\n  }\n  printf(\"%d\\n\", pasos);\n  return 0;\n}",
+        "guia": "Avance hasta el final y mire cómo `i` se reduce a la mitad en cada vuelta, mientras `pasos` sube de a uno."
+      }
+    }
+  ]
+}

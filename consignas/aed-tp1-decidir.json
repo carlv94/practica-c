@@ -1,0 +1,155 @@
+{
+  "id": "aed-tp1-decidir",
+  "titulo": "¿Hay elementos repetidos?",
+  "descripcion": "Dos algoritmos para el mismo problema: programar el segundo, dar el orden de los dos y decidir cuál usar según los datos.",
+  "cabecera": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>",
+  "consignas": [
+    {
+      "id": "aed1-repetidos-b",
+      "titulo": "Programar el algoritmo B",
+      "en": "archivo",
+      "descarga": "repetidos.c",
+      "enunciado": "Hay dos formas de saber si un arreglo tiene elementos repetidos. El algoritmo A compara cada par con dos ciclos (es el del fragmento c) y ya está escrito, como `hayRepetidosA`.\n\nEl algoritmo B sirve cuando los valores están entre `0` y `maximo - 1`: se reserva con `malloc` un arreglo de marcas de tamaño `maximo`, todas en `0`; se recorre `v` una sola vez y, para cada valor, se mira su marca: si ya estaba en `1`, hay un repetido; si no, se la pone en `1`.\n\nEscriba `hayRepetidosB(const int v[], int n, int maximo)`, que devuelve `1` si hay repetidos y `0` si no. Libere el arreglo de marcas antes de devolver. El `main` ya está escrito, con pruebas con `assert` que comparan las dos funciones.\n\nPara probarlo en su computadora, descargue el archivo y compílelo con `gcc -g -Wall -std=c99 repetidos.c -o programa`; después ejecute `./programa`. Con `valgrind --leak-check=full ./programa` no debe haber pérdidas.",
+      "dado": "int hayRepetidosA(const int v[], int n) {\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      if (v[i] == v[j]) {\n        return 1;\n      }\n    }\n  }\n  return 0;\n}",
+      "despues": "int main(void) {\n  int sin[] = {4, 8, 15, 16, 23, 42};\n  int con[] = {4, 8, 15, 8, 23, 42};\n  int bordes[] = {0, 99};\n  int ultimo[] = {5, 6, 7, 5};\n\n  assert(hayRepetidosB(sin, 6, 100) == 0);\n  assert(hayRepetidosB(con, 6, 100) == 1);\n  assert(hayRepetidosB(bordes, 2, 100) == 0);\n  assert(hayRepetidosB(ultimo, 4, 8) == 1);\n  assert(hayRepetidosB(sin, 0, 100) == 0);\n  assert(hayRepetidosB(sin, 6, 100) == hayRepetidosA(sin, 6));\n  assert(hayRepetidosB(con, 6, 100) == hayRepetidosA(con, 6));\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true,
+            "usa": [
+              "malloc",
+              "free"
+            ]
+          }
+        }
+      ],
+      "referencia": "int hayRepetidosB(const int v[], int n, int maximo) {\n  int *marcas = malloc(maximo * sizeof(int));\n  int repetido = 0;\n\n  for (int k = 0; k < maximo; k++) {\n    marcas[k] = 0;\n  }\n  for (int i = 0; i < n && repetido == 0; i++) {\n    if (marcas[v[i]] == 1) {\n      repetido = 1;\n    } else {\n      marcas[v[i]] = 1;\n    }\n  }\n  free(marcas);\n  return repetido;\n}"
+    },
+    {
+      "id": "aed1-repetidos-orden",
+      "titulo": "El orden de A y de B",
+      "enunciado": "Los dos algoritmos para saber si hay elementos repetidos, con `n` elementos con valores entre `0` y `maximo - 1`. ¿Cuál es el orden de cada uno, en tiempo y en memoria extra?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "A: tiempo `O(n²)`, memoria `O(1)`. B: tiempo `O(n)`, memoria `O(maximo)`",
+          "correcta": true,
+          "explicacion": "A compara todos los pares y no guarda nada más. B recorre `v` una vez (`O(n)`), pero necesita un arreglo de marcas de tamaño `maximo`; hay que inicializarlo también (`O(maximo)`). B gana en tiempo, pero su memoria depende del rango de los valores, no de `n`."
+        },
+        {
+          "texto": "A: tiempo `O(n)`, memoria `O(1)`. B: tiempo `O(n)`, memoria `O(n)`",
+          "codigo": "OPCION_A_LINEAL",
+          "explicacion": "A tiene dos ciclos anidados (`n(n - 1) / 2` comparaciones), así que es `O(n²)`; y la memoria de B depende de `maximo`, no de `n`."
+        },
+        {
+          "texto": "A: tiempo `O(n²)`, memoria `O(n)`. B: tiempo `O(n)`, memoria `O(1)`",
+          "codigo": "OPCION_MEMORIA_CAMBIADA",
+          "explicacion": "Está al revés: A no usa memoria extra, y B reserva un arreglo de marcas."
+        },
+        {
+          "texto": "Los dos son `O(n)` en tiempo, porque los dos recorren `v`",
+          "codigo": "OPCION_AMBOS_LINEALES",
+          "explicacion": "B recorre `v` una vez; A recorre `v` y, por cada elemento, otra vez el resto: dos ciclos anidados."
+        }
+      ]
+    },
+    {
+      "id": "aed1-repetidos-notas",
+      "titulo": "Decidir: 10 notas de un parcial",
+      "enunciado": "Hay 10 notas de un parcial, con valores entre `0` y `100`. ¿Cuál algoritmo conviene para saber si hay repetidas?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "Cualquiera sirve; conviene A por ser más simple",
+          "correcta": true,
+          "explicacion": "Con `n = 10`, A hace como máximo 45 comparaciones y no necesita memoria extra; B necesitaría 101 marcas. Las dos formas terminan al instante, así que gana la que es más fácil de escribir y de leer. Con datos chicos, elegir por el orden de crecimiento es innecesario."
+        },
+        {
+          "texto": "B, porque es `O(n)` y A es `O(n²)`",
+          "codigo": "OPCION_SIEMPRE_B",
+          "explicacion": "El orden de crecimiento importa cuando `n` es grande. Con 10 elementos, A hace 45 comparaciones y B necesita 101 marcas: la diferencia no se nota."
+        },
+        {
+          "texto": "Ninguno, porque hay 101 valores posibles y solo 10 notas",
+          "codigo": "OPCION_NINGUNO",
+          "explicacion": "Ninguno falla: A no depende del rango y B reserva 101 marcas, que es muy poco."
+        }
+      ]
+    },
+    {
+      "id": "aed1-repetidos-sensor",
+      "titulo": "Decidir: un millón de lecturas",
+      "enunciado": "Un sensor da 1.000.000 de lecturas, con valores entre `0` y `1.023`. ¿Cuál algoritmo conviene para saber si hay repetidas?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "B: usa 1.024 marcas y recorre las lecturas una vez",
+          "correcta": true,
+          "explicacion": "A haría unas 5 · 10¹¹ comparaciones (`n(n - 1) / 2` con `n = 10⁶`): varios minutos. B hace un millón de pasos y solo necesita 1.024 marcas, una memoria insignificante. Acá el rango es chico y `n` es enorme: B gana por mucho."
+        },
+        {
+          "texto": "A, porque no usa memoria extra",
+          "codigo": "OPCION_A_SIN_MEMORIA",
+          "explicacion": "Es cierto que A no usa memoria extra, pero con un millón de lecturas hace unas 5 · 10¹¹ comparaciones, varios minutos. B usa apenas 1.024 marcas."
+        },
+        {
+          "texto": "Cualquiera, porque las dos terminan",
+          "codigo": "OPCION_CUALQUIERA",
+          "explicacion": "Las dos terminan, pero A tarda minutos y B una fracción de segundo."
+        }
+      ]
+    },
+    {
+      "id": "aed1-repetidos-dni",
+      "titulo": "Decidir: números de DNI",
+      "enunciado": "Hay 50.000 números de DNI, con valores entre `0` y `99.999.999`. ¿Cuál algoritmo conviene para saber si hay repetidos? ¿Cuánta memoria necesitaría B, si cada marca ocupa 1 byte (`char`)?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "A (o, más adelante, ordenar o una tabla hash); B necesitaría unos 100 millones de bytes (100 MB)",
+          "correcta": true,
+          "explicacion": "B reserva una marca por cada valor posible: 10⁸ marcas, 100 MB (400 MB con `int`) para guardar apenas 50.000 datos. A hace unas 1,25 · 10⁹ comparaciones, alrededor de un segundo y sin memoria extra. Más adelante hay mejores soluciones: ordenar el arreglo (TP4) o usar una tabla hash (TP10). B es rápido, pero su memoria depende del rango de los valores y no de `n`."
+        },
+        {
+          "texto": "B, porque es `O(n)`",
+          "codigo": "OPCION_B_POR_ORDEN",
+          "explicacion": "B tiene mejor orden de tiempo, pero necesita una marca por cada valor posible: 100 millones de marcas para guardar 50.000 números."
+        },
+        {
+          "texto": "B, que necesita unos 50 KB (50.000 marcas)",
+          "codigo": "OPCION_MEMORIA_N",
+          "explicacion": "Las marcas se indexan por el valor, no por la posición: hacen falta tantas como valores posibles (100 millones), no como datos (50.000)."
+        }
+      ]
+    },
+    {
+      "id": "aed1-repetidos-mejor",
+      "titulo": "Hay un algoritmo mejor en todo",
+      "enunciado": "Con lo visto en este ejercicio, ¿hay un algoritmo (A o B) que sea mejor en todo?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "No: B gana en tiempo, pero su memoria depende del rango de los valores; A no usa memoria extra",
+          "correcta": true,
+          "explicacion": "Ninguno es mejor en todo. Elegir una estructura o un algoritmo es decidir qué se gasta: tiempo o memoria, según los datos del problema. Esa es la idea que se repite en toda la materia: no existe \"lo mejor\", existe lo que conviene en cada caso."
+        },
+        {
+          "texto": "Sí, B, porque es `O(n)`",
+          "codigo": "OPCION_SIEMPRE_B",
+          "explicacion": "B es mejor en tiempo, pero con un rango grande de valores (como los DNI) necesita una cantidad enorme de memoria."
+        },
+        {
+          "texto": "Sí, A, porque es más simple y no usa memoria extra",
+          "codigo": "OPCION_SIEMPRE_A",
+          "explicacion": "A es simple y no usa memoria extra, pero con muchos datos (un millón de lecturas) es demasiado lento."
+        }
+      ]
+    }
+  ]
+}

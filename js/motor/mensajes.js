@@ -134,6 +134,9 @@ export const mensajeDeCadenaVariableFalta = (desde) =>
 export const mensajeDeNuloSinComprobar = () =>
   `La consigna pide comprobar el resultado de ${BT}malloc${BT}: el programa no pregunta si el puntero es ${BT}NULL${BT}, con ${BT}== NULL${BT}, ${BT}!= NULL${BT} o ${BT}if (p)${BT}.`;
 
+export const mensajeDePruebaInsuficiente = (falta) =>
+  `Las pruebas pasan con la función correcta, pero no detectan un error posible: ${falta} Agregue una prueba con \`assert\` que fallaría si la función tuviera ese error.`;
+
 export const mensajeDeFuncionFalta = (nombre) =>
   `La consigna pide usar ${BT}${nombre}${BT}: el programa no la llama.`;
 

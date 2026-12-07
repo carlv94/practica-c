@@ -27,6 +27,7 @@ import {
   despuesDe,
   pidePracticas,
   continuaLaAnterior,
+  partesPrevias,
 } from './serie.js';
 import { descargar } from './descarga.js';
 import { crearEditor, pintar } from './editor.js';
@@ -183,6 +184,13 @@ function elemento(etiqueta, clase, texto) {
 // archivo va oculto (el .c de una caja negra), el proyecto no se puede armar y
 // no se ofrece nada.
 function archivosParaBajar(consigna) {
+  // "descarga": el programa completo en un solo archivo (lo dado, la respuesta del alumno y el main que trae la consigna), para
+  // compilarlo en su computadora (consignas de AED con pruebas assert).
+  if (consigna?.descarga && enArchivo(consigna) && !serie.dentroDeMain && !consigna.opciones) {
+    const { archivo, main } = partesPrevias(serie, serie.consignas.indexOf(consigna), avanceMostrado());
+    const juntar = (t) => (t.trim() ? t.replace(/\s+$/, '') + '\n\n' : '');
+    return [{ nombre: consigna.descarga, texto: juntar(archivo) + juntar(main) + $('respuesta').value.replace(/\s+$/, '') + (consigna.despues ? '\n\n' + consigna.despues : '') + '\n' }];
+  }
   if (!consigna?.escribe || consigna.opciones || consigna.pila) return null;
   if ((consigna.archivos || []).some((a) => a.oculto)) return null;
   return [

@@ -19,6 +19,9 @@
 //   cadena    siguiendo los enlaces desde una variable de main, los datos de los nodos tienen que ser esos:
 //             { "desde": "a", "datos": [5, 8, 2], "campo": "sig", "dato": "dato" } (los dos ultimos, si se llaman asi, se omiten):
 //             CADENA_DISTINTA.
+//   mutantes  versiones con un error puesto a proposito: [{ "cambia": ["texto", "reemplazo"], "falta": "lo que la prueba tiene que detectar" }].
+//             El programa (con las pruebas assert del alumno) se corre con cada una y tiene que fallar con ASERCION_FALLIDA:
+//             si no falla, sus pruebas no detectan ese error (PRUEBA_INSUFICIENTE). Se evaluan despues de los casos.
 //   cabezas   nombres de las variables que guardan el comienzo de la estructura (para el
 //             paso a paso: ver figura.js)
 //
@@ -28,7 +31,7 @@
 // fallo, si alguno fallo; si no, el primero), para mostrarlo en el reproductor.
 
 import { ejecutar } from './interprete.js';
-import { mensajeDeError, mensajeDeFugas, mensajeDeFuncionFalta, mensajeDeNuloSinComprobar, mensajeDeCadenaDistinta, mensajeDeCadenaVariableFalta, contextoDeEntrada } from './mensajes.js';
+import { mensajeDeError, mensajeDeFugas, mensajeDeFuncionFalta, mensajeDeNuloSinComprobar, mensajeDeCadenaDistinta, mensajeDeCadenaVariableFalta, mensajeDePruebaInsuficiente, contextoDeEntrada } from './mensajes.js';
 
 // Preguntar si un puntero es NULL: p == NULL, p != NULL, p == 0, !p, if (p); tambien con un
 // puntero que se recibio por su direccion: *p == NULL, !*p, if (*p).
@@ -139,6 +142,16 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
     }
     if (regla.sinFugas && r.fugas.length) {
       diag('error', 'FUGA_DE_MEMORIA', mensajeDeFugas(con, r.fugas.length));
+      return resultado(true);
+    }
+  }
+  // Las pruebas del alumno tienen que detectar cada version con un error.
+  for (const m of regla.mutantes || []) {
+    const [de, a] = m.cambia;
+    if (!fuente.includes(de)) continue;
+    const r = ejecutar(analizador, fuente.replace(de, a), {});
+    if (!r.error || r.error.codigo !== 'ASERCION_FALLIDA') {
+      diag('error', 'PRUEBA_INSUFICIENTE', mensajeDePruebaInsuficiente(m.falta));
       return resultado(true);
     }
   }

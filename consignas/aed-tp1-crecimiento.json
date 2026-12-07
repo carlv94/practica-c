@@ -1,0 +1,120 @@
+{
+  "id": "aed-tp1-crecimiento",
+  "titulo": "Ordenar los órdenes de crecimiento",
+  "descripcion": "Ordenar de menor a mayor los órdenes más usados y estimar cuánto tarda cada uno con muchos datos.",
+  "cabecera": "#include <stdio.h>",
+  "consignas": [
+    {
+      "id": "aed1-crece-orden",
+      "titulo": "Ordenar por crecimiento",
+      "enunciado": "Estos son seis órdenes de crecimiento: `O(n²)`, `O(1)`, `O(n log n)`, `O(2ⁿ)`, `O(log n)` y `O(n)`. ¿Cuál es el orden de menor a mayor crecimiento?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "`O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ)`",
+          "correcta": true,
+          "explicacion": "Constante, logarítmico, lineal, \"n log n\", cuadrático y exponencial. Es el orden en que crece el trabajo cuando `n` se hace grande, y conviene saberlo de memoria: es la escala con la que se comparan los algoritmos."
+        },
+        {
+          "texto": "`O(1) < O(log n) < O(n) < O(n²) < O(n log n) < O(2ⁿ)`",
+          "codigo": "OPCION_N_LOG_N_ARRIBA",
+          "explicacion": "`n log n` crece menos que `n²`: `n²` es `n * n`, y `log n` es mucho menor que `n` apenas `n` es grande. Por ejemplo, con `n = 1000`, `n log n` es unos 10.000 y `n²` es 1.000.000."
+        },
+        {
+          "texto": "`O(1) < O(log n) < O(n) < O(n log n) < O(2ⁿ) < O(n²)`",
+          "codigo": "OPCION_EXPONENCIAL_ANTES",
+          "explicacion": "`2ⁿ` crece mucho más que `n²`: con `n = 30`, `n²` es 900 y `2ⁿ` supera los mil millones. El exponencial es el que más crece."
+        },
+        {
+          "texto": "`O(1) < O(n) < O(log n) < O(n log n) < O(n²) < O(2ⁿ)`",
+          "codigo": "OPCION_LINEAL_ANTES_LOG",
+          "explicacion": "`log n` crece menos que `n`: duplicar `n` suma 1 a `log n`, pero duplica a `n`."
+        }
+      ]
+    },
+    {
+      "id": "aed1-crece-n-log-n",
+      "titulo": "Cuántas operaciones es n log n",
+      "enunciado": "Para `n = 1.000.000`, ¿cuántas operaciones, más o menos, implica un algoritmo `O(n log n)`? (`log₂ 1.000.000` es casi 20)",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "Unos 20 millones (2 · 10⁷)",
+          "correcta": true,
+          "explicacion": "`n * log₂ n` es `1.000.000 * 20`, unos 20 millones: un poco más que `n` pero muy lejos de `n²`."
+        },
+        {
+          "texto": "Un millón (10⁶)",
+          "codigo": "OPCION_SOLO_N",
+          "explicacion": "Un millón es lo que implica `O(n)`. Con `n log n` hay que multiplicar por el `log n`, unas 20 veces más."
+        },
+        {
+          "texto": "Un billón (10¹²)",
+          "codigo": "OPCION_N_CUADRADO",
+          "explicacion": "Un billón es `n²`. En `n log n`, el factor extra es `log n` (unos 20), no `n`."
+        },
+        {
+          "texto": "Unos 20 (el logaritmo)",
+          "codigo": "OPCION_SOLO_LOG",
+          "explicacion": "`log n` es unos 20, pero `n log n` es `n` veces eso: hay `n` elementos y cada uno cuesta `log n`."
+        }
+      ]
+    },
+    {
+      "id": "aed1-crece-cuadratico",
+      "titulo": "Cuánto tarda n²",
+      "enunciado": "Una computadora hace 10⁹ operaciones por segundo (mil millones). Con `n = 1.000.000`, un algoritmo `O(n²)` implica 10¹² operaciones. ¿Cuánto tarda, más o menos?",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "Unos 17 minutos",
+          "correcta": true,
+          "explicacion": "10¹² operaciones a 10⁹ por segundo son 1.000 segundos, o sea unos 17 minutos. Un algoritmo `O(n)` hace lo mismo con un millón de datos en una milésima de segundo."
+        },
+        {
+          "texto": "Una milésima de segundo",
+          "codigo": "OPCION_LINEAL",
+          "explicacion": "Eso es lo que tarda `O(n)`: 10⁶ operaciones. Con `O(n²)` son un millón de veces más."
+        },
+        {
+          "texto": "Un segundo",
+          "codigo": "OPCION_UN_SEGUNDO",
+          "explicacion": "Un segundo son 10⁹ operaciones, y acá son 10¹²: mil veces más."
+        },
+        {
+          "texto": "Unos 11 días",
+          "codigo": "OPCION_DIAS",
+          "explicacion": "10¹² operaciones a 10⁹ por segundo son 1.000 segundos, no 10⁶ segundos (que serían unos 11 días)."
+        }
+      ]
+    },
+    {
+      "id": "aed1-crece-un-segundo",
+      "titulo": "Los que terminan en menos de un segundo",
+      "enunciado": "Con la misma computadora (10⁹ operaciones por segundo) y `n = 1.000.000`, ¿cuáles de los seis órdenes terminan en menos de un segundo? Las operaciones son: `O(1)`, casi nada; `O(log n)`, unas 20; `O(n)`, 10⁶; `O(n log n)`, unas 2 · 10⁷; `O(n²)`, 10¹²; `O(2ⁿ)`, una cantidad inabordable.",
+      "codigo": "",
+      "opciones": [
+        {
+          "texto": "Los cuatro primeros: `O(1)`, `O(log n)`, `O(n)` y `O(n log n)`",
+          "correcta": true,
+          "explicacion": "Hasta 2 · 10⁷ operaciones, la máquina tarda unos 0,02 segundos. `O(n²)` ya pasa a minutos y `O(2ⁿ)` es inabordable con cualquier computadora. Por eso se evitan los algoritmos cuadráticos cuando los datos son muchos."
+        },
+        {
+          "texto": "Todos menos `O(2ⁿ)`",
+          "codigo": "OPCION_CUADRATICO_RAPIDO",
+          "explicacion": "`O(n²)` implica 10¹² operaciones: unos 17 minutos, mucho más de un segundo."
+        },
+        {
+          "texto": "Solo `O(1)` y `O(log n)`",
+          "codigo": "OPCION_SOLO_LOS_CHICOS",
+          "explicacion": "`O(n)` y `O(n log n)` también terminan rápido: un millón y veinte millones de operaciones son una fracción de segundo."
+        },
+        {
+          "texto": "Los cinco primeros, y `O(2ⁿ)` en unos minutos",
+          "codigo": "OPCION_EXPONENCIAL_MINUTOS",
+          "explicacion": "`2ⁿ` con `n = 1.000.000` es un número de más de 300.000 cifras: ninguna computadora lo calcula, ni en minutos ni en años."
+        }
+      ]
+    }
+  ]
+}

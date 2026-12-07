@@ -36,6 +36,7 @@
       import { ajustar as ajustarCurva, PUNTOS as PUNTOS_DEL_GRAFICO } from '../js/comparar-grafico.js';
       import { dibujarFotografia } from '../js/motor/figura.js';
       import { mensajeDeError } from '../js/motor/mensajes.js';
+      import { corregirMemoria } from '../js/motor/regla.js';
       import { CASOS_DEL_MOTOR, resultadoDelMotor, CASOS_DE_LA_REGLA, resultadoDeLaRegla } from './casos-motor.js';
 import { corregir } from '../js/corrector.js';
 
@@ -493,6 +494,25 @@ import { corregir } from '../js/corrector.js';
             if (!m.includes('assert(x > 5)')) throw new Error('el mensaje no dice la condicion: ' + m);
             const sinContar = ejecutarMotor(analizador, prog('assert(x > 5);'), {});
             if (!sinContar.error || sinContar.error.codigo !== 'ASERCION_FALLIDA') throw new Error('sin traza tambien tiene que fallar');
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
+        // Regla "memoria" con "mutantes": las pruebas del alumno tienen que detectar una version de la funcion con un error.
+        {
+          const titulo = 'motor: mutantes de la regla memoria';
+          try {
+            const funcion = 'int doble(int x) {\n  return x * 2;\n}\n\n';
+            const programa = (pruebas) => '#include <stdio.h>\n#include <assert.h>\n\n' + funcion + 'int main(void) {\n' + pruebas + '  return 0;\n}\n';
+            const regla = { casos: [{}], mutantes: [{ cambia: ['x * 2', 'x * 2 + (x == 0)'], falta: 'una version que devuelve 1 con 0.' }] };
+            const debil = programa('  assert(doble(3) == 6);\n');
+            const fuerte = programa('  assert(doble(3) == 6);\n  assert(doble(0) == 0);\n');
+            const a = corregirMemoria(analizador, debil, debil, regla);
+            if (!a.diagnosticos.length || a.diagnosticos[0].codigo !== 'PRUEBA_INSUFICIENTE') throw new Error('unas pruebas flojas tienen que dar PRUEBA_INSUFICIENTE: ' + JSON.stringify(a.diagnosticos));
+            const b = corregirMemoria(analizador, fuerte, fuerte, regla);
+            if (b.diagnosticos.length) throw new Error('unas pruebas que detectan el error no dan ningun diagnostico: ' + JSON.stringify(b.diagnosticos));
             anotar(true, titulo);
           } catch (e) {
             anotar(false, titulo, e.stack);
