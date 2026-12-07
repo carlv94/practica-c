@@ -1,0 +1,20 @@
+{
+  "materias": [
+    {
+      "id": "programacion",
+      "titulo": "Programación",
+      "secciones": [
+        { "id": "series", "titulo": "Series", "enlace": "index.html" },
+        { "id": "examenes", "titulo": "Exámenes", "enlace": "examenes.html" }
+      ]
+    },
+    {
+      "id": "aed",
+      "titulo": "Algoritmos y Estructuras de Datos",
+      "oculta": true,
+      "secciones": [
+        { "id": "comparar", "titulo": "Comparar", "enlace": "aed.html" }
+      ]
+    }
+  ]
+}

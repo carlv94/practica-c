@@ -1691,3 +1691,50 @@ table.pila .vivo {
 .ajustes .ajustes-sub:has(input:disabled) {
   opacity: 0.55;
 }
+
+/* La cabecera compartida (js/cabecera.js): la materia y las secciones. Se esconde dentro de una serie o de un examen. */
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--borde);
+}
+
+header:has(#volver:not([hidden])) .cabecera {
+  display: none;
+}
+
+.cabecera-materia select {
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.cabecera-secciones {
+  display: flex;
+  gap: 4px;
+}
+
+.cabecera-secciones a {
+  padding: 4px 12px;
+  border-radius: 6px;
+  color: var(--acento);
+  text-decoration: none;
+}
+
+.cabecera-secciones a:hover,
+.cabecera-secciones a:focus-visible {
+  background: var(--mejora-fondo);
+}
+
+.cabecera-secciones a.actual {
+  background: var(--mejora-fondo);
+  font-weight: 600;
+}

@@ -852,7 +852,9 @@ async function iniciar() {
     const indice = await leerJson(CARPETA + 'indice.json');
     const todos = await Promise.all(indice.examenes.map((archivo) => leerJson(CARPETA + archivo)));
     for (const e of todos) e.ejercicios.forEach(completarEjercicio); // (el texto unido de los ejercicios de varios archivos)
-    const visibles = todos.filter((e) => publicado(e)).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    // Cada examen es de una materia (por defecto Programacion); la direccion pide una con ?materia=aed.
+    const materia = new URLSearchParams(location.search).get('materia') || 'programacion';
+    const visibles = todos.filter((e) => (e.materia || 'programacion') === materia && publicado(e)).sort((a, b) => b.fecha.localeCompare(a.fecha));
     window.addEventListener('hashchange', () => mostrar(visibles));
     mostrar(visibles);
   } catch (e) {
