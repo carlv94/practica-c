@@ -407,6 +407,11 @@ export function bloquesDeEnunciado(enunciado) {
       cerrarLista();
       cerrarAviso();
       bloques.push({ formula: linea.slice(2) });
+    } else if (/^\$ /.test(linea)) {
+      cerrarTexto();
+      cerrarLista();
+      cerrarAviso();
+      bloques.push({ comando: linea.slice(2) });
     } else if (/^- /.test(linea)) {
       cerrarTexto();
       cerrarAviso();
@@ -424,11 +429,11 @@ export function bloquesDeEnunciado(enunciado) {
   return bloques
     .map((b, i) => {
       if (!b.texto) return b;
-      const aparte = (o) => o && (o.items || o.formula || o.advertencia);
+      const aparte = (o) => o && (o.items || o.formula || o.advertencia || o.comando);
       const pegado = aparte(bloques[i - 1]) || aparte(bloques[i + 1]);
       return pegado ? { texto: b.texto.replace(/^\n+|\n+$/g, '') } : b;
     })
-    .filter((b) => b.items || b.formula || b.advertencia || b.texto);
+    .filter((b) => b.items || b.formula || b.advertencia || b.comando || b.texto);
 }
 
 // Una referencia a otra consigna se escribe [[id-de-la-serie#id-de-la-consigna]]: la

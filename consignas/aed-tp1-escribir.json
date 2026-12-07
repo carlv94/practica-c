@@ -9,7 +9,7 @@
       "titulo": "Invertir un arreglo sin usar otro",
       "en": "archivo",
       "descarga": "invertir.c",
-      "enunciado": "Escriba la función `invertir`, que recibe un arreglo de enteros y su cantidad de elementos `n` y deja los elementos en el orden contrario, sin usar otro arreglo: se intercambia `v[i]` con `v[n - 1 - i]`.\n\nEl `main` ya está escrito, con pruebas hechas con `assert`: un arreglo de cantidad par, uno de cantidad impar y uno de un solo elemento. Si todas se cumplen, el programa muestra `Todas las pruebas pasaron`. Si una falla, el programa se detiene e indica cuál.\n\nPara probarlo en su computadora, descargue el archivo y compílelo con `gcc -g -Wall -std=c99 invertir.c -o programa`; después ejecute `./programa`.",
+      "enunciado": "Escriba la función `invertir`, que recibe un arreglo de enteros y su cantidad de elementos `n` y deja los elementos en el orden contrario, sin usar otro arreglo: se intercambia `v[i]` con `v[n - 1 - i]`.\n\nEl `main` ya está escrito, con pruebas hechas con `assert`: un arreglo de cantidad par, uno de cantidad impar y uno de un solo elemento. Si todas se cumplen, el programa muestra `Todas las pruebas pasaron`. Si una falla, el programa se detiene e indica cuál.",
       "despues": "int main(void) {\n  int par[] = {1, 2, 3, 4};\n  int impar[] = {1, 2, 3, 4, 5};\n  int uno[] = {7};\n\n  invertir(par, 4);\n  assert(par[0] == 4 && par[1] == 3 && par[2] == 2 && par[3] == 1);\n  invertir(impar, 5);\n  assert(impar[0] == 5 && impar[1] == 4 && impar[2] == 3 && impar[3] == 2 && impar[4] == 1);\n  invertir(uno, 1);\n  assert(uno[0] == 7);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "requiere": [
         {

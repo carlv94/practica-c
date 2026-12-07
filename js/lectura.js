@@ -9,7 +9,10 @@
 //   ```c ... ```               bloque de codigo
 //   > texto                    recuadro de nota
 //   ! texto                    recuadro de atencion
+//   $ comando                  un comando de consola, con boton para copiarlo
 //   `codigo`, **negrita**, *enfasis*   dentro del texto
+
+import { bloqueComando } from './comando.js';
 
 function nodo(etiqueta, clase, texto) {
   const e = document.createElement(etiqueta);
@@ -112,6 +115,11 @@ export function lecturaADom(md, pintar = null) {
       salida.push(lista);
       continue;
     }
+    if (linea.startsWith('$ ')) {
+      salida.push(bloqueComando(linea.slice(2)));
+      i++;
+      continue;
+    }
     if (/^[>!] /.test(linea)) {
       const marca = linea[0];
       const partes = [];
@@ -130,7 +138,7 @@ export function lecturaADom(md, pintar = null) {
     while (
       i < lineas.length &&
       lineas[i].trim() &&
-      !/^(```|#{1,3}\s|[>!] |-\s|\d+\.\s)/.test(lineas[i]) &&
+      !/^(```|#{1,3}\s|[>!$] |-\s|\d+\.\s)/.test(lineas[i]) &&
       !esFilaDeTabla(lineas[i])
     ) {
       partes.push(lineas[i++].trim());

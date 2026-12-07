@@ -16,6 +16,7 @@
 import { cargarAnalizador } from './analizador.js';
 import { pintar } from './editor.js';
 import { bloquesDeEnunciado } from './enunciado.js';
+import { bloqueComando, copiarTexto } from './comando.js';
 import { esLocal, esDocente } from './estadisticas.js';
 import { descargar } from './descarga.js';
 import { archivoDeModulo, archivosDePrograma, completarEjercicio, esMultiple, nombreDeModulo } from './examenes-archivos.js';
@@ -79,35 +80,13 @@ function enunciadoA(contenedor, texto) {
         lista.appendChild(li);
       });
       contenedor.appendChild(lista);
+    } else if (b.comando != null) {
+      contenedor.appendChild(bloqueComando(b.comando));
     } else if (b.formula != null) {
       contenedor.appendChild(nodo('pre', null, b.formula));
     } else if (b.advertencia != null) {
       contenedor.appendChild(conTexto('p', 'mensaje aviso', b.advertencia));
     }
-  }
-}
-
-// Copiar un texto al portapapeles (con el camino viejo si el navegador no deja usar el nuevo).
-async function copiarTexto(texto) {
-  try {
-    await navigator.clipboard.writeText(texto);
-    return true;
-  } catch (e) {
-    const area = document.createElement('textarea');
-    area.value = texto;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    let ok = false;
-    try {
-      ok = document.execCommand('copy');
-    } catch (e2) {
-      ok = false;
-    }
-    area.remove();
-    return ok;
   }
 }
 

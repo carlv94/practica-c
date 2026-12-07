@@ -9,7 +9,7 @@
       "titulo": "Programar el algoritmo B",
       "en": "archivo",
       "descarga": "repetidos.c",
-      "enunciado": "Hay dos formas de saber si un arreglo tiene elementos repetidos. El algoritmo A compara cada par con dos ciclos (es el del fragmento c) y ya está escrito, como `hayRepetidosA`.\n\nEl algoritmo B sirve cuando los valores están entre `0` y `maximo - 1`: se reserva con `malloc` un arreglo de marcas de tamaño `maximo`, todas en `0`; se recorre `v` una sola vez y, para cada valor, se mira su marca: si ya estaba en `1`, hay un repetido; si no, se la pone en `1`.\n\nEscriba `hayRepetidosB(const int v[], int n, int maximo)`, que devuelve `1` si hay repetidos y `0` si no. Libere el arreglo de marcas antes de devolver. El `main` ya está escrito, con pruebas con `assert` que comparan las dos funciones.\n\nPara probarlo en su computadora, descargue el archivo y compílelo con `gcc -g -Wall -std=c99 repetidos.c -o programa`; después ejecute `./programa`. Con `valgrind --leak-check=full ./programa` no debe haber pérdidas.",
+      "enunciado": "Hay dos formas de saber si un arreglo tiene elementos repetidos. El algoritmo A compara cada par con dos ciclos (es el del fragmento c) y ya está escrito, como `hayRepetidosA`.\n\nEl algoritmo B sirve cuando los valores están entre `0` y `maximo - 1`: se reserva con `malloc` un arreglo de marcas de tamaño `maximo`, todas en `0`; se recorre `v` una sola vez y, para cada valor, se mira su marca: si ya estaba en `1`, hay un repetido; si no, se la pone en `1`.\n\nEscriba `hayRepetidosB(const int v[], int n, int maximo)`, que devuelve `1` si hay repetidos y `0` si no. Libere el arreglo de marcas antes de devolver. El `main` ya está escrito, con pruebas con `assert` que comparan las dos funciones.\n\nAl probarlo en su computadora, Valgrind no debe informar pérdidas.",
       "dado": "int hayRepetidosA(const int v[], int n) {\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      if (v[i] == v[j]) {\n        return 1;\n      }\n    }\n  }\n  return 0;\n}",
       "despues": "int main(void) {\n  int sin[] = {4, 8, 15, 16, 23, 42};\n  int con[] = {4, 8, 15, 8, 23, 42};\n  int bordes[] = {0, 99};\n  int ultimo[] = {5, 6, 7, 5};\n\n  assert(hayRepetidosB(sin, 6, 100) == 0);\n  assert(hayRepetidosB(con, 6, 100) == 1);\n  assert(hayRepetidosB(bordes, 2, 100) == 0);\n  assert(hayRepetidosB(ultimo, 4, 8) == 1);\n  assert(hayRepetidosB(sin, 0, 100) == 0);\n  assert(hayRepetidosB(sin, 6, 100) == hayRepetidosA(sin, 6));\n  assert(hayRepetidosB(con, 6, 100) == hayRepetidosA(con, 6));\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "requiere": [
@@ -29,7 +29,8 @@
           }
         }
       ],
-      "referencia": "int hayRepetidosB(const int v[], int n, int maximo) {\n  int *marcas = malloc(maximo * sizeof(int));\n  int repetido = 0;\n\n  for (int k = 0; k < maximo; k++) {\n    marcas[k] = 0;\n  }\n  for (int i = 0; i < n && repetido == 0; i++) {\n    if (marcas[v[i]] == 1) {\n      repetido = 1;\n    } else {\n      marcas[v[i]] = 1;\n    }\n  }\n  free(marcas);\n  return repetido;\n}"
+      "referencia": "int hayRepetidosB(const int v[], int n, int maximo) {\n  int *marcas = malloc(maximo * sizeof(int));\n  int repetido = 0;\n\n  for (int k = 0; k < maximo; k++) {\n    marcas[k] = 0;\n  }\n  for (int i = 0; i < n && repetido == 0; i++) {\n    if (marcas[v[i]] == 1) {\n      repetido = 1;\n    } else {\n      marcas[v[i]] = 1;\n    }\n  }\n  free(marcas);\n  return repetido;\n}",
+      "valgrind": true
     },
     {
       "id": "aed1-repetidos-orden",

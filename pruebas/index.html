@@ -557,6 +557,13 @@ import { corregir } from '../js/corrector.js';
             if (cuenta('table th') !== 2 || cuenta('table td') !== 2 || cuenta('table tr') !== 2) problemas.push('la tabla');
             if (cuenta('pre') !== 1 || !caja.querySelector('pre').textContent.includes('int x = 0;')) problemas.push('el codigo');
             if (cuenta('.nota-lectura') !== 1 || cuenta('.advertencia-enunciado') !== 1) problemas.push('la nota y el aviso');
+            // Un renglon que empieza con "$ " es un comando, en la lectura y en el enunciado; el "$" no es parte de lo que se copia.
+            const consola = document.createElement('div');
+            consola.append(...lecturaADom('Compile:\n$ gcc -g x.c -o programa\n$ ./programa'));
+            const comandos = [...consola.querySelectorAll('.comando-texto')].map((c) => c.textContent);
+            if (comandos.join(' | ') !== 'gcc -g x.c -o programa | ./programa') problemas.push('los comandos de la lectura: ' + comandos.join(' | '));
+            const delEnunciado = bloquesDeEnunciado('Antes\n\n$ ./programa\n\nDespués, cuesta $ 5.').map((b) => b.comando || b.texto);
+            if (delEnunciado.join(' | ') !== 'Antes | ./programa | Después, cuesta $ 5.') problemas.push('los comandos del enunciado: ' + delEnunciado.join(' | '));
             // Nunca como HTML: una etiqueta en el texto queda como texto.
             const peligro = document.createElement('div');
             peligro.append(...lecturaADom('hola <img src=x onerror=alert(1)> mundo'));

@@ -31,6 +31,7 @@ import {
 } from './serie.js';
 import { descargar } from './descarga.js';
 import { lecturaADom } from './lectura.js';
+import { bloqueComando, comandosPara } from './comando.js';
 import { crearEditor, pintar } from './editor.js';
 import { enviarIntento, enviarInforme, numeroDeInforme, enviaEstadisticas, esLocal, esDocente } from './estadisticas.js';
 import { bloquesDeEnunciado, partesDeEnunciado, enunciadoEnDos, fichasDe, figuraDe, encabezadoDeDibujo, sustituir, REGIONES_DE_VENN, REFERENCIA_A_CONSIGNA, lugarDeConsigna } from './enunciado.js';
@@ -192,6 +193,11 @@ function archivosParaBajar(consigna) {
     const juntar = (t) => (t.trim() ? t.replace(/\s+$/, '') + '\n\n' : '');
     return [{ nombre: consigna.descarga, texto: juntar(archivo) + juntar(main) + $('respuesta').value.replace(/\s+$/, '') + (consigna.despues ? '\n\n' + consigna.despues : '') + '\n' }];
   }
+  // Un cuestionario con "descarga": el programa que se muestra, para ejecutarlo antes de contestar.
+  if (consigna?.descarga && consigna.opciones) {
+    const programa = programaDeOpciones(serie, serie.consignas.indexOf(consigna), avanceMostrado());
+    return [{ nombre: consigna.descarga, texto: programa.replace(/\s+$/, '') + '\n' }];
+  }
   if (!consigna?.escribe || consigna.opciones || consigna.pila) return null;
   if ((consigna.archivos || []).some((a) => a.oculto)) return null;
   return [
@@ -202,6 +208,22 @@ function archivosParaBajar(consigna) {
 
 // Los archivos que el alumno escribio antes en la cadena de la consigna que se ve.
 let yaEscritos = [];
+
+// "Ejecute en su computadora": donde hay un programa para descargar, los comandos para compilarlo y correrlo.
+function dibujarEjecutar(consigna) {
+  const caja = $('bloque-ejecutar');
+  caja.hidden = !consigna?.descarga;
+  if (caja.hidden) {
+    caja.replaceChildren();
+    return;
+  }
+  const lleva = consigna.opciones ? '' : ' (lleva lo que escribió)';
+  caja.replaceChildren(
+    elemento('h3', null, 'Ejecute en su computadora'),
+    elementoConCodigo('p', null, `Descargue \`${consigna.descarga}\`${lleva} y, en la carpeta donde quedó, ejecute:`),
+    ...comandosPara(consigna).map(bloqueComando)
+  );
+}
 
 function bajarArchivos() {
   const consigna = serie?.consignas[repasando ?? hechas.length];
@@ -686,6 +708,7 @@ function mostrarConsigna() {
   $('pila').hidden = !esPila;
   $('atajo').hidden = sinEditor;
   $('descargar').hidden = !archivosParaBajar(consigna);
+  dibujarEjecutar(consigna);
   $('bloque-codigo').hidden = !programa;
   $('final').hidden = !termino;
   $('resultado').replaceChildren();
@@ -723,6 +746,7 @@ function mostrarConsigna() {
   // El texto, con las lineas que empiezan con "- " como lista.
   const enBloques = (texto) =>
     bloquesDeEnunciado(texto).map((bloque) => {
+      if (bloque.comando) return bloqueComando(bloque.comando);
       if (bloque.formula) return elemento('div', 'formula-enunciado', bloque.formula);
       if (bloque.advertencia) {
         // Un recuadro aparte, con la palabra "Atención" (el color solo no alcanza).

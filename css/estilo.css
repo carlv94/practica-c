@@ -1783,3 +1783,36 @@ header:has(#volver:not([hidden])) .cabecera {
 #enunciado .tabla-lectura td:first-child {
   text-align: left;
 }
+
+/* Un comando de consola: un solo renglon (se desplaza si no entra) y su boton para copiarlo. */
+.comando {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--borde, #ccc);
+  border-radius: 6px;
+  white-space: normal;
+}
+
+.comando-marca {
+  opacity: 0.6;
+  user-select: none;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.comando code.comando-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: pre;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+}
+
+.comando-copiar {
+  flex: none;
+  min-width: 6.5em;
+}

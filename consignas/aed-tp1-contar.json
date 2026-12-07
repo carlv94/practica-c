@@ -5,6 +5,11 @@
   "cabecera": "#include <stdio.h>",
   "consignas": [
     {
+      "id": "aed1-como-ejecutar",
+      "titulo": "Cómo ejecutar en su computadora",
+      "lectura": "lecturas/aed-como-ejecutar.md"
+    },
+    {
       "id": "aed1-contar-a",
       "titulo": "Un ciclo",
       "enunciado": "En este fragmento, `n` es la cantidad de elementos de `v`. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`?",
