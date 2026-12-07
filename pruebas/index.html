@@ -37,6 +37,7 @@
       import { dibujarFotografia } from '../js/motor/figura.js';
       import { mensajeDeError } from '../js/motor/mensajes.js';
       import { corregirMemoria } from '../js/motor/regla.js';
+      import { lecturaADom } from '../js/lectura.js';
       import { CASOS_DEL_MOTOR, resultadoDelMotor, CASOS_DE_LA_REGLA, resultadoDeLaRegla } from './casos-motor.js';
 import { corregir } from '../js/corrector.js';
 
@@ -124,6 +125,13 @@ import { corregir } from '../js/corrector.js';
           try {
             const previo = llegarHasta(s, i + 1);
             const recibidas = capturasPrevias(s, i, previo);
+
+            // Una lectura es solo texto: su archivo se prueba aparte (mas abajo); se lee y se sigue.
+            if (consigna.lectura) {
+              const r = corregirPaso(analizador, s, i, previo, respuestaDeReferencia(consigna));
+              anotar(r.correcto && !consigna.opciones && !consigna.pila, `lectura ${consigna.id}`, 'una lectura se da por resuelta al leerla');
+              return;
+            }
 
             // Una consigna de opciones: una sola correcta, y cada equivocada
             // con su codigo y su explicacion. Y lo que nombra tiene que existir.
@@ -514,6 +522,46 @@ import { corregir } from '../js/corrector.js';
             const b = corregirMemoria(analizador, fuerte, fuerte, regla);
             if (b.diagnosticos.length) throw new Error('unas pruebas que detectan el error no dan ningun diagnostico: ' + JSON.stringify(b.diagnosticos));
             anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
+        // Las lecturas: cada archivo .md existe y tiene texto; y el markdown (parrafos, listas, tablas, codigo, notas) sale a nodos.
+        for (const s of todas) {
+          for (const c of s.consignas.filter((x) => x.lectura)) {
+            const titulo = `lectura ${c.id}: el archivo ${c.lectura}`;
+            try {
+              const r = await fetch('../' + c.lectura);
+              if (!r.ok) throw new Error('no se pudo leer (' + r.status + ')');
+              const md = await r.text();
+              const nodos = lecturaADom(md);
+              anotar(md.trim().length > 200 && nodos.length > 3, titulo, 'el archivo esta vacio o casi');
+            } catch (e) {
+              anotar(false, titulo, e.message);
+            }
+          }
+        }
+        {
+          const titulo = 'lecturas: el markdown sale a nodos';
+          try {
+            const md = '# Titulo\n\nUn parrafo con `codigo`, **negrita** y *enfasis*\ncontinuado.\n\n- uno\n- dos\n\n1. primero\n2. segundo\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```c\nint x = 0;\n```\n\n> una nota\n\n! un aviso\n';
+            const caja = document.createElement('div');
+            caja.append(...lecturaADom(md));
+            const cuenta = (sel) => caja.querySelectorAll(sel).length;
+            const problemas = [];
+            if (cuenta('h3') !== 1) problemas.push('el encabezado');
+            if (cuenta('p.parrafo-lectura') !== 1) problemas.push('el parrafo (' + cuenta('p.parrafo-lectura') + ')');
+            if (cuenta('p code') !== 1 || cuenta('p strong') !== 1 || cuenta('p em') !== 1) problemas.push('lo que va en linea');
+            if (cuenta('ul li') !== 2 || cuenta('ol li') !== 2) problemas.push('las listas');
+            if (cuenta('table th') !== 2 || cuenta('table td') !== 2 || cuenta('table tr') !== 2) problemas.push('la tabla');
+            if (cuenta('pre') !== 1 || !caja.querySelector('pre').textContent.includes('int x = 0;')) problemas.push('el codigo');
+            if (cuenta('.nota-lectura') !== 1 || cuenta('.advertencia-enunciado') !== 1) problemas.push('la nota y el aviso');
+            // Nunca como HTML: una etiqueta en el texto queda como texto.
+            const peligro = document.createElement('div');
+            peligro.append(...lecturaADom('hola <img src=x onerror=alert(1)> mundo'));
+            if (peligro.querySelector('img')) problemas.push('una etiqueta se convirtio en elemento');
+            anotar(!problemas.length, titulo, problemas.join(', '));
           } catch (e) {
             anotar(false, titulo, e.stack);
           }

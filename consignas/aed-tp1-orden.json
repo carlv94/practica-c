@@ -1,0 +1,250 @@
+{
+  "id": "aed-tp1-orden",
+  "titulo": "De contar a la notación O grande",
+  "descripcion": "Por qué no alcanza con contar, qué se descarta de una cuenta, la escalera de órdenes y cómo leer el orden de un fragmento.",
+  "cabecera": "#include <stdio.h>",
+  "consignas": [
+    {
+      "id": "aed1-orden-lectura-1",
+      "titulo": "Por qué no alcanza con contar",
+      "lectura": "lecturas/aed-tp1-por-que-no-contar.md"
+    },
+    {
+      "id": "aed1-orden-lectura-2",
+      "titulo": "Qué se descarta de una cuenta",
+      "lectura": "lecturas/aed-tp1-regla-de-oro.md"
+    },
+    {
+      "id": "aed1-orden-simplificar-1",
+      "titulo": "Quedarse con lo que más crece",
+      "enunciado": "Un algoritmo hace `3n² + 5n + 8` operaciones. ¿Cuál es su orden?",
+      "opciones": [
+        {
+          "texto": "`O(n²)`",
+          "correcta": true,
+          "explicacion": "Se queda el término que más crece, `3n²`, y se descarta la constante que lo multiplica (`3`): queda `n²`. Los términos `5n` y `8` pesan cada vez menos al crecer `n`."
+        },
+        {
+          "texto": "`O(3n²)`",
+          "codigo": "OPCION_CONSTANTE_QUEDA",
+          "explicacion": "La constante que multiplica no se escribe en el orden: `3n²` y `n²` crecen igual de rápido (al duplicar `n`, ambos se multiplican por 4)."
+        },
+        {
+          "texto": "`O(n² + n)`",
+          "codigo": "OPCION_TERMINO_MENOR_QUEDA",
+          "explicacion": "El término `5n` crece menos que `3n²`: cuando `n` es grande, casi no cambia el total. Los términos menores se descartan."
+        },
+        {
+          "texto": "`O(n)`",
+          "codigo": "OPCION_TERMINO_EQUIVOCADO",
+          "explicacion": "Se quedó con el término que menos crece. El que manda es el que más crece: `3n²`."
+        }
+      ]
+    },
+    {
+      "id": "aed1-orden-simplificar-2",
+      "titulo": "Una constante grande",
+      "enunciado": "Un algoritmo hace `7n + 2000` operaciones. ¿Cuál es su orden?",
+      "opciones": [
+        {
+          "texto": "`O(n)`",
+          "correcta": true,
+          "explicacion": "El término que crece con `n` es `7n`; se descarta la constante que lo multiplica (`7`) y el `2000`, que no cambia aunque `n` crezca. Con `n` grande, `2000` pesa cada vez menos."
+        },
+        {
+          "texto": "`O(2000)`",
+          "codigo": "OPCION_LA_CONSTANTE_MANDA",
+          "explicacion": "Un `O(2000)` sería un trabajo que no depende de `n`, pero acá el trabajo crece con `n`. El `2000` es grande pero fijo: se descarta, no manda."
+        },
+        {
+          "texto": "`O(7n)`",
+          "codigo": "OPCION_CONSTANTE_QUEDA",
+          "explicacion": "La constante que multiplica (`7`) no se escribe en el orden: `7n` y `n` crecen de la misma manera."
+        },
+        {
+          "texto": "`O(n²)`",
+          "codigo": "OPCION_CUADRATICO",
+          "explicacion": "No hay ningún término con `n²`: el trabajo crece parejo con `n`, no al cuadrado."
+        }
+      ]
+    },
+    {
+      "id": "aed1-orden-a",
+      "titulo": "El orden de un ciclo",
+      "enunciado": "Es el fragmento a de la serie anterior: la línea marcada se ejecuta `n` veces, siendo `n` la cantidad de elementos de `v`. ¿Cuál es su orden?",
+      "codigo": "int v[] = {4, 8, 15, 16};\nint n = 4;\nint suma = 0;\n\nfor (int i = 0; i < n; i++)\n  suma += v[i]; /* X */",
+      "opciones": [
+        {
+          "texto": "`O(n)`",
+          "correcta": true,
+          "explicacion": "Una cuenta de `n` queda como está: el trabajo crece parejo con `n`. Si `n` se duplica, la línea se ejecuta el doble de veces."
+        },
+        {
+          "texto": "`O(1)`",
+          "codigo": "OPCION_UNA_VEZ",
+          "explicacion": "Eso sería un trabajo que no depende de `n`. Acá la línea se ejecuta una vez por cada elemento: depende de `n`."
+        },
+        {
+          "texto": "`O(n²)`",
+          "codigo": "OPCION_CUADRATICO",
+          "explicacion": "El trabajo se multiplicaría por 4 al duplicar `n` solo si hubiera dos ciclos anidados. Con un solo ciclo, se duplica."
+        },
+        {
+          "texto": "`O(log n)`",
+          "codigo": "OPCION_LOGARITMICO",
+          "explicacion": "Un logaritmo aparece cuando algo se divide a la mitad en cada vuelta. Acá `i` avanza de a uno."
+        }
+      ]
+    },
+    {
+      "id": "aed1-orden-b",
+      "titulo": "El orden de dos ciclos anidados",
+      "enunciado": "Es el fragmento b de la serie anterior: la línea marcada se ejecuta `n * n` veces. ¿Cuál es su orden?",
+      "codigo": "int n = 5;\nint cont = 0;\n\nfor (int i = 0; i < n; i++)\n  for (int j = 0; j < n; j++)\n    cont++; /* X */",
+      "opciones": [
+        {
+          "texto": "`O(n²)`",
+          "correcta": true,
+          "explicacion": "`n * n` es `n²`. Si `n` se duplica, el trabajo se multiplica por 4."
+        },
+        {
+          "texto": "`O(n)`",
+          "codigo": "OPCION_LINEAL",
+          "explicacion": "Con dos ciclos anidados las vueltas se multiplican: al duplicar `n`, el trabajo se multiplica por 4, no por 2."
+        },
+        {
+          "texto": "`O(2n)`",
+          "codigo": "OPCION_SUMA_DE_CICLOS",
+          "explicacion": "Eso saldría con dos ciclos uno después del otro (`n + n`), y además la constante no se escribe. Acá uno está dentro del otro."
+        },
+        {
+          "texto": "`O(2ⁿ)`",
+          "codigo": "OPCION_EXPONENCIAL",
+          "explicacion": "El trabajo crece como `n²`, no como `2ⁿ`: con `n = 10`, son 100 vueltas y no 1.024."
+        }
+      ]
+    },
+    {
+      "id": "aed1-orden-c",
+      "titulo": "El orden de comparar cada par",
+      "enunciado": "Es el fragmento c de la serie anterior: la comparación se ejecuta `n(n - 1) / 2` veces. ¿Cuál es su orden?",
+      "codigo": "int v[] = {4, 8, 15, 16, 23};\nint n = 5;\nint repetidos = 0;\n\nfor (int i = 0; i < n; i++)\n  for (int j = i + 1; j < n; j++)\n    if (v[i] == v[j]) /* X */\n      repetidos++;",
+      "opciones": [
+        {
+          "texto": "`O(n²)`",
+          "correcta": true,
+          "explicacion": "`n(n - 1) / 2` es `n²/2 - n/2`. Se queda el término que más crece, `n²/2`, y se descarta la constante `1/2`: `O(n²)`. Hace la mitad de comparaciones que el fragmento b, pero crece igual."
+        },
+        {
+          "texto": "`O(n² / 2)`",
+          "codigo": "OPCION_CONSTANTE_QUEDA",
+          "explicacion": "La constante (`1/2`) no se escribe en el orden: `n²/2` y `n²` crecen de la misma manera."
+        },
+        {
+          "texto": "`O(n)`",
+          "codigo": "OPCION_LINEAL",
+          "explicacion": "Hay dos ciclos anidados: aunque el de adentro dé menos vueltas cada vez, la cuenta sigue creciendo como `n²`."
+        },
+        {
+          "texto": "`O(n(n - 1))`",
+          "codigo": "OPCION_SIN_SIMPLIFICAR",
+          "explicacion": "Es cierto que `n(n - 1)` es casi `n²`, pero el orden se escribe con el término que más crece y sin constantes: `O(n²)`."
+        }
+      ]
+    },
+    {
+      "id": "aed1-orden-lectura-3",
+      "titulo": "La escalera de órdenes",
+      "lectura": "lecturas/aed-tp1-escalera.md"
+    },
+    {
+      "id": "aed1-contar-d",
+      "titulo": "Dividir a la mitad",
+      "enunciado": "En este fragmento, `n` es el valor inicial de `i`. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`, y cuál es su orden?",
+      "codigo": "int n = 16;\nint pasos = 0;\nint i = n;\n\nwhile (i > 1) {\n  i = i / 2;\n  pasos++; /* X */\n}",
+      "opciones": [
+        {
+          "texto": "`log n` veces (en base 2), O(log n)",
+          "correcta": true,
+          "explicacion": "En cada vuelta `i` se divide por 2: `16, 8, 4, 2, 1`. La cantidad de veces que se puede dividir `n` a la mitad hasta llegar a 1 es `log₂ n` (con `n = 16`, 4 veces). Si `n` se duplica, se suma una sola vuelta: `O(log n)`."
+        },
+        {
+          "texto": "`n / 2` veces, O(n)",
+          "codigo": "OPCION_N_MEDIOS",
+          "explicacion": "`n / 2` serían las vueltas si `i` bajara de a 2 (`i = i - 2`). Acá `i` se divide por 2, que baja mucho más rápido."
+        },
+        {
+          "texto": "`n` veces, O(n)",
+          "codigo": "OPCION_N_VECES",
+          "explicacion": "`i` no baja de a uno: se divide por 2 en cada vuelta, así que llega a 1 mucho antes."
+        },
+        {
+          "texto": "`n²` veces, O(n²)",
+          "codigo": "OPCION_N_CUADRADO",
+          "explicacion": "No hay ciclos anidados, y el único que hay termina más rápido que `n` vueltas."
+        }
+      ]
+    },
+    {
+      "id": "aed1-contar-e",
+      "titulo": "Una función recursiva",
+      "enunciado": "La función `potencia` calcula `base` elevado a `exp`. En esta consigna se cuentan las llamadas a `potencia`, en función de `exp`: ¿cuántas llamadas hace, contando la primera, y cuál es su orden?",
+      "codigo": "printf(\"%d\\n\", potencia(2, 5));",
+      "opciones": [
+        {
+          "texto": "`exp + 1` llamadas, O(exp)",
+          "correcta": true,
+          "explicacion": "Cada llamada con `exp` distinto de 0 hace otra con `exp - 1`: `exp`, `exp - 1`, ..., `1` y, por último, `0` (el caso base, que ya no llama a nadie). Son `exp + 1` llamadas, y crecen parejo con `exp`: `O(exp)`."
+        },
+        {
+          "texto": "`exp` llamadas, O(exp)",
+          "codigo": "OPCION_SIN_EL_CASO_BASE",
+          "explicacion": "Falta contar la llamada con `exp == 0`, que también es una llamada a `potencia`, aunque no haga otra."
+        },
+        {
+          "texto": "`2^exp` llamadas, O(2^exp)",
+          "codigo": "OPCION_EXPONENCIAL",
+          "explicacion": "Cada llamada hace una sola llamada recursiva, no dos: las llamadas forman una cadena, no un árbol."
+        },
+        {
+          "texto": "1 llamada, O(1)",
+          "codigo": "OPCION_UNA_LLAMADA",
+          "explicacion": "La función se llama a sí misma en `return base * potencia(base, exp - 1)`: cada llamada genera otra hasta llegar a `exp == 0`."
+        }
+      ],
+      "archivo": "int potencia(int base, int exp) {\n  if (exp == 0) {\n    return 1;\n  }\n  return base * potencia(base, exp - 1);\n}"
+    },
+    {
+      "id": "aed1-contar-d-probar",
+      "titulo": "Comprobar el fragmento d con un contador",
+      "enunciado": "El fragmento d se ejecuta ahora con `n = 1000`. Antes de ver el resultado, estímelo con `log₂ n` (`2¹⁰ = 1024`): ¿qué valor tendría `pasos` al terminar?",
+      "codigo": "int n = 1000;\nint pasos = 0;\nint i = n;\n\nwhile (i > 1) {\n  i = i / 2;\n  pasos++;\n}",
+      "opciones": [
+        {
+          "texto": "9",
+          "correcta": true,
+          "explicacion": "`log₂ 1000` es casi 10 (`2¹⁰ = 1024`), pero `i` es entero y la división descarta los decimales: `1000, 500, 250, 125, 62, 31, 15, 7, 3, 1` son 9 divisiones. Con mil elementos, el trabajo es de apenas 9 pasos: eso es `O(log n)`."
+        },
+        {
+          "texto": "10",
+          "codigo": "OPCION_REDONDEO_ARRIBA",
+          "explicacion": "`log₂ 1000` vale casi 10, pero `i` baja a 1 después de 9 divisiones: `1000 → 500 → 250 → 125 → 62 → 31 → 15 → 7 → 3 → 1`."
+        },
+        {
+          "texto": "500",
+          "codigo": "OPCION_LA_MITAD",
+          "explicacion": "`500` es el valor de `i` después de la primera vuelta, no la cantidad de vueltas."
+        },
+        {
+          "texto": "1000",
+          "codigo": "OPCION_N_VUELTAS",
+          "explicacion": "`i` no baja de a uno: se divide por 2 en cada vuelta, así que no hacen falta 1000 vueltas."
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint main() {\n  int n = 1000;\n  int pasos = 0;\n  int i = n;\n\n  while (i > 1) {\n    i = i / 2;\n    pasos++;\n  }\n  printf(\"%d\\n\", pasos);\n  return 0;\n}",
+        "guia": "Avance hasta el final y mire cómo `i` se reduce a la mitad en cada vuelta, mientras `pasos` sube de a uno."
+      }
+    }
+  ]
+}

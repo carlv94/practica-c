@@ -192,6 +192,7 @@
       "descripcion": "Contar operaciones y expresar el costo con la notación O grande, probar con assert, cuidar la memoria y decidir entre dos algoritmos.",
       "series": [
         "aed-tp1-contar.json",
+        "aed-tp1-orden.json",
         "aed-tp1-crecimiento.json",
         "aed-tp1-pruebas.json",
         "aed-tp1-perdidas.json",

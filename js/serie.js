@@ -223,6 +223,8 @@ export function codigoPrevio(serie, indice, avance) {
 export function corregirPaso(analizador, serie, indice, avance, respuesta) {
   const consigna = serie.consignas[indice];
   const capturas = capturasPrevias(serie, indice, avance);
+  // Una lectura no se responde: leerla alcanza.
+  if (consigna.lectura) return { correcto: true, mejorable: false, diagnosticos: [], capturas: {} };
   // Una consigna de opciones: la "respuesta" es el lugar de la opcion elegida,
   // y lo que se explica puede nombrar lo que el alumno escribio antes.
   if (consigna.opciones) {
@@ -265,7 +267,9 @@ export function corregirPaso(analizador, serie, indice, avance, respuesta) {
 // La referencia puede nombrar con {C} lo que el alumno nombro en una consigna
 // anterior (igual que el enunciado): con las capturas, queda con sus nombres.
 export const respuestaDeReferencia = (consigna, capturas = {}) =>
-  consigna.opciones
+  consigna.lectura
+    ? ''
+    : consigna.opciones
     ? String(consigna.opciones.findIndex((o) => o.correcta))
     : consigna.pila
       ? respuestaModelo(consigna.pila)
@@ -310,7 +314,7 @@ function despuesDeBase(serie, indice, avance, respuesta, resultado) {
       capturas: capturasPrevias(serie, indice, avance),
     },
   };
-  if (consigna.opciones || consigna.pila) {
+  if (consigna.opciones || consigna.pila || consigna.lectura) {
     if (!consigna.queda) return { ...avance, vistos };
     const capturas = capturasPrevias(serie, indice, avance);
     return {

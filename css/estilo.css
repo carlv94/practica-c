@@ -1738,3 +1738,48 @@ header:has(#volver:not([hidden])) .cabecera {
   background: var(--mejora-fondo);
   font-weight: 600;
 }
+
+/* Una lectura: una pagina de solo texto dentro de una serie (teoria, una justificacion). */
+#enunciado .parrafo-lectura {
+  margin: 10px 0;
+  white-space: normal;
+}
+
+#enunciado .titulo-lectura {
+  margin: 18px 0 6px;
+}
+
+#enunciado .nota-lectura {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--borde, #ccc);
+  border-left-width: 5px;
+  border-radius: 6px;
+  white-space: normal;
+}
+
+#enunciado .codigo-lectura {
+  margin: 10px 0;
+}
+
+#enunciado .tabla-lectura-caja {
+  margin: 10px 0;
+  overflow-x: auto;
+}
+
+#enunciado .tabla-lectura {
+  border-collapse: collapse;
+  white-space: normal;
+}
+
+#enunciado .tabla-lectura th,
+#enunciado .tabla-lectura td {
+  padding: 4px 10px;
+  border: 1px solid var(--borde, #ccc);
+  text-align: right;
+}
+
+#enunciado .tabla-lectura th:first-child,
+#enunciado .tabla-lectura td:first-child {
+  text-align: left;
+}

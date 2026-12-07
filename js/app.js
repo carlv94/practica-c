@@ -30,6 +30,7 @@ import {
   partesPrevias,
 } from './serie.js';
 import { descargar } from './descarga.js';
+import { lecturaADom } from './lectura.js';
 import { crearEditor, pintar } from './editor.js';
 import { enviarIntento, enviarInforme, numeroDeInforme, enviaEstadisticas, esLocal, esDocente } from './estadisticas.js';
 import { bloquesDeEnunciado, partesDeEnunciado, enunciadoEnDos, fichasDe, figuraDe, encabezadoDeDibujo, sustituir, REGIONES_DE_VENN, REFERENCIA_A_CONSIGNA, lugarDeConsigna } from './enunciado.js';
@@ -322,6 +323,7 @@ function ordenDeOpciones(consigna) {
 // Lo que se muestra de una respuesta al final: el codigo escrito, o la opcion
 // elegida con los nombres que tenia entonces.
 function respuestaEscrita(consigna, hecha) {
+  if (consigna.lectura) return '';
   if (consigna.pila) return pilaComoTexto(consigna, hecha.codigo);
   if (!consigna.opciones) return hecha.codigo;
   const opcion = consigna.opciones[Number(hecha.codigo)];
@@ -653,8 +655,10 @@ function mostrarConsigna() {
   const termino = !consigna;
   const esCuestionario = Boolean(consigna?.opciones);
   const esPila = Boolean(consigna?.pila);
+  // Una lectura es solo texto: se lee y se sigue.
+  const esLectura = Boolean(consigna?.lectura);
   // Sin editor: se responde eligiendo una opcion o completando una tabla.
-  const sinEditor = esCuestionario || esPila;
+  const sinEditor = esCuestionario || esPila || esLectura;
   const capturas = termino ? {} : capturasPrevias(serie, actual, avanceVisto);
   // Lo ya resuelto mas lo que esta consigna trae escrito.
   // En una consigna de opciones el codigo es un programa completo, de una sola
@@ -689,8 +693,10 @@ function mostrarConsigna() {
 
   if (termino) {
     const conAyuda = hechas.filter((h) => h.conAyuda).length;
+    const deLectura = serie.consignas.filter((c) => c.lectura).length;
     $('resumen-final').textContent =
-      `Resolvió las ${hechas.length} consignas` +
+      `Resolvió las ${hechas.length - deLectura} consignas` +
+      (deLectura ? ` y leyó ${deLectura === 1 ? 'una lectura' : `${deLectura} lecturas`}` : '') +
       (conAyuda ? `, ${conAyuda} de ellas mirando la solución.` : ' sin mirar ninguna solución.') +
       (pidePracticas(serie)
         ? ` ${hechas.filter((h) => h.excelente).length} de ${hechas.length} quedaron excelentes (★).`
@@ -700,7 +706,8 @@ function mostrarConsigna() {
     pintar(
       $('codigo-final'),
       serie.consignas
-        .map((c, i) => `// ${i + 1}. ${c.titulo}\n${respuestaEscrita(c, hechas[i])}`)
+        .map((c, i) => (c.lectura ? null : `// ${i + 1}. ${c.titulo}\n${respuestaEscrita(c, hechas[i])}`))
+        .filter(Boolean)
         .join('\n\n')
     );
     return;
@@ -733,8 +740,8 @@ function mostrarConsigna() {
       for (const item of bloque.items) lista.appendChild(elemento('li')).append(...enParrafo(item));
       return lista;
     });
-  const { antes, despues } = enunciadoEnDos(consigna);
-  $('enunciado').replaceChildren(...enBloques(antes));
+  const { antes, despues } = esLectura ? { antes: '', despues: '' } : enunciadoEnDos(consigna);
+  $('enunciado').replaceChildren(...(esLectura ? lecturaADom(consigna.texto || '', pintar) : enBloques(antes)));
   dibujarFicha(consigna.ficha);
   $('enunciado-cierre').replaceChildren(...enBloques(despues));
   $('enunciado-cierre').hidden = !despues;
@@ -778,6 +785,20 @@ function mostrarConsigna() {
   cerrarAvisoPaso();
   $('siguiente').hidden = true;
   $('usar-anterior').hidden = true;
+  if (esLectura) {
+    // Sin respuesta: el "Siguiente" ya esta listo. Es una lectura de paso; no cuenta como intento.
+    $('bloque-respuesta').hidden = false;
+    $('comprobar').hidden = true;
+    $('ver-solucion').hidden = true;
+    $('ver-paso-a-paso').hidden = true;
+    const ultima = (repasando ?? hechas.length) === serie.consignas.length - 1;
+    pendiente = { hecha: { codigo: '', conAyuda: false, excelente: true }, resultado: { correcto: true, mejorable: false, diagnosticos: [], capturas: {} } };
+    $('siguiente').hidden = false;
+    $('siguiente').classList.add('principal');
+    $('siguiente').textContent = repasando != null ? 'Volver' : ultima ? 'Terminar' : 'Continuar';
+    $('bloque-codigo').hidden = true;
+    return;
+  }
   if (sinEditor) {
     pintar($('codigo-consigna'), programa);
     if (esCuestionario) dibujarOpciones(consigna, capturas);
@@ -2235,7 +2256,7 @@ function siguiente() {
 function verSolucion() {
   const indice = repasando ?? hechas.length;
   const consigna = serie?.consignas[indice];
-  if (!consigna || consigna.opciones || consigna.pila) return;
+  if (!consigna || consigna.opciones || consigna.pila || consigna.lectura) return;
   // La referencia nombra las cosas a su manera ("struct Puesto"): solo sirve
   // tal cual si el alumno viene siguiendo las referencias. Si no, se le
   // muestra como ejemplo y la adapta a sus nombres.
@@ -2324,6 +2345,26 @@ async function leerJson(direccion) {
   return r.json();
 }
 
+// Las lecturas de una serie (consignas con "lectura": "lecturas/x.md"): el texto se trae de su archivo y queda en "texto".
+// Una que no se puede leer no deja sin serie: se avisa en su lugar y se sigue.
+async function cargarLecturas(s) {
+  await Promise.all(
+    s.consignas
+      .filter((c) => c.lectura)
+      .map(async (c) => {
+        try {
+          const r = await fetch(c.lectura);
+          if (!r.ok) throw new Error(String(r.status));
+          c.texto = await r.text();
+        } catch (e) {
+          console.error(`No se pudo cargar la lectura ${c.lectura}:`, e);
+          c.texto = 'No se pudo cargar esta lectura. Revise la conexión y vuelva a abrir la página.';
+        }
+      })
+  );
+  return s;
+}
+
 // Una serie que no se puede leer no deja sin practica a las demas. Cada una
 // lleva su grupo y su numero: la posicion que ocupa en el grupo, entre las que
 // se pudieron leer.
@@ -2331,7 +2372,7 @@ async function cargarSeries() {
   const indice = await leerJson(INDICE);
   const leidas = await Promise.all(
     indice.grupos.map((g) =>
-      Promise.allSettled(g.series.map((archivo) => leerJson(CARPETA + archivo)))
+      Promise.allSettled(g.series.map((archivo) => leerJson(CARPETA + archivo).then(cargarLecturas)))
     )
   );
   const buenas = [];
