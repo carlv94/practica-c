@@ -21,6 +21,7 @@ export const CODIGOS = {
   SIN_RETORNO: 'Se usa el valor de una funcion que no devuelve nada.',
   AMPERSAND_FALTA: 'scanf recibe el valor de una variable en lugar de su direccion.',
   FORMATO_DISTINTO: 'El formato de printf o scanf no corresponde al tipo del valor.',
+  ASERCION_FALLIDA: 'Una condicion de assert no se cumple.',
   // Ejecucion
   NO_TERMINA: 'El programa no termina: pasa del limite de pasos.',
   RECURSION_SIN_FIN: 'Las llamadas se acumulan sin llegar a un caso base.',

@@ -71,6 +71,11 @@ const MENSAJES = {
       : frase(con, `${BT}${d.texto ?? 'una variable'}${BT} todavía no tiene un valor cuando se usa: hay que dárselo antes.`),
   DIVISION_POR_CERO: (con) =>
     frase(con, `el programa divide por ${BT}0${BT}: esa división no se puede calcular. Hay que controlar antes que el divisor no sea cero.`),
+  ASERCION_FALLIDA: (con, d) =>
+    frase(
+      con,
+      `la comprobación ${BT}assert(${d.condicion})${BT} no se cumple: el programa se detiene ahí. ${BT}assert${BT} afirma algo que tiene que ser verdad en ese punto; si no lo es, hay un error antes de esa línea.`
+    ),
   SIN_RETORNO: (con) =>
     frase(con, `el programa usa el valor de una función que no devuelve nada: o le falta el ${BT}return${BT}, o es una función ${BT}void${BT}.`),
   NO_TERMINA: (con) =>

@@ -35,6 +35,7 @@
       import { conteoDeTraza } from '../js/comparar.js';
       import { ajustar as ajustarCurva, PUNTOS as PUNTOS_DEL_GRAFICO } from '../js/comparar-grafico.js';
       import { dibujarFotografia } from '../js/motor/figura.js';
+      import { mensajeDeError } from '../js/motor/mensajes.js';
       import { CASOS_DEL_MOTOR, resultadoDelMotor, CASOS_DE_LA_REGLA, resultadoDeLaRegla } from './casos-motor.js';
 import { corregir } from '../js/corrector.js';
 
@@ -473,6 +474,28 @@ import { corregir } from '../js/corrector.js';
             anotar(true, `figura del motor, vista abstracta: ${caso.nombre}`);
           } catch (e) {
             anotar(false, `figura del motor, vista abstracta: ${caso.nombre}`, e.stack);
+          }
+        }
+
+        // assert(condicion): si se cumple, el programa sigue; si no, se corta en esa linea con ASERCION_FALLIDA. Se pregunta como un if.
+        {
+          const titulo = 'motor: assert';
+          try {
+            const prog = (c) => `#include <stdio.h>\n#include <assert.h>\nint main() {\n  int x = 3;\n  ${c}\n  printf("ok\n");\n  return 0;\n}`;
+            const bien = ejecutarMotor(analizador, prog('assert(x == 3 && x > 0);'), { traza: true, preguntas: true });
+            if (bien.error || bien.salida !== 'ok\n') throw new Error('una asercion que se cumple tiene que dejar seguir: ' + JSON.stringify(bien.error));
+            if (!bien.traza.some((f) => f.pregunta && f.pregunta.texto === 'x == 3 && x > 0')) throw new Error('el assert no se pregunta como un if');
+            const mal = ejecutarMotor(analizador, prog('assert(x > 5);'), { traza: true, preguntas: true });
+            if (!mal.error || mal.error.codigo !== 'ASERCION_FALLIDA') throw new Error('una asercion que falla tiene que cortar: ' + JSON.stringify(mal.error));
+            if (mal.error.fila !== 5 || mal.error.datos.condicion !== 'x > 5') throw new Error('fila o condicion equivocadas: ' + JSON.stringify(mal.error));
+            if (mal.salida !== '') throw new Error('despues de una asercion fallida no se sigue');
+            const m = mensajeDeError(mal.error).mensaje;
+            if (!m.includes('assert(x > 5)')) throw new Error('el mensaje no dice la condicion: ' + m);
+            const sinContar = ejecutarMotor(analizador, prog('assert(x > 5);'), {});
+            if (!sinContar.error || sinContar.error.codigo !== 'ASERCION_FALLIDA') throw new Error('sin traza tambien tiene que fallar');
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
           }
         }
 

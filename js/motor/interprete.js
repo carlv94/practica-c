@@ -2766,6 +2766,16 @@ class Interprete {
         return { t: DOUBLE, v: Math.pow(arg(0).v, arg(1).v) };
       case 'exit':
         throw new Salida(arg(0).v);
+      case 'assert': {
+        // assert(condicion): si se cumple no pasa nada; si no, el programa se corta en esa linea. Se evalua como la condicion de un if
+        // (con su pregunta y su respuesta en la traza, y los colores de falso y verdadero).
+        if (nodos.length !== 1) throw new ErrorDelMotor('SIN_VERIFICAR', 'assert con una cantidad de argumentos distinta de uno');
+        if (!this.condicion(nodos[0], 'paso')) {
+          const texto = nodos[0].text.replace(/\s+/g, ' ').trim();
+          throw new ErrorDelMotor('ASERCION_FALLIDA', null, n.startPosition.row + 1, { condicion: texto });
+        }
+        return { t: VOID, v: null };
+      }
       case 'fflush':
       case 'srand':
         return entero(0);
