@@ -348,3 +348,9 @@ function despuesDeBase(serie, indice, avance, respuesta, resultado) {
       : escritosPrevios(serie, indice, avance),
   };
 }
+
+// "pasoAPaso.probarN": { desde, hasta, inicial, valores? } deja elegir n en el paso a paso de un cuestionario.
+// En el codigo, __N__ es el valor elegido y __V__ los primeros n de "valores" (para los arreglos).
+export function programaConN(plantilla, probarN, n) {
+  return plantilla.replaceAll('__N__', String(n)).replaceAll('__V__', (probarN.valores || []).slice(0, n).join(', '));
+}

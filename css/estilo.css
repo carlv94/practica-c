@@ -1816,3 +1816,41 @@ header:has(#volver:not([hidden])) .cabecera {
   flex: none;
   min-width: 6.5em;
 }
+
+/* La grafica de la escalera de ordenes (js/grafico-ordenes.js). Cada curva lleva su nombre, no solo el color. */
+.grafico-ordenes {
+  max-width: 560px;
+  margin: 16px auto;
+}
+.grafico-ordenes svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ordenes-guia {
+  stroke: var(--suave);
+  stroke-opacity: 0.25;
+}
+.ordenes-eje {
+  stroke: var(--suave);
+}
+.ordenes-marca {
+  fill: var(--suave);
+  font-size: 11px;
+}
+.ordenes-nombre {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--curva);
+}
+.ordenes-curva {
+  fill: none;
+  stroke: var(--curva);
+  stroke-width: 2.5;
+}
+.ordenes-constante { --curva: #7d8590; }
+.ordenes-logaritmico { --curva: #12998a; }
+.ordenes-lineal { --curva: #3b82f6; }
+.ordenes-nlogn { --curva: #8b5cf6; }
+.ordenes-cuadratico { --curva: #d97706; }
+.ordenes-exponencial { --curva: #e5484d; }

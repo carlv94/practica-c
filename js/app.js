@@ -28,6 +28,7 @@ import {
   pidePracticas,
   continuaLaAnterior,
   partesPrevias,
+  programaConN,
 } from './serie.js';
 import { descargar } from './descarga.js';
 import { lecturaADom } from './lectura.js';
@@ -121,8 +122,8 @@ function conCodigo(texto) {
   return fragmento;
 }
 
-// Texto con [[serie#consigna]] como un enlace a esa consigna ("consigna 23.3"): el
-// numero sale de donde esta la consigna ahora. Una que no existe queda como se escribio.
+// Texto con [[serie#consigna]] como "consigna" y un enlace a esa consigna ("23.3 «Su título»"): el
+// numero y el titulo salen de la consigna como esta ahora. Una que no existe queda como se escribio.
 function conReferencias(texto) {
   const fragmento = document.createDocumentFragment();
   let hasta = 0;
@@ -133,12 +134,26 @@ function conReferencias(texto) {
     const enlace = document.createElement('a');
     enlace.className = 'referencia';
     enlace.href = `#/serie/${encodeURIComponent(m[1])}/${encodeURIComponent(m[2])}`;
-    enlace.textContent = `consigna ${destino.serie.numero}.${destino.indice + 1}`;
+    fragmento.appendChild(document.createTextNode('consigna '));
+    enlace.append(`${destino.serie.numero}.${destino.indice + 1} «`, conCodigo(destino.serie.consignas[destino.indice].titulo), '»');
     fragmento.appendChild(enlace);
     hasta = m.index + m[0].length;
   }
   if (hasta < texto.length) fragmento.appendChild(document.createTextNode(texto.slice(hasta)));
   return fragmento;
+}
+
+// Las referencias de una lectura, que ya viene armada en nodos: se cambian en sus textos (no en el codigo).
+function enlazarReferencias(nodos) {
+  for (const nodo of nodos) {
+    const textos = [];
+    const recorrido = document.createTreeWalker(nodo, NodeFilter.SHOW_TEXT);
+    for (let t = recorrido.nextNode(); t; t = recorrido.nextNode()) {
+      if (t.textContent.includes('[[') && !t.parentElement.closest('code, pre')) textos.push(t);
+    }
+    for (const t of textos) t.replaceWith(conReferencias(t.textContent));
+  }
+  return nodos;
 }
 
 // "bloques" es lo que va aparte del texto, como una salida de consola:
@@ -765,7 +780,7 @@ function mostrarConsigna() {
       return lista;
     });
   const { antes, despues } = esLectura ? { antes: '', despues: '' } : enunciadoEnDos(consigna);
-  $('enunciado').replaceChildren(...(esLectura ? lecturaADom(consigna.texto || '', pintar) : enBloques(antes)));
+  $('enunciado').replaceChildren(...(esLectura ? enlazarReferencias(lecturaADom(consigna.texto || '', pintar)) : enBloques(antes)));
   dibujarFicha(consigna.ficha);
   $('enunciado-cierre').replaceChildren(...enBloques(despues));
   $('enunciado-cierre').hidden = !despues;
@@ -1687,6 +1702,14 @@ function puntosDeParadaDe(consigna, fuente) {
   return puntos;
 }
 
+// Un programa para cada valor de n (ver "probarN" en serie.js): el selector "Probar con:" del paso a paso.
+function casosDeN(plantilla, probarN) {
+  const banco = [];
+  for (let n = probarN.desde; n <= probarN.hasta; n++) banco.push({ llamada: 'n = ' + n, fuente: programaConN(plantilla, probarN, n) });
+  const actual = probarN.inicial - probarN.desde;
+  return { banco, actual, fuente: banco[actual].fuente };
+}
+
 // El paso a paso de un cuestionario: junto a "Siguiente", solo despues de acertar (no adelanta la
 // respuesta). Ejecuta el programa de "pasoAPaso.codigo" o, si no lo trae, el del dibujo del motor.
 let pasoDeCuestionario = null; // { consigna, datos }
@@ -1703,6 +1726,7 @@ function ofrecerPasoAPaso(r, consigna) {
     consigna,
     datos: { fuente: base.codigo, entrada: p.entrada || base.entrada || '', cabezas: p.cabezas || base.cabezas || null, guia: p.guia },
   };
+  if (p.probarN) Object.assign(pasoDeCuestionario.datos, casosDeN(base.codigo, p.probarN));
   boton.hidden = false;
   boton.classList.remove('destello');
   void boton.offsetWidth;

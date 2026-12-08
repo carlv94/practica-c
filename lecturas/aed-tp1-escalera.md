@@ -11,6 +11,8 @@ Estos son los órdenes que más se van a encontrar, de menor a mayor crecimiento
 
 (`log n` es el logaritmo en base 2: la cantidad de veces que se puede dividir `n` a la mitad hasta llegar a 1.)
 
+{{grafico-ordenes}}
+
 ## Cómo reconocerlos en el código
 
 - **`O(1)`, constante.** El trabajo no depende de `n`: una cuenta, un acceso a `v[i]`.
@@ -20,7 +22,7 @@ Estos son los órdenes que más se van a encontrar, de menor a mayor crecimiento
 - **`O(n²)`, cuadrático.** Dos ciclos anidados, y cada uno da vueltas en función de `n`.
 - **`O(2ⁿ)`, exponencial.** El trabajo se duplica cada vez que `n` aumenta en uno, como en una recursión que se llama dos veces a sí misma. Ya con `n = 100` es inabordable.
 
-## Cómo leer un fragmento
+## Cómo leer un programa
 
 1. Busque los ciclos (o las llamadas recursivas) y pregúntese de qué depende cuántas vueltas dan.
 2. Si uno está **dentro** de otro, las vueltas se **multiplican**. Si van **uno después del otro**, se **suman** (y queda el mayor).

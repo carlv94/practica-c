@@ -1,7 +1,7 @@
 {
   "id": "aed-tp1-contar",
   "titulo": "Contar cuántas veces se ejecuta",
-  "descripcion": "Leer fragmentos de código, contar cuántas veces se ejecuta una línea y comprobarlo con un contador.",
+  "descripcion": "Leer programas, contar cuántas veces se ejecuta una línea y comprobarlo paso a paso.",
   "cabecera": "#include <stdio.h>",
   "consignas": [
     {
@@ -12,7 +12,7 @@
     {
       "id": "aed1-contar-a",
       "titulo": "Un ciclo",
-      "enunciado": "En este fragmento, `n` es la cantidad de elementos de `v`. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`?",
+      "enunciado": "En este programa, `n` es la cantidad de elementos de `v`. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`?",
       "codigo": "int v[] = {4, 8, 15, 16};\nint n = 4;\nint suma = 0;\n\nfor (int i = 0; i < n; i++)\n  suma += v[i]; /* X */",
       "opciones": [
         {
@@ -31,16 +31,37 @@
           "explicacion": "El `for` se escribe una sola vez, pero la línea del cuerpo se ejecuta en cada vuelta del ciclo, no una sola vez."
         },
         {
-          "texto": "`n * n` veces",
-          "codigo": "OPCION_CUADRATICO",
-          "explicacion": "Hay un solo ciclo, no dos uno dentro del otro: `n * n` aparecería con un segundo ciclo anidado."
+          "texto": "`n - 1` veces",
+          "codigo": "OPCION_UNA_DE_MENOS",
+          "explicacion": "`n - 1` es el último valor que toma `i` dentro del ciclo, no la cantidad de veces que se ejecuta la línea. Tenga en cuenta con qué valor empieza `i`."
         }
-      ]
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint main() {\n  int v[] = {__V__};\n  int n = __N__;\n  int suma = 0;\n\n  for (int i = 0; i < n; i++)\n    suma += v[i]; /* X */\n  return 0;\n}",
+        "probarN": {
+          "desde": 1,
+          "hasta": 10,
+          "inicial": 4,
+          "valores": [
+            4,
+            8,
+            15,
+            16,
+            23,
+            42,
+            50,
+            61,
+            70,
+            85
+          ]
+        },
+        "guia": "Avance y fíjese cuántas veces se ejecuta la línea marcada. Después pruebe con otros valores de `n` y compare."
+      }
     },
     {
       "id": "aed1-contar-b",
       "titulo": "Dos ciclos anidados",
-      "enunciado": "En este fragmento, `n` es la cantidad de vueltas de cada ciclo. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`?",
+      "enunciado": "En este programa, `n` es la cantidad de vueltas de cada ciclo. ¿Cuántas veces se ejecuta la línea marcada con `/* X */`, en función de `n`?",
       "codigo": "int n = 5;\nint cont = 0;\n\nfor (int i = 0; i < n; i++)\n  for (int j = 0; j < n; j++)\n    cont++; /* X */",
       "opciones": [
         {
@@ -51,24 +72,33 @@
         {
           "texto": "`2n` veces",
           "codigo": "OPCION_SUMA_DE_CICLOS",
-          "explicacion": "Eso pasaría si los ciclos fueran uno después del otro (`n` vueltas más `n` vueltas). Acá uno está dentro del otro: las vueltas se multiplican."
+          "explicacion": "Para que fueran `2n`, uno de los dos ciclos tendría que dar solo 2 vueltas."
         },
         {
           "texto": "`n` veces",
           "codigo": "OPCION_SOLO_UN_CICLO",
-          "explicacion": "Con `n = 5` el ciclo de adentro da 5 vueltas por cada una de las 5 del de afuera: son 25, no 5."
+          "explicacion": "Esas son las vueltas de uno solo de los ciclos. La línea marcada está dentro de los dos."
         },
         {
-          "texto": "`n(n - 1) / 2` veces",
-          "codigo": "OPCION_MITAD",
-          "explicacion": "Esa cuenta sale cuando el ciclo de adentro empieza donde está el de afuera (se ve en el fragmento c). Acá el de adentro siempre empieza en `0`: son `n * n`."
+          "texto": "`2ⁿ` veces",
+          "codigo": "OPCION_EXPONENCIAL",
+          "explicacion": "En `2ⁿ`, cada vez que `n` aumenta en 1, la cantidad se duplica. Compare cuántas veces se ejecutaría la línea con `n = 1`, `n = 2` y `n = 3`."
         }
-      ]
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint main() {\n  int n = __N__;\n  int cont = 0;\n\n  for (int i = 0; i < n; i++)\n    for (int j = 0; j < n; j++)\n      cont++; /* X */\n  return 0;\n}",
+        "probarN": {
+          "desde": 1,
+          "hasta": 10,
+          "inicial": 5
+        },
+        "guia": "Fíjese cuántas veces se ejecuta la línea marcada en cada vuelta del ciclo de afuera. Después pruebe con otros valores de `n` y compare."
+      }
     },
     {
       "id": "aed1-contar-c",
       "titulo": "Comparar cada par",
-      "enunciado": "En este fragmento, `n` es la cantidad de elementos de `v`. Se cuenta cada comparación `v[i] == v[j]`. ¿Cuántas veces se ejecuta esa comparación, en función de `n`?",
+      "enunciado": "En este programa, `n` es la cantidad de elementos de `v`. Se cuenta cada comparación `v[i] == v[j]`. ¿Cuántas veces se ejecuta esa comparación, en función de `n`?",
       "codigo": "int v[] = {4, 8, 15, 16, 23};\nint n = 5;\nint repetidos = 0;\n\nfor (int i = 0; i < n; i++)\n  for (int j = i + 1; j < n; j++)\n    if (v[i] == v[j]) /* X */\n      repetidos++;",
       "opciones": [
         {
@@ -79,7 +109,7 @@
         {
           "texto": "`n * n` veces",
           "codigo": "OPCION_N_POR_N",
-          "explicacion": "Como `j` empieza en `i + 1`, cada par se compara una sola vez. Son `n(n - 1) / 2`, más o menos la mitad de `n * n`."
+          "explicacion": "Si así fuera, ambos ciclos tendrían que dar `n` vueltas, es decir, `j` tendría que empezar en `0`."
         },
         {
           "texto": "`n` veces",
@@ -89,40 +119,29 @@
         {
           "texto": "`n(n + 1) / 2` veces",
           "codigo": "OPCION_CON_LA_DIAGONAL",
-          "explicacion": "Esa cuenta sale si `j` empezara en `i` (se compararía cada elemento consigo mismo). Acá `j` empieza en `i + 1`: son `n(n - 1) / 2`."
-        }
-      ]
-    },
-    {
-      "id": "aed1-contar-c-probar",
-      "titulo": "Comprobar el fragmento c con un contador",
-      "enunciado": "El fragmento c se ejecuta ahora con `n = 10` y un contador, `comparaciones`, que suma 1 cada vez que se compara un par. Antes de ver el resultado, calcúlelo con su fórmula: ¿qué valor tendría `comparaciones` al terminar?",
-      "codigo": "int n = 10;\nint v[10] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};\nint repetidos = 0;\nint comparaciones = 0;\n\nfor (int i = 0; i < n; i++) {\n  for (int j = i + 1; j < n; j++) {\n    comparaciones++;\n    if (v[i] == v[j]) {\n      repetidos++;\n    }\n  }\n}",
-      "opciones": [
-        {
-          "texto": "45",
-          "correcta": true,
-          "explicacion": "`n(n - 1) / 2` con `n = 10` es `10 * 9 / 2 = 45`. El contador confirma la fórmula: es la cantidad de pares distintos de 10 elementos."
-        },
-        {
-          "texto": "100",
-          "codigo": "OPCION_N_POR_N",
-          "explicacion": "`100` es `10 * 10`. Como `j` empieza en `i + 1`, cada par se compara una sola vez: son 45."
-        },
-        {
-          "texto": "90",
-          "codigo": "OPCION_PARES_ORDENADOS",
-          "explicacion": "`90` es `10 * 9`: contaría cada par dos veces (`i` con `j` y `j` con `i`). Acá solo se compara cuando `j > i`."
-        },
-        {
-          "texto": "55",
-          "codigo": "OPCION_SUMA_HASTA_N",
-          "explicacion": "`55` es `1 + 2 + ... + 10`. El ciclo de adentro da `9` vueltas la primera vez y `0` la última, así que la suma es `9 + 8 + ... + 0 = 45`."
+          "explicacion": "Si así fuera, cada elemento tendría que compararse también consigo mismo. Con `i = 0`, ¿cuál es el primer valor que toma `j`?"
         }
       ],
       "pasoAPaso": {
-        "codigo": "#include <stdio.h>\n\nint main() {\n  int n = 10;\n  int v[10] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};\n  int repetidos = 0;\n  int comparaciones = 0;\n\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      comparaciones++;\n      if (v[i] == v[j]) {\n        repetidos++;\n      }\n    }\n  }\n  printf(\"%d\\n\", comparaciones);\n  return 0;\n}",
-        "guia": "Avance por las vueltas del ciclo de afuera y fíjese cómo cambia la cantidad de vueltas del de adentro: baja de a una. Mire `comparaciones` al final."
+        "codigo": "#include <stdio.h>\n\nint main() {\n  int v[] = {__V__};\n  int n = __N__;\n  int repetidos = 0;\n\n  for (int i = 0; i < n; i++)\n    for (int j = i + 1; j < n; j++)\n      if (v[i] == v[j]) /* X */\n        repetidos++;\n  return 0;\n}",
+        "probarN": {
+          "desde": 1,
+          "hasta": 10,
+          "inicial": 5,
+          "valores": [
+            4,
+            8,
+            15,
+            16,
+            23,
+            42,
+            50,
+            61,
+            70,
+            85
+          ]
+        },
+        "guia": "Fíjese cuántas veces se ejecuta la línea marcada en cada vuelta del ciclo de afuera. Después pruebe con otros valores de `n` y compare."
       }
     }
   ]

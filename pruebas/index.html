@@ -24,6 +24,7 @@
         respuestaDeReferencia,
         programaDeOpciones,
         partesPrevias,
+        programaConN,
       } from '../js/serie.js';
       import { marcasDe, partesDeEnunciado, fichasDe, bloquesDeEnunciado, planoDe, vennDe, figuraDe, problemasDeReferencias, ENCABEZADOS_DE_DIBUJO } from '../js/enunciado.js';
       import { CASOS_DE_ENUNCIADO, resultadoDelEnunciado, CASOS_DE_PLANO, resultadoDelPlano, CASOS_DE_VENN, resultadoDelVenn } from './casos-enunciado.js';
@@ -564,6 +565,9 @@ import { corregir } from '../js/corrector.js';
             if (comandos.join(' | ') !== 'gcc -g x.c -o programa | ./programa') problemas.push('los comandos de la lectura: ' + comandos.join(' | '));
             const delEnunciado = bloquesDeEnunciado('Antes\n\n$ ./programa\n\nDespués, cuesta $ 5.').map((b) => b.comando || b.texto);
             if (delEnunciado.join(' | ') !== 'Antes | ./programa | Después, cuesta $ 5.') problemas.push('los comandos del enunciado: ' + delEnunciado.join(' | '));
+            const grafica = document.createElement('div');
+            grafica.append(...lecturaADom('Antes\n\n{{grafico-ordenes}}\n\nDespués'));
+            if (grafica.querySelectorAll('.grafico-ordenes path').length !== 6 || grafica.querySelectorAll('.ordenes-nombre').length !== 6) problemas.push('la grafica de los ordenes');
             // Nunca como HTML: una etiqueta en el texto queda como texto.
             const peligro = document.createElement('div');
             peligro.append(...lecturaADom('hola <img src=x onerror=alert(1)> mundo'));
@@ -2280,9 +2284,14 @@ import { corregir } from '../js/corrector.js';
             try {
               if (!base || !base.codigo) throw new Error('no hay programa: falta pasoAPaso.codigo o dibujo.motor');
               if (!p.guia) throw new Error('falta la guia');
-              const r = ejecutarMotor(analizador, base.codigo, { entrada: p.entrada || base.entrada || '', traza: true });
-              if (!r.traza.length) throw new Error('el programa no tiene nada que seguir');
-              r.traza.forEach((foto, i) => dibujarFotografia(foto, i ? r.traza[i - 1] : null));
+              const fuentes = [];
+              if (!p.probarN) fuentes.push(base.codigo);
+              else for (let n = p.probarN.desde; n <= p.probarN.hasta; n++) fuentes.push(programaConN(base.codigo, p.probarN, n));
+              for (const fuente of fuentes) {
+                const r = ejecutarMotor(analizador, fuente, { entrada: p.entrada || base.entrada || '', traza: true });
+                if (!r.traza.length) throw new Error('el programa no tiene nada que seguir');
+                r.traza.forEach((foto, i) => dibujarFotografia(foto, i ? r.traza[i - 1] : null));
+              }
               anotar(Boolean(c.opciones), `paso a paso de ${c.id}`, 'solo los cuestionarios llevan pasoAPaso');
             } catch (e) {
               anotar(false, `paso a paso de ${c.id}`, e.stack);

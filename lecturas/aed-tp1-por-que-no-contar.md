@@ -1,4 +1,4 @@
-En la serie anterior contó cuántas veces se ejecuta una línea. Con `n = 10`, el fragmento c hace 45 comparaciones. ¿Alcanza ese número para decir si un algoritmo es bueno? No, por tres razones.
+En la serie anterior contó cuántas veces se ejecuta una línea. Con `n = 10`, el programa de la [[aed-tp1-contar#aed1-contar-c]] hace 45 comparaciones. ¿Alcanza ese número para decir si un algoritmo es bueno? No, por tres razones.
 
 - **Depende de cómo se cuente.** Una persona cuenta solo las comparaciones; otra, también las sumas y los incrementos del ciclo. Cada criterio da un número distinto y ninguno está mal.
 - **Depende de la máquina.** Las mismas operaciones tardan distinto en cada computadora, con cada compilador y hasta en cada momento. Medir segundos tiene el mismo problema.
@@ -6,7 +6,7 @@ En la serie anterior contó cuántas veces se ejecuta una línea. Con `n = 10`, 
 
 ## Lo que no cambia
 
-Hay algo que sí es igual en cualquier máquina y con cualquier criterio de conteo: **cómo crece el trabajo cuando crece `n`**. Si el fragmento tiene un ciclo, al duplicar `n` el trabajo se duplica. Si tiene dos ciclos anidados, al duplicar `n` el trabajo se multiplica por cuatro.
+Hay algo que sí es igual en cualquier máquina y con cualquier criterio de conteo: **cómo crece el trabajo cuando crece `n`**. Si el programa tiene un ciclo, al duplicar `n` el trabajo se duplica. Si tiene dos ciclos anidados, al duplicar `n` el trabajo se multiplica por cuatro.
 
 Un ejemplo. El algoritmo A hace `100n` operaciones y el algoritmo B hace `n²`.
 
@@ -23,4 +23,4 @@ Con pocos datos B parece mejor. Pero apenas `n` crece, A gana por mucho, y la di
 
 ## Lo que sigue
 
-En esta serie va a pasar de la cuenta exacta (`n(n - 1) / 2`) a su orden (`O(n²)`). Primero verá qué se descarta de la cuenta y por qué; después, la escalera de órdenes más usados; y por último, cómo se lee el orden de un fragmento de código.
+En esta serie va a pasar de la cuenta exacta (`n(n - 1) / 2`) a su orden (`O(n²)`). Primero verá qué se descarta de la cuenta y por qué; después, la escalera de órdenes más usados; y por último, cómo se lee el orden de un programa.

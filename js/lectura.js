@@ -10,9 +10,11 @@
 //   > texto                    recuadro de nota
 //   ! texto                    recuadro de atencion
 //   $ comando                  un comando de consola, con boton para copiarlo
+//   {{grafico-ordenes}}        la grafica de la escalera de ordenes
 //   `codigo`, **negrita**, *enfasis*   dentro del texto
 
 import { bloqueComando } from './comando.js';
+import { graficoDeOrdenes } from './grafico-ordenes.js';
 
 function nodo(etiqueta, clase, texto) {
   const e = document.createElement(etiqueta);
@@ -113,6 +115,11 @@ export function lecturaADom(md, pintar = null) {
         i++;
       }
       salida.push(lista);
+      continue;
+    }
+    if (linea.trim() === '{{grafico-ordenes}}') {
+      salida.push(graficoDeOrdenes());
+      i++;
       continue;
     }
     if (linea.startsWith('$ ')) {
