@@ -128,6 +128,8 @@ class Interprete {
     this.etiquetas = new Map();
     this.constantes = new Map();
     this.macros = new Map();
+    // Los nombres de las variables locales que ya existieron: para decir que una quedo fuera de su bloque.
+    this.declaradas = new Set();
     this.macrosHechas = new Map();
     this.funciones = new Map();
     this.globalesPorNombre = new Map();
@@ -617,6 +619,7 @@ class Interprete {
   }
 
   nuevaLocal(nombre, tipo) {
+    this.declaradas.add(nombre);
     const reserva = this.memoria.variable('pila', nombre, tipo);
     const marco = this.marcos[this.marcos.length - 1];
     marco.ambitos[marco.ambitos.length - 1].set(nombre, { reserva, tipo });
@@ -1370,7 +1373,7 @@ class Interprete {
     switch (n.type) {
       case 'identifier': {
         const v = this.buscar(n.text);
-        if (!v) throw new ErrorDelMotor('NOMBRE_DESCONOCIDO', `${n.text} no esta declarado`, n.startPosition.row + 1, { nombre: n.text });
+        if (!v) throw new ErrorDelMotor('NOMBRE_DESCONOCIDO', `${n.text} no esta declarado`, n.startPosition.row + 1, { nombre: n.text, fueraDeSuBloque: this.declaradas.has(n.text) });
         this.usada(v.reserva);
         return { st: v.reserva.raiz, reserva: v.reserva };
       }
@@ -1520,7 +1523,7 @@ class Interprete {
     if (n.text === 'NULL') return { t: puntero(VOID), v: null };
     if (n.text === 'true' || n.text === 'false') return { t: INT, v: n.text === 'true' ? 1 : 0 };
     if (this.macros.has(n.text)) return this.macro(n.text);
-    throw new ErrorDelMotor('NOMBRE_DESCONOCIDO', `${n.text} no esta declarado`, n.startPosition.row + 1, { nombre: n.text });
+    throw new ErrorDelMotor('NOMBRE_DESCONOCIDO', `${n.text} no esta declarado`, n.startPosition.row + 1, { nombre: n.text, fueraDeSuBloque: this.declaradas.has(n.text) });
   }
 
   macro(nombre) {

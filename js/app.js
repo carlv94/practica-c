@@ -733,7 +733,7 @@ function mostrarConsigna() {
   $('bloque-archivos').hidden = !archivos.length;
   $('titulo-archivos').textContent = esCuestionario && !yaEscritos.length ? 'Los archivos' : 'Los archivos ya escritos';
   dibujarArchivos(archivos);
-  $('etiqueta-respuesta').textContent = consigna?.plantilla ? 'Complete el programa' : consigna?.escribe ? `Su respuesta: ${consigna.escribe}` : 'Su respuesta';
+  $('etiqueta-respuesta').textContent = consigna?.plantilla ? 'Complete el programa' : consigna?.corregir ? 'Corrija el programa' : consigna?.escribe ? `Su respuesta: ${consigna.escribe}` : 'Su respuesta';
   $('bloque-respuesta').hidden = termino;
   $('zona-codigo').hidden = sinEditor;
   $('opciones').hidden = !esCuestionario;

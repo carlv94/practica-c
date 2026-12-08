@@ -111,8 +111,9 @@ export const esMixta = (serie) =>
 export function partesPrevias(serie, indice, avance) {
   const consigna = serie.consignas[indice];
   const afuera = enArchivo(consigna);
-  // Con "plantilla" la respuesta es el programa entero: no hay nada delante.
-  if (consigna.plantilla) return { archivo: '', main: '' };
+  // Con "plantilla", o cuando se corrige un programa dado ("corregir"), la
+  // respuesta es el programa entero: no hay nada delante.
+  if (consigna.plantilla || consigna.corregir) return { archivo: '', main: '' };
   return {
     archivo: unir(
       serie.cabecera,

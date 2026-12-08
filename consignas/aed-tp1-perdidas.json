@@ -5,10 +5,15 @@
   "cabecera": "#include <stdio.h>\n#include <stdlib.h>",
   "consignas": [
     {
+      "id": "aed1-perdida-lectura",
+      "titulo": "Qué es una pérdida de memoria",
+      "lectura": "lecturas/aed-tp1-perdidas.md"
+    },
+    {
       "id": "aed1-perdida-cuantos",
       "titulo": "Cuántos bytes se pierden",
       "archivo": "int *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}",
-      "enunciado": "Este programa funciona, pero pierde memoria. Primero descárguelo y ejecútelo con Valgrind en su computadora (los comandos están más abajo) y mire el informe: la línea `definitely lost` dice cuántos bytes se pierden.\n\nLuego conteste: ¿cuántos bytes se pierden?",
+      "enunciado": "Este programa funciona, pero pierde memoria. Si cada `int` ocupa 4 bytes, ¿cuántos bytes se pierden?\n\nDespués de contestar, compruébelo en su computadora con Valgrind (los comandos están más abajo).",
       "codigo": "int v[] = {4, 8, 15, 16, 23, 42};\n\nfor (int k = 0; k < 3; k++) {\n  int *c = copiar(v, 6);\n\n  printf(\"%d\\n\", c[5]);\n}",
       "opciones": [
         {
@@ -19,17 +24,17 @@
         {
           "texto": "24 bytes",
           "codigo": "OPCION_SOLO_LA_ULTIMA",
-          "explicacion": "Eso es una sola copia. Se reservan tres, una por vuelta, y ninguna se libera."
+          "explicacion": "Se queda corto: fíjese cuántas veces se llama a `copiar`."
         },
         {
           "texto": "18 bytes",
           "codigo": "OPCION_SIN_TAMANO",
-          "explicacion": "`3 * 6 = 18` cuenta enteros, no bytes. Cada entero ocupa 4 bytes: `18 * 4 = 72`."
+          "explicacion": "Eso cuenta enteros, y la pregunta es por bytes."
         },
         {
           "texto": "0 bytes",
           "codigo": "OPCION_NO_PIERDE",
-          "explicacion": "El programa muestra `42` tres veces y termina sin errores, pero eso no significa que libere lo que reservó: sin un `free`, cada bloque queda reservado hasta que el programa termina."
+          "explicacion": "Que el programa termine sin errores no dice si libera lo que reserva. Busque dónde lo hace."
         }
       ],
       "pasoAPaso": {
@@ -44,8 +49,7 @@
       "titulo": "Corregir la pérdida",
       "en": "archivo",
       "descarga": "perdida_corregida.c",
-      "enunciado": "La función `copiar` ya está escrita. Escriba `main` de modo que haga lo mismo (copiar `{4, 8, 15, 16, 23, 42}` tres veces y mostrar `c[5]` cada vez), pero sin perder memoria: cada copia se libera cuando ya no se necesita.\n\nAl probarlo en su computadora, Valgrind tiene que decir `All heap blocks were freed -- no leaks are possible`.",
-      "dado": "int *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}",
+      "enunciado": "Este es el programa de la [[aed-tp1-perdidas#aed1-perdida-cuantos]]. Corríjalo para que muestre lo mismo sin perder memoria: cada copia se libera cuando ya no se necesita.\n\nAntes de cambiar nada, puede ver la pérdida con «Paso a paso».\n\nAl probarlo en su computadora, Valgrind tiene que decir `All heap blocks were freed -- no leaks are possible`.",
       "requiere": [
         {
           "memoria": {
@@ -55,15 +59,14 @@
                 "contexto": ""
               }
             ],
-            "sinFugas": true,
-            "usa": [
-              "free"
-            ]
+            "sinFugas": true
           }
         }
       ],
-      "referencia": "int main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n    free(c);\n  }\n  return 0;\n}",
-      "valgrind": true
+      "referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nint *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}\n\nint main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n    free(c);\n  }\n  return 0;\n}",
+      "valgrind": true,
+      "corregir": true,
+      "comienza": "#include <stdio.h>\n#include <stdlib.h>\n\nint *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}\n\nint main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n  }\n  return 0;\n}"
     }
   ]
 }

@@ -95,7 +95,13 @@ const MENSAJES = {
         : `el formato ${BT}%${d.conv}${BT} no corresponde al tipo de lo que se muestra o se lee (${d.que}).`
     ),
   NO_HAY_MAIN: () => `El programa no tiene una función ${BT}main${BT}, que es por donde empieza.`,
-  NOMBRE_DESCONOCIDO: (con, d) => frase(con, `${BT}${d.nombre}${BT} no está declarado: hay que declararlo antes de usarlo.`),
+  NOMBRE_DESCONOCIDO: (con, d) =>
+    frase(
+      con,
+      d.fueraDeSuBloque
+        ? `${BT}${d.nombre}${BT} solo existe dentro del bloque ${BT}{ }${BT} donde se declara, y acá ya no está.`
+        : `${BT}${d.nombre}${BT} no está declarado: hay que declararlo antes de usarlo.`
+    ),
   CAMPO_DESCONOCIDO: (con, d) => frase(con, `la estructura no tiene un campo llamado ${BT}${d.campo}${BT}.`),
   FUNCION_DESCONOCIDA: (con, d) => frase(con, `se llama a ${BT}${d.nombre}${BT}, que no existe: no está declarada ni es de la biblioteca.`),
   TIPOS_INCOMPATIBLES: (con, d) =>
