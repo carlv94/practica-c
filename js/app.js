@@ -2297,6 +2297,8 @@ function repasar(lugar) {
 
 function salirDelRepaso() {
   repasando = null;
+  // La direccion deja de nombrar la consigna repasada: asi el mismo enlace vuelve a llevar a ella.
+  if (/^#\/serie\/[^/]+\/./.test(location.hash)) history.replaceState(null, '', '#/serie/' + encodeURIComponent(serie.id));
   mostrarConsigna();
   window.scrollTo(0, 0);
 }
@@ -2371,6 +2373,7 @@ function irAConsigna(idConsigna) {
   const destino = serie.consignas.findIndex((c) => c.id === idConsigna);
   if (destino < 0) return;
   if (destino < hechas.length) repasar(destino);
+  else if (destino === hechas.length && repasando != null) salirDelRepaso();
   else if (destino > hechas.length && VE_LAS_OCULTAS) irA(destino);
   else if (destino > hechas.length) {
     const faltan = [];
@@ -2391,7 +2394,9 @@ function navegar() {
   const s = pedida && series.find((x) => x.id === decodeURIComponent(pedida[1]));
   let caja = null;
   if (s) {
-    abrirSerie(s);
+    // Un enlace a otra consigna de la serie abierta no la vuelve a abrir: se
+    // perderia lo que estaba escribiendo.
+    if (!(pedida[2] && s === serie && !$('vista-serie').hidden)) abrirSerie(s);
     if (pedida[2]) irAConsigna(decodeURIComponent(pedida[2]));
   } else {
     const pedido = /^#\/grupo\/(.+)$/.exec(location.hash);

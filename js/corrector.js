@@ -437,6 +437,11 @@ export function corregir(
     const modelo = construirModelo(arbol, desde);
     // En el .c el tipo ya viene en el .h: repetirlo lo dice la regla "sinTipos", con su explicacion.
     const sinTipos = consigna.requiere.some((r) => r.sinTipos);
+    // Las consignas que piden un #include ya explican que esta mal en el suyo.
+    if (!consigna.requiere.some((r) => r.incluye || r.incluyeLocal)) {
+      const propiosDelProyecto = [...(consigna.archivos || []).map((a) => a.nombre), consigna.escribe];
+      revisarBibliotecas(modelo, error, propiosDelProyecto);
+    }
     revisarNombres(modelo, sinTipos ? (codigo, ...resto) => (['ALIAS_REDEFINIDO', 'STRUCT_REDEFINIDA'].includes(codigo) ? undefined : error(codigo, ...resto)) : error);
     revisarFunciones(modelo, error, consigna.requiere.some((r) => r.llamada), enArchivo && Boolean(arriba || despues));
     revisarConversiones(modelo, error);
@@ -3629,7 +3634,9 @@ export function corregir(
       if (!modelo.includes.some((i) => i.sistema && i.ruta === archivo)) {
         error(
           'INCLUDE_FALTA_PARA_FUNCION',
-          `\`${llamada.funcion}\` es una función de la biblioteca \`${archivo}\`: para usarla hay que agregar \`#include <${archivo}>\`.`,
+          // "sinBiblioteca": { "assert.h": "..." }, cuando agregarla es lo que se practica.
+          consigna.sinBiblioteca?.[archivo] ??
+            `\`${llamada.funcion}\` es una función de la biblioteca \`${archivo}\`: para usarla hay que agregar \`#include <${archivo}>\`.`,
           llamada.fila
         );
         return true;
@@ -7182,6 +7189,30 @@ const DE_LA_BIBLIOTECA_C = new Set([
   'atof', 'fflush', 'sprintf', 'sscanf', 'malloc', 'calloc', 'realloc', 'free', 'assert',
 ]);
 
+// Las bibliotecas de C (hasta C99), y algunas que no son del lenguaje pero que
+// existen en los compiladores que usan los alumnos.
+const CABECERAS = new Set([
+  'assert.h', 'complex.h', 'ctype.h', 'errno.h', 'fenv.h', 'float.h', 'inttypes.h', 'iso646.h', 'limits.h',
+  'locale.h', 'math.h', 'setjmp.h', 'signal.h', 'stdarg.h', 'stdbool.h', 'stddef.h', 'stdint.h', 'stdio.h',
+  'stdlib.h', 'string.h', 'tgmath.h', 'time.h', 'wchar.h', 'wctype.h',
+  'conio.h', 'windows.h', 'unistd.h', 'strings.h', 'malloc.h',
+]);
+
+// "#include <asert.h>": no compila. "propios" son los archivos del proyecto: uno
+// de ellos entre < > lo explican las reglas del TAD.
+function revisarBibliotecas(modelo, error, propios = []) {
+  for (const i of modelo.includes) {
+    if (!i.nuevo || !i.sistema || CABECERAS.has(i.ruta) || propios.includes(i.ruta)) continue;
+    error(
+      'BIBLIOTECA_NO_EXISTE',
+      CABECERAS.has(i.ruta + '.h')
+        ? `\`${i.ruta}\` no es un archivo de cabecera de C: los de C terminan en \`.h\`.`
+        : `\`${i.ruta}\` no es una biblioteca de C. Revise cómo está escrito el nombre.`,
+      i.fila
+    );
+  }
+}
+
 // Llamar a lo que no existe, o a una funcion antes de que este definida o
 // declarada. Solo cuando el programa define funciones propias.
 // Si la consigna tiene la regla "llamada", esa ya dice lo que corresponde.
@@ -7203,11 +7234,17 @@ function revisarFunciones(modelo, error, conReglaDeLlamada = false, conCodigoDel
       const parecida = nombres.find(
         (n) => n.toLowerCase() === l.funcion.toLowerCase() || distancia(n, l.funcion) <= 2
       );
+      // "asert(...)": casi el nombre de una de la biblioteca. No hay que definirla.
+      const casiDeBiblioteca =
+        l.funcion.length >= 4 &&
+        [...DE_LA_BIBLIOTECA_C].some((n) => n === l.funcion.toLowerCase() || distancia(n, l.funcion) === 1);
       error(
         'FUNCION_NO_DECLARADA',
         parecida
           ? `No hay ninguna función llamada \`${l.funcion}\`. ¿Quiso decir \`${parecida}\`? En C las mayúsculas y las minúsculas son letras distintas.`
-          : `No hay ninguna función llamada \`${l.funcion}\`: hay que definirla antes de llamarla.`,
+          : casiDeBiblioteca
+            ? `No hay ninguna función llamada \`${l.funcion}\`. Revise cómo está escrito el nombre.`
+            : `No hay ninguna función llamada \`${l.funcion}\`: hay que definirla antes de llamarla.`,
         l.fila
       );
       return;
@@ -7218,6 +7255,21 @@ function revisarFunciones(modelo, error, conReglaDeLlamada = false, conCodigoDel
       error(
         'LLAMADA_ANTES_DE_DEFINIR',
         `\`${l.funcion}\` se llama antes de estar definida: hay que definirla más arriba o declarar su prototipo antes de usarla.`,
+        l.fila
+      );
+      return;
+    }
+    // Con mas o menos argumentos que parametros no compila. En el codigo que da la
+    // consigna no se mira: alli lo que puede estar mal es la funcion del alumno.
+    if (conReglaDeLlamada || enElSistema) continue;
+    const firma = definicion || propias.find((f) => f.nombre === l.funcion);
+    if (firma && l.argumentos.length !== firma.parametros.length) {
+      const cuantos = (n, uno) => (n === 1 ? `1 ${uno}` : `${n} ${uno}s`);
+      const recibe = firma.parametros.length ? `recibe ${cuantos(firma.parametros.length, 'parámetro')}` : 'no recibe parámetros';
+      const pasa = l.argumentos.length ? `le pasa ${cuantos(l.argumentos.length, 'argumento')}` : 'no le pasa ningún argumento';
+      error(
+        'ARGUMENTOS_CANTIDAD',
+        `\`${l.funcion}\` ${recibe}, y esta llamada ${pasa}.`,
         l.fila
       );
       return;
@@ -8126,6 +8178,15 @@ function erroresConocidos(respuesta, palabraDeTipo = null) {
   if (hallados.length) return hallados;
 
   const TIPO = '(?:char|int|float|double|long|short|unsigned|struct)';
+  // "int f(const int v[], int n)": en blanco los parametros de los encabezados
+  // bien escritos, que si no parecen una coma o un tipo fuera de lugar.
+  const PARAMETRO =
+    '\\s*(?:const\\s+)?(?:(?:unsigned|signed|long|short|struct)\\s+)*[A-Za-z_]\\w*(?:\\s+const)?[\\s*]+[A-Za-z_]\\w*\\s*(?:\\[[^\\[\\]]*\\]\\s*)*';
+  const ENCABEZADO = new RegExp(
+    `^([ \\t]*(?:(?:static|const|unsigned|struct)\\s+)*(?!return\\b|else\\b)[A-Za-z_]\\w*[\\s*]+[A-Za-z_]\\w*\\s*\\()(${PARAMETRO}(?:,${PARAMETRO})*)(?=\\)\\s*(?:[{;]|$))`,
+    'gm'
+  );
+  const sinEncabezados = codigo.replace(ENCABEZADO, (todo, inicio, parametros) => inicio + parametros.replace(/[^\n]/g, ' '));
   const FORMAS = [
     [
       new RegExp(`\\bstruct\\s+\\w*\\s*\\(`),
@@ -8203,7 +8264,8 @@ function erroresConocidos(respuesta, palabraDeTipo = null) {
     }
   }
   for (const [forma, codigoError, mensaje, enElTextoOriginal] of FORMAS) {
-    const m = forma.exec(enElTextoOriginal ? respuesta : codigo);
+    const enParametros = codigoError === 'COMA_POR_PUNTO_Y_COMA' || codigoError === 'FALTA_COMA';
+    const m = forma.exec(enElTextoOriginal ? respuesta : enParametros ? sinEncabezados : codigo);
     if (m) hallar(codigoError, mensaje, m.index + m[0].length - 1);
   }
   return hallados;

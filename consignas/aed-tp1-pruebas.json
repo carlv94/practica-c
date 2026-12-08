@@ -50,7 +50,10 @@
         "#include <assert.h>",
         "assert(maximo(8, 3) == 8);\nassert(maximo(2, 7) == 7);"
       ],
-      "plantilla": "#include <stdio.h>\n«/* el #include que falta */»\n\nint maximo(int a, int b) {\n  if (a > b) {\n    return a;\n  }\n  return b;\n}\n\nint main(void) {\n  «/* sus dos pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}"
+      "plantilla": "#include <stdio.h>\n«/* el #include que falta */»\n\nint maximo(int a, int b) {\n  if (a > b) {\n    return a;\n  }\n  return b;\n}\n\nint main(void) {\n  «/* sus dos pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "sinBiblioteca": {
+        "assert.h": "`assert` viene de una biblioteca que todavía no se agregó. Repase la [[aed-tp1-pruebas#aed1-pruebas-lectura]]."
+      }
     },
     {
       "id": "aed1-pruebas-escribir",
@@ -100,7 +103,10 @@
         "#include <assert.h>",
         "assert(contarOcurrencias(v, 4, 9) == 0);\nassert(contarOcurrencias(v, 0, 3) == 0);\nassert(contarOcurrencias(v, 1, 3) == 1);"
       ],
-      "plantilla": "#include <stdio.h>\n«/* el #include que falta */»\n\nint contarOcurrencias(const int v[], int n, int x) {\n  int cont = 0;\n\n  for (int i = 0; i < n; i++) {\n    if (v[i] == x) {\n      cont++;\n    }\n  }\n  return cont;\n}\n\nint main(void) {\n  int v[] = {3, 1, 3, 3};\n\n  assert(contarOcurrencias(v, 4, 3) == 3);\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}"
+      "plantilla": "#include <stdio.h>\n«/* el #include que falta */»\n\nint contarOcurrencias(const int v[], int n, int x) {\n  int cont = 0;\n\n  for (int i = 0; i < n; i++) {\n    if (v[i] == x) {\n      cont++;\n    }\n  }\n  return cont;\n}\n\nint main(void) {\n  int v[] = {3, 1, 3, 3};\n\n  assert(contarOcurrencias(v, 4, 3) == 3);\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "sinBiblioteca": {
+        "assert.h": "`assert` viene de una biblioteca que todavía no se agregó. Repase la [[aed-tp1-pruebas#aed1-pruebas-lectura]]."
+      }
     },
     {
       "id": "aed1-pruebas-mutante",

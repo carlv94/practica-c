@@ -610,6 +610,34 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // Lo que no compila y antes pasaba o se explicaba mal: una biblioteca que no existe, la cantidad de argumentos y un ";"
+        // olvidado en un programa con funciones (los parametros del encabezado no son el error).
+        {
+          const titulo = 'bibliotecas, cantidad de argumentos y errores con funciones';
+          try {
+            const problemas = [];
+            const probar = (codigo, esperado, linea) => {
+              const r = corregir(analizador, { id: 'x', requiere: [] }, { respuesta: codigo, enArchivo: true });
+              const dado = r.diagnosticos.filter((d) => d.nivel === 'error').map((d) => d.codigo + '@' + d.linea).join(' ');
+              const pedido = esperado ? esperado + '@' + linea : '';
+              if (dado !== pedido) problemas.push(JSON.stringify(codigo.slice(0, 60)) + ': ' + (dado || 'nada') + ' en vez de ' + (pedido || 'nada'));
+            };
+            const f = 'int mayor(int a, int b) {\n  return a;\n}\n';
+            probar('#include <asert.h>\n' + f, 'BIBLIOTECA_NO_EXISTE', 1);
+            probar('#include <assert>\n' + f, 'BIBLIOTECA_NO_EXISTE', 1);
+            probar('#include <stdio.h>\n#include <conio.h>\n#include "propio.h"\n' + f, null);
+            probar(f + 'int main(void) {\n  int x = mayor(1);\n  return 0;\n}', 'ARGUMENTOS_CANTIDAD', 5);
+            probar(f + 'int main(void) {\n  int x = mayor(1, 2, 3);\n  return 0;\n}', 'ARGUMENTOS_CANTIDAD', 5);
+            probar('int uno(void) {\n  return 1;\n}\nint main() {\n  int x = uno();\n  return 0;\n}', null);
+            probar('int mayor(int a, int b) {\n  return a\n}', 'FALTA_PUNTO_Y_COMA', 2);
+            probar('int f(const int v[], int n, int x) {\n  return n\n}', 'FALTA_PUNTO_Y_COMA', 2);
+            probar('int x = 1, float y;', 'COMA_POR_PUNTO_Y_COMA', 1);
+            anotar(!problemas.length, titulo, problemas.join(', '));
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // Las celdas de indice se ven en los tramos donde se usan (el ciclo de mas afuera, o la sentencia): i no se ve antes de su ciclo ni
         // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j.
         {
