@@ -34,6 +34,7 @@ import { descargar } from './descarga.js';
 import { lecturaADom } from './lectura.js';
 import { bloqueComando, comandosPara } from './comando.js';
 import { crearEditor, pintar } from './editor.js';
+import { crearEditorConHuecos } from './editor-huecos.js';
 import { enviarIntento, enviarInforme, numeroDeInforme, enviaEstadisticas, esLocal, esDocente } from './estadisticas.js';
 import { bloquesDeEnunciado, partesDeEnunciado, enunciadoEnDos, fichasDe, figuraDe, encabezadoDeDibujo, sustituir, REGIONES_DE_VENN, REFERENCIA_A_CONSIGNA, lugarDeConsigna } from './enunciado.js';
 import { analizar, evaluar, mostrar, pilaComoTexto } from './pila.js';
@@ -50,6 +51,22 @@ const MAX_INTENTOS = 500;
 const $ = (id) => document.getElementById(id);
 
 const editor = crearEditor($('respuesta'));
+// En una consigna con "plantilla" se escribe en sus huecos; la respuesta queda igual en $('respuesta').
+const conHuecos = crearEditorConHuecos($('huecos'), $('respuesta'));
+
+function ponerRespuesta(texto, consigna) {
+  if (consigna?.plantilla) {
+    conHuecos.usar(consigna.plantilla, texto);
+    return;
+  }
+  conHuecos.quitar();
+  editor.poner(texto);
+}
+
+function enfocarRespuesta() {
+  if (conHuecos.activo()) conHuecos.enfocar();
+  else $('respuesta').focus({ preventScroll: true });
+}
 let analizador = null;
 let series = [];
 let grupos = []; // [{ id, titulo, descripcion, series }], en el orden del indice
@@ -716,7 +733,7 @@ function mostrarConsigna() {
   $('bloque-archivos').hidden = !archivos.length;
   $('titulo-archivos').textContent = esCuestionario && !yaEscritos.length ? 'Los archivos' : 'Los archivos ya escritos';
   dibujarArchivos(archivos);
-  $('etiqueta-respuesta').textContent = consigna?.escribe ? `Su respuesta: ${consigna.escribe}` : 'Su respuesta';
+  $('etiqueta-respuesta').textContent = consigna?.plantilla ? 'Complete el programa' : consigna?.escribe ? `Su respuesta: ${consigna.escribe}` : 'Su respuesta';
   $('bloque-respuesta').hidden = termino;
   $('zona-codigo').hidden = sinEditor;
   $('opciones').hidden = !esCuestionario;
@@ -849,7 +866,7 @@ function mostrarConsigna() {
   }
   // Una consigna que amplia un archivo ya hecho lo trae escrito en el editor
   // ("comienza"); lo guardado (o el borrador) tiene prioridad.
-  editor.poner(textoGuardado || consigna.comienza || '');
+  ponerRespuesta(textoGuardado || consigna.comienza || '', consigna);
   $('respuesta').readOnly = false;
   $('ver-solucion').hidden = false;
   pasoComprobado = null;
@@ -870,8 +887,8 @@ function mostrarConsigna() {
   // pagina hasta el editor: se deja que el alumno lea primero y toque cuando quiera.
   // Si el editor ya tenia el foco de la consigna anterior, tambien se lo quita:
   // si no, el teclado seguiria abierto.
-  if (window.matchMedia('(pointer: coarse)').matches) $('respuesta').blur();
-  else $('respuesta').focus({ preventScroll: true });
+  if (window.matchMedia('(pointer: coarse)').matches) document.activeElement?.blur();
+  else enfocarRespuesta();
 }
 
 // La ficha de datos: una tarjeta con el nombre de cada campo y, a su lado, el
@@ -2067,7 +2084,7 @@ function comprobar() {
   }
   ofrecerInforme(consigna, esCuestionario, respuesta, r);
   if (esPila) marcarPila(consigna, r.diagnosticos);
-  else if (!esCuestionario) editor.marcar(r.diagnosticos);
+  else if (!esCuestionario) (conHuecos.activo() ? conHuecos : editor).marcar(r.diagnosticos);
 
   // En un cuestionario el mensaje de la opcion va debajo de ella.
   let cajas = r.diagnosticos.map((d) => mensaje(d.nivel, d.mensaje, d.linea, d.bloques));
@@ -2322,7 +2339,7 @@ function verSolucion() {
       : 'Esta es una solución posible, escrita con otros nombres: hay que adaptarla a los que usó usted.';
   const ejemplo = document.createElement('pre');
   pintar(ejemplo, referencia);
-  if (!yaResuelta) $('respuesta').focus({ preventScroll: true });
+  if (!yaResuelta) enfocarRespuesta();
   const anteriores = yaResuelta ? [...$('resultado').children].filter((c) => !c.dataset.solucion) : [];
   const caja = mensaje('aviso', nota);
   caja.dataset.solucion = '1';
@@ -2484,15 +2501,16 @@ async function iniciar() {
   $('salir-repaso').addEventListener('click', salirDelRepaso);
   $('usar-anterior').addEventListener('click', () => {
     if (repasando == null || !hechas[repasando]) return;
-    editor.poner(hechas[repasando].codigo);
-    actualizarBotonPasoAPaso(true);
-    $('respuesta').focus({ preventScroll: true });
+    ponerRespuesta(hechas[repasando].codigo, serie.consignas[repasando]);
+    $('respuesta').dispatchEvent(new Event('input'));
+    enfocarRespuesta();
   });
   $('ver-solucion').addEventListener('click', verSolucion);
   $('ver-solucion').addEventListener('click', () => setTimeout(() => actualizarBotonPasoAPaso(true), 0));
   $('descargar').addEventListener('click', bajarArchivos);
   $('reiniciar').addEventListener('click', reiniciar);
   $('respuesta').addEventListener('keydown', teclaEnRespuesta);
+  $('huecos').addEventListener('keydown', teclaEnRespuesta);
   $('respuesta').addEventListener('input', alEscribir);
   $('pila').addEventListener('input', alEscribirEnPila);
   // Cambiar la opcion elegida deja sin efecto lo que se habia dicho de la anterior.

@@ -578,6 +578,38 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // Plantillas con huecos: el programa se arma y se desarma igual, y un error de sintaxis senala el hueco, no el codigo fijo.
+        {
+          const titulo = 'plantilla con huecos: armar, desarmar y errores en su linea';
+          try {
+            const { armarPrograma, valoresDeHuecos, soloLoEscrito } = await import('../js/plantilla.js');
+            const problemas = [];
+            const plantilla = '#include <stdio.h>\n«/* uno */»\n\nint f(int a, int b) {\n  return a;\n}\n\nint main(void) {\n  «/* dos */»\n  return 0;\n}';
+            const valores = ['#include <assert.h>', 'assert(f(1, 2) == 1);\n\nassert(f(2, 1) == 2);'];
+            const programa = armarPrograma(plantilla, valores);
+            if (!programa.includes('\n  assert(f(2, 1) == 2);\n  return 0;')) problemas.push('la sangria del hueco');
+            if (JSON.stringify(valoresDeHuecos(plantilla, programa)) !== JSON.stringify(valores)) problemas.push('desarmar');
+            if (JSON.stringify(valoresDeHuecos(plantilla, armarPrograma(plantilla))) !== '["",""]') problemas.push('los huecos vacios');
+            if (valoresDeHuecos(plantilla, 'int main(void) { return 0; }') !== null) problemas.push('un texto de otra plantilla');
+            const escrito = soloLoEscrito(plantilla, programa).split('\n');
+            if (escrito.length !== programa.split('\n').length || escrito.some((l) => l.includes('int f'))) problemas.push('solo lo escrito');
+            const serieDeHuecos = await (await fetch('../consignas/aed-tp1-pruebas.json', { cache: 'no-store' })).json();
+            const indice = serieDeHuecos.consignas.findIndex((c) => c.id === 'aed1-pruebas-escribir');
+            const consigna = serieDeHuecos.consignas[indice];
+            for (const [valoresMal, codigo, linea] of [
+              [['#include <assert.h>', 'assert(contarOcurrencias(v, 4, 9) == 0)'], null, 19],
+              [['', 'assert(contarOcurrencias(v, 4, 9) == 0);'], 'INCLUDE_FALTA_PARA_FUNCION', 18],
+            ]) {
+              const r = corregirPaso(analizador, serieDeHuecos, indice, inicio(), armarPrograma(consigna.plantilla, valoresMal));
+              const d = r.diagnosticos[0];
+              if (r.correcto || d?.linea !== linea || (codigo && d.codigo !== codigo)) problemas.push('el error de ' + JSON.stringify(valoresMal) + ': ' + d?.codigo + ' en ' + d?.linea);
+            }
+            anotar(!problemas.length, titulo, problemas.join(', '));
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // Las celdas de indice se ven en los tramos donde se usan (el ciclo de mas afuera, o la sentencia): i no se ve antes de su ciclo ni
         // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j.
         {

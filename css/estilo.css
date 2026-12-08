@@ -965,6 +965,74 @@ pre {
   cursor: default;
 }
 
+.editor[hidden] {
+  display: none;
+}
+
+/* El programa con huecos: los bloques fijos y, entre ellos, donde se escribe. */
+#huecos {
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  background: var(--fondo);
+  padding: 8px 0;
+  overflow: hidden;
+}
+
+#huecos .editor {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+/* El foco se ve en el fondo del hueco: el contorno quedaria cortado por el marco. */
+#huecos .editor:focus-within {
+  outline: none;
+}
+
+#huecos .editor .pintado,
+#huecos .editor textarea {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+#huecos .editor .numeros {
+  padding-top: 0;
+  padding-bottom: 0;
+  /* el mismo ancho en todos los bloques, tengan numeros de una cifra o de dos */
+  width: calc(2ch + 22px);
+}
+
+#huecos .editor.fijo {
+  background: var(--codigo);
+}
+
+#huecos .editor.fijo .pintado {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  pointer-events: auto;
+  opacity: 0.72;
+}
+
+#huecos .hueco .editor {
+  background: color-mix(in srgb, var(--acento) 10%, var(--panel));
+  box-shadow: inset 3px 0 0 var(--acento);
+}
+
+#huecos .hueco .pintado,
+#huecos .hueco textarea {
+  padding-left: calc(12px + var(--sangria));
+}
+
+#huecos .hueco textarea::placeholder {
+  color: var(--suave);
+}
+
+#huecos .hueco:focus-within .editor {
+  background: color-mix(in srgb, var(--acento) 18%, var(--panel));
+}
+
 button:focus-visible {
   outline: 2px solid var(--acento);
   outline-offset: 1px;

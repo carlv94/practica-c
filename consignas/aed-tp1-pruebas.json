@@ -14,8 +14,7 @@
       "titulo": "Sus primeras pruebas",
       "en": "archivo",
       "descarga": "maximo.c",
-      "enunciado": "La función `maximo` devuelve el mayor de dos números. Ya está escrita.\n\nEscriba `main` con dos pruebas hechas con `assert`:\n- una en la que el mayor sea el primer número\n- otra en la que el mayor sea el segundo\n\nAl final, `main` muestra `Todas las pruebas pasaron` con `printf`.",
-      "dado": "int maximo(int a, int b) {\n  if (a > b) {\n    return a;\n  }\n  return b;\n}",
+      "enunciado": "La función `maximo` devuelve el mayor de dos números.\n\nComplete el programa:\n- agregue el `#include` que necesita `assert`\n- en `main`, escriba dos pruebas con `assert`: una en la que el mayor sea el primer número y otra en la que sea el segundo",
       "requiere": [
         {
           "memoria": {
@@ -47,15 +46,18 @@
           }
         }
       ],
-      "referencia": "int main(void) {\n  assert(maximo(8, 3) == 8);\n  assert(maximo(2, 7) == 7);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}"
+      "referencia": [
+        "#include <assert.h>",
+        "assert(maximo(8, 3) == 8);\nassert(maximo(2, 7) == 7);"
+      ],
+      "plantilla": "#include <stdio.h>\n«/* el #include que falta */»\n\nint maximo(int a, int b) {\n  if (a > b) {\n    return a;\n  }\n  return b;\n}\n\nint main(void) {\n  «/* sus dos pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}"
     },
     {
       "id": "aed1-pruebas-escribir",
       "titulo": "Completar las pruebas con assert",
       "en": "archivo",
       "descarga": "contar.c",
-      "enunciado": "La función `contarOcurrencias` devuelve cuántas veces aparece `x` en el arreglo `v`, de `n` elementos. Ya está escrita.\n\nEscriba `main` con pruebas hechas con `assert`. Con `int v[] = {3, 1, 3, 3};` empiece por el caso normal, `assert(contarOcurrencias(v, 4, 3) == 3);`, y agregue:\n- un valor que no aparece\n- un arreglo vacío (`n = 0`)\n\nSi quiere, agregue otro caso que se le ocurra.\n\nAl final, `main` muestra `Todas las pruebas pasaron` con `printf`. Si una prueba falla, el programa se detiene e indica cuál.\n\nQue las pruebas pasen no alcanza: la página también las prueba contra versiones de la función con un error y comprueba que alguna falle.",
-      "dado": "int contarOcurrencias(const int v[], int n, int x) {\n  int cont = 0;\n\n  for (int i = 0; i < n; i++) {\n    if (v[i] == x) {\n      cont++;\n    }\n  }\n  return cont;\n}",
+      "enunciado": "La función `contarOcurrencias` devuelve cuántas veces aparece `x` en el arreglo `v`, de `n` elementos.\n\nComplete el programa. `main` ya tiene la prueba del caso normal:\n- agregue el `#include` que necesita `assert`\n- agregue una prueba con un valor que no aparece\n- agregue una prueba con un arreglo vacío (`n = 0`)\n\nSi quiere, agregue otro caso que se le ocurra. Si una prueba falla, el programa se detiene e indica cuál.\n\nQue las pruebas pasen no alcanza: la página también las prueba contra versiones de la función con un error y comprueba que alguna falle.",
       "requiere": [
         {
           "memoria": {
@@ -94,7 +96,11 @@
           }
         }
       ],
-      "referencia": "int main(void) {\n  int v[] = {3, 1, 3, 3};\n\n  assert(contarOcurrencias(v, 4, 3) == 3);\n  assert(contarOcurrencias(v, 4, 9) == 0);\n  assert(contarOcurrencias(v, 0, 3) == 0);\n  assert(contarOcurrencias(v, 1, 3) == 1);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}"
+      "referencia": [
+        "#include <assert.h>",
+        "assert(contarOcurrencias(v, 4, 9) == 0);\nassert(contarOcurrencias(v, 0, 3) == 0);\nassert(contarOcurrencias(v, 1, 3) == 1);"
+      ],
+      "plantilla": "#include <stdio.h>\n«/* el #include que falta */»\n\nint contarOcurrencias(const int v[], int n, int x) {\n  int cont = 0;\n\n  for (int i = 0; i < n; i++) {\n    if (v[i] == x) {\n      cont++;\n    }\n  }\n  return cont;\n}\n\nint main(void) {\n  int v[] = {3, 1, 3, 3};\n\n  assert(contarOcurrencias(v, 4, 3) == 3);\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}"
     },
     {
       "id": "aed1-pruebas-mutante",

@@ -33,6 +33,7 @@
 import { corregir, corregirOpcion } from './corrector.js';
 import { sustituir } from './enunciado.js';
 import { corregirPila, respuestaModelo } from './pila.js';
+import { armarPrograma, soloLoEscrito } from './plantilla.js';
 
 const unir = (...partes) => partes.filter((p) => p && p.trim()).join('\n\n');
 // Lo que va dentro de main: una respuesta tras otra, sin lineas en blanco de por medio
@@ -110,6 +111,8 @@ export const esMixta = (serie) =>
 export function partesPrevias(serie, indice, avance) {
   const consigna = serie.consignas[indice];
   const afuera = enArchivo(consigna);
+  // Con "plantilla" la respuesta es el programa entero: no hay nada delante.
+  if (consigna.plantilla) return { archivo: '', main: '' };
   return {
     archivo: unir(
       serie.cabecera,
@@ -250,6 +253,8 @@ export function corregirPaso(analizador, serie, indice, avance, respuesta) {
     archivo,
     contexto: main,
     respuesta,
+    // Con "plantilla", lo que es del alumno dentro de la respuesta.
+    escrito: consigna.plantilla ? soloLoEscrito(consigna.plantilla, respuesta) : null,
     capturas,
     dentroDeMain: Boolean(serie.dentroDeMain),
     enArchivo: enArchivo(consigna),
@@ -276,7 +281,10 @@ export const respuestaDeReferencia = (consigna, capturas = {}) =>
     ? String(consigna.opciones.findIndex((o) => o.correcta))
     : consigna.pila
       ? respuestaModelo(consigna.pila)
-      : sustituir(consigna.referencia, capturas);
+      : consigna.plantilla
+        ? // La referencia de una plantilla es lo que va en cada hueco.
+          armarPrograma(consigna.plantilla, consigna.referencia)
+        : sustituir(consigna.referencia, capturas);
 
 // Si la serie pide buenas practicas, una respuesta puede ser excelente.
 export const pidePracticas = (serie) =>

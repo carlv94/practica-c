@@ -295,6 +295,7 @@ export function corregir(
     archivo = '',
     contexto = '',
     respuesta = '',
+    escrito = null,
     capturas = {},
     dentroDeMain = false,
     enArchivo = false,
@@ -427,7 +428,7 @@ export function corregir(
       // Lo que define la consigna, para decir que palabra falta en un typedef.
       const palabraDeTipo =
         consigna.requiere.map((r) => ['struct', 'union', 'enum'].find((p) => r[p])).find(Boolean) || null;
-      const conocidos = erroresConocidos(respuesta, palabraDeTipo);
+      const conocidos = erroresConocidos(escrito ?? respuesta, palabraDeTipo);
       for (const c of conocidos) error(c.codigo, c.mensaje, filaBase + c.fila);
       if (!conocidos.length) for (const roto of rotos) informarSintaxis(roto, fuente, error);
       return terminar();

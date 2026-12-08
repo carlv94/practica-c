@@ -51,7 +51,7 @@ export function pintar(elemento, codigo) {
 // Convierte una <textarea> en el editor. Devuelve:
 //   poner(texto)        cambia el contenido desde el programa
 //   marcar(diagnosticos) senala en los numeros las lineas con error o aviso
-export function crearEditor(caja) {
+export function crearEditor(caja, { minimas = LINEAS_MINIMAS, sobran = 1 } = {}) {
   const marco = document.createElement('div');
   marco.className = 'editor';
   const numeros = document.createElement('div');
@@ -69,6 +69,7 @@ export function crearEditor(caja) {
   caja.wrap = 'off';
 
   let lineas = 0;
+  let desde = 1; // el numero de la primera linea
   let salirConTab = false;
 
   function actualizar() {
@@ -77,13 +78,13 @@ export function crearEditor(caja) {
     pintar(pintado, texto + '\n');
 
     const cuantas = texto.split('\n').length;
-    caja.rows = Math.max(LINEAS_MINIMAS, cuantas + 1);
+    caja.rows = Math.max(minimas, cuantas + sobran);
     if (cuantas !== lineas) {
       lineas = cuantas;
       numeros.replaceChildren(
         ...Array.from({ length: cuantas }, (_, i) => {
           const numero = document.createElement('div');
-          numero.textContent = i + 1;
+          numero.textContent = desde + i;
           return numero;
         })
       );
@@ -168,6 +169,16 @@ export function crearEditor(caja) {
   actualizar();
 
   return {
+    // En un hueco de una plantilla: al cambiar cualquiera se corren los numeros y
+    // lo marcado deja de valer.
+    numerarDesde(primera) {
+      desde = primera;
+      [...numeros.children].forEach((n, i) => {
+        n.textContent = desde + i;
+        n.className = '';
+        n.removeAttribute('title');
+      });
+    },
     poner(texto) {
       caja.value = texto;
       caja.scrollLeft = 0;
