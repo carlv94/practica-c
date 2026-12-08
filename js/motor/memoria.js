@@ -112,8 +112,12 @@ export class Memoria {
   // "dispersa": cada malloc deja antes un hueco de tamano variable (0 a 40 bytes, siempre los mismos para el mismo programa), como si
   // el programa ya hubiera reservado y liberado otras cosas; sin ella, los bloques se asignan uno detras del otro.
   // "registrar": guarda cada reserva por su id (porId), para que el motor pueda contar accesos sin sacar fotografias (ver "contar" en interprete.js).
-  constructor(dispersa = false, registrar = false) {
+  // "reutiliza": un malloc puede ocupar el lugar de un bloque ya liberado, como suele hacer el de verdad (los punteros no cambian:
+  // senalan al bloque, no a la direccion, y usarlo despues de liberado sigue siendo un error).
+  constructor(dispersa = false, registrar = false, reutiliza = false) {
     this.dispersa = dispersa;
+    this.reutiliza = reutiliza;
+    this.pasarDeLargo = true; // con las dos opciones, un hueco si y otro no (ver reservar)
     this.porId = registrar ? new Map() : null;
     this.semilla = 12345;
     this.sigId = 1;
@@ -177,13 +181,28 @@ export class Memoria {
       this.semilla = (this.semilla * 1103515245 + 12345) & 0x7fffffff;
       this.dirMonticulo += 8 * ((this.semilla >> 16) % 6);
     }
-    const dir = Math.ceil(this.dirMonticulo / 8) * 8;
-    this.dirMonticulo = dir + Math.max(bytes, 1);
+    let hueco = this.reutiliza ? this.huecoPara(Math.max(bytes, 1)) : null;
+    // Dispersa: no siempre se vuelve a usar lo liberado. La primera vez que se puede, no; la siguiente, si; y asi (siempre igual,
+    // para que en pocas reservas se vean las dos cosas).
+    if (hueco != null && this.dispersa) {
+      if (this.pasarDeLargo) hueco = null;
+      this.pasarDeLargo = !this.pasarDeLargo;
+    }
+    const dir = hueco ?? Math.ceil(this.dirMonticulo / 8) * 8;
+    if (hueco == null) this.dirMonticulo = dir + Math.max(bytes, 1);
     this.vivos += bytes;
     const reserva = { id: this.sigId++, region: 'monticulo', nombre: null, tipo: null, dir, tam: bytes, vivo: true, muerte: null, raiz: null, enCeros };
     this.monticulo.push(reserva);
     if (this.porId) this.porId.set(reserva.id, reserva);
     return reserva;
+  }
+
+  // La direccion mas baja de un bloque liberado donde entran "bytes" sin pisar a ninguno en uso.
+  huecoPara(bytes) {
+    const libres = this.monticulo.filter(
+      (r) => !r.vivo && r.tam >= bytes && !this.monticulo.some((x) => x.vivo && x.dir < r.dir + bytes && r.dir < x.dir + Math.max(x.tam, 1))
+    );
+    return libres.length ? Math.min(...libres.map((r) => r.dir)) : null;
   }
 
   liberar(reserva) {

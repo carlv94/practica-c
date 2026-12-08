@@ -114,7 +114,7 @@ export const guardarVelocidad = (v) => {
 
 // "archivos" (opcional): un programa de varios archivos que se ejecuta unido en un solo texto, [{ nombre, desde, hasta }] con las líneas de cada
 // uno. El código se ve por pestañas, uno por archivo, con la numeración propia de cada uno; la pestaña sigue al cursor.
-export function crearReproductor({ codigo, traza, error = null, titulo = '', funciones = [], cabezas = null, entrada = '', llamadas = [], puntos = null, archivos = null }) {
+export function crearReproductor({ codigo, traza, error = null, titulo = '', funciones = [], cabezas = null, entrada = '', llamadas = [], puntos = null, archivos = null, celdas = null }) {
   const raiz = nodo('div', 'rep'); // (un div: un section tendría el marco y el relleno globales de estilo.css)
   raiz.tabIndex = 0;
   raiz.setAttribute('aria-label', titulo ? `Paso a paso: ${titulo}` : 'Paso a paso');
@@ -1551,6 +1551,31 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   etiquetaEtapa.hidden = true;
   etiquetaEtapa.setAttribute('aria-live', 'polite');
   lado.append(estado, etiquetaEtapa, herramientas, franjaPregunta, trazado, cajaFigura, nodo('p', 'rep-subtitulo', 'Consola'), cajaConsola);
+  // "celdas" (celdas.js): la memoria como una matriz, en una pestana junto al dibujo; arranca en ella.
+  if (celdas) {
+    const pestanas = nodo('div', 'mem-pestanas');
+    pestanas.setAttribute('role', 'tablist');
+    const botones = [['celdas', 'Memoria en celdas'], ['dibujo', 'Dibujo']].map(([cual, texto]) => {
+      const b = nodo('button', '', texto);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.onclick = () => {
+        elegir(cual);
+        if (cual === 'dibujo') pintarPaso(false, false); // la figura se mide recien ahora que se ve
+      };
+      pestanas.append(b);
+      return [cual, b];
+    });
+    const elegir = (cual) => {
+      raiz.classList.toggle('rep-en-celdas', cual === 'celdas');
+      celdas.raiz.hidden = cual !== 'celdas';
+      for (const [clave, b] of botones) b.setAttribute('aria-selected', String(clave === cual));
+    };
+    celdas.repintar = () => pintarPaso(false, false);
+    lado.insertBefore(pestanas, herramientas);
+    lado.insertBefore(celdas.raiz, cajaFigura);
+    elegir('celdas');
+  }
   if (conEntrada) lado.append(nodo('p', 'rep-subtitulo', 'Lo que ingresa el usuario'), cajaDeEntrada);
   lado.append(nota);
   cuerpo.append(columnaCodigo, lado);
@@ -1806,6 +1831,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
     let figuraPendiente = vuelve;
     const sinFigura = !figuraVisible(paso);
     const inicioPaso = tiempo.ahora();
+    celdas?.mostrar(paso);
     const dFigura = vuelve ? 0 : dibujo.mostrar(foto, antes, { animar: animar && !sinFigura, duracion: unidad, flujo: adelante });
     // La figura sigue la accion: ya, hacia donde estan las cosas, y de nuevo cuando termina de moverse (las cajas se corren mientras se anima).
     clearTimeout(relojSeguir);

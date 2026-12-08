@@ -1,0 +1,44 @@
+/* La memoria como una matriz (js/motor/matriz.js): una celda por cada 4 bytes, en el lugar que le toca por su direccion */
+.mem-region { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.8rem; min-width: 0; }
+.mem-region-nombre { font-size: 0.8rem; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: 0.04em; }
+.mem-matriz { --celda: 36px; --margen: 3.2rem; display: grid; grid-auto-rows: 38px; grid-template-rows: 1.1rem; width: max-content; max-width: 100%; overflow-x: auto; }
+.mem-regla { font-size: 0.62rem; color: var(--suave); text-align: center; align-self: end; }
+.mem-fila-dir { font: 0.7rem ui-monospace, Consolas, monospace; color: var(--suave); align-self: center; padding-right: 0.4rem; text-align: right; }
+.mem-celda { box-sizing: border-box; display: grid; place-items: center; font: 600 13px ui-monospace, Consolas, monospace; position: relative; background: var(--panel); min-width: 0; }
+.mem-celda.libre { background: transparent; }
+.mem-celda.relleno { background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--suave) 30%, transparent) 4px 5px); }
+.mem-celda.vacia { color: var(--suave); font-weight: 400; }
+.mem-celda.puntero { color: var(--acento); }
+.mem-celda.liberada { opacity: 0.45; }
+.mem-celda.perdida { background: var(--error-fondo); }
+.mem-celda.perdida .mem-nombre { color: var(--error); font-weight: 700; }
+.mem-celda.leida { background: color-mix(in srgb, var(--acento) 28%, var(--panel)); box-shadow: inset 0 0 0 2px var(--acento); color: var(--texto); }
+.mem-celda.escrita { background: var(--aviso-fondo); box-shadow: inset 0 0 0 2px var(--aviso); color: var(--aviso); }
+.mem-celda.con-nombre { padding-top: 11px; }
+.mem-nombre { position: absolute; top: 1px; left: 3px; right: 2px; font: 400 9px ui-monospace, Consolas, monospace; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+/* "bloque", "liberado" y "perdido" se leen enteros aunque pasen un poco de su celda */
+.mem-celda.de-bloque .mem-nombre { left: 1px; right: auto; overflow: visible; z-index: 1; font-size: 8.5px; letter-spacing: -0.02em; }
+
+/* En un telefono las ocho columnas tienen que entrar */
+@media (max-width: 480px) {
+  .mem-matriz { --celda: 31px; --margen: 2.4rem; }
+  .mem-celda { font-size: 11px; }
+}
+
+/* La pestana "Memoria en celdas" del paso a paso (js/motor/celdas.js) */
+.mem-pestanas { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--borde); }
+.mem-pestanas button { background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 8px 8px 0 0; padding: 0.3rem 0.8rem; cursor: pointer; color: var(--suave); font: inherit; font-size: 0.9rem; }
+.mem-pestanas button[aria-selected="true"] { border-color: var(--borde); color: var(--texto); font-weight: 600; }
+.mem-vista { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; overflow-x: auto; }
+.mem-vista[hidden] { display: none; }
+.mem-contador { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; align-items: baseline; }
+.mem-contador strong { font-size: 1.6rem; line-height: 1; }
+.mem-contador span { color: var(--suave); font-size: 0.85rem; }
+.mem-contador .mem-perdidos strong { color: var(--error); }
+.mem-opcion { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; font-size: 0.9rem; align-self: flex-start; }
+.mem-aclaracion { margin: -0.5rem 0 0; color: var(--suave); font-size: 0.82rem; }
+/* Mientras se ven las celdas, la figura y sus controles se guardan */
+.rep.rep-en-celdas .rep-figura-caja,
+.rep.rep-en-celdas .rep-herramientas,
+.rep.rep-en-celdas .rep-franja-pregunta,
+.rep.rep-en-celdas .rep-trazado { display: none; }

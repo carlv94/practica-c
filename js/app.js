@@ -1685,8 +1685,14 @@ async function reproductorDeUnCaso(datos, consigna) {
     import('./motor/reproductor.js'),
     import('./motor/mensajes.js'),
   ]);
-  const res = ejecutar(analizador, datos.fuente, { entrada: datos.entrada || '', traza: true, preguntas: true });
+  // "celdas": la consigna muestra tambien la memoria como una matriz, y malloc vuelve a usar lo liberado (asi se ve la diferencia).
+  const conCeldas = Boolean(consigna?.celdas);
+  const modulo = conCeldas ? await import('./motor/celdas.js') : null;
+  const correr = (dispersa) => ejecutar(analizador, datos.fuente, { entrada: datos.entrada || '', traza: true, preguntas: true, reutiliza: conCeldas, dispersa });
+  const dispersa = Boolean(modulo?.quiereDispersa());
+  const res = correr(dispersa);
   if (!res.traza.length) throw new Error('el programa no tiene nada que seguir');
+  const celdas = modulo ? modulo.crearCeldas(res.traza, { ejecutarCon: (d) => correr(d).traza, dispersa }) : null;
   const error = res.error ? { ...res.error, ...mensajeDeError(res.error) } : null;
   // Con valores propios, pasar del limite de llamadas seguidas no quiere decir que la recursion no termine: puede ser un valor grande.
   if (error && datos.propio && error.codigo === 'RECURSION_SIN_FIN') {
@@ -1702,6 +1708,7 @@ async function reproductorDeUnCaso(datos, consigna) {
     entrada: res.entrada,
     llamadas: res.llamadas,
     puntos: puntosDeParadaDe(consigna, datos.fuente),
+    celdas,
   });
 }
 

@@ -123,7 +123,7 @@ class Interprete {
     // Con "contar" no se guarda la traza, pero se anotan los mismos accesos que ella usa (ver contarPaso).
     this.opciones = opciones.contar ? { ...opciones, traza: true, preguntas: false } : opciones;
     this.conteo = opciones.contar ? { desde: opciones.contar.desde, activo: false, accesos: 0, punteros: 0 } : null;
-    this.memoria = new Memoria(!!(opciones && opciones.dispersa), !!opciones.contar);
+    this.memoria = new Memoria(!!(opciones && opciones.dispersa), !!opciones.contar, !!(opciones && opciones.reutiliza));
     this.tipos = new Map();
     this.etiquetas = new Map();
     this.constantes = new Map();

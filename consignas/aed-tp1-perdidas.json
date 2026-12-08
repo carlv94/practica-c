@@ -42,7 +42,8 @@
         "guia": "Avance hasta el final de cada vuelta del ciclo: `c` desaparece, pero el bloque que reservó `copiar` sigue ahí, sin ninguna variable que apunte a él. Al terminar, los tres bloques quedan sin liberar."
       },
       "descarga": "perdida.c",
-      "valgrind": true
+      "valgrind": true,
+      "celdas": true
     },
     {
       "id": "aed1-perdida-corregir",
@@ -66,7 +67,8 @@
       "referencia": "#include <stdio.h>\n#include <stdlib.h>\n\nint *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}\n\nint main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n    free(c);\n  }\n  return 0;\n}",
       "valgrind": true,
       "corregir": true,
-      "comienza": "#include <stdio.h>\n#include <stdlib.h>\n\nint *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}\n\nint main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n  }\n  return 0;\n}"
+      "comienza": "#include <stdio.h>\n#include <stdlib.h>\n\nint *copiar(const int v[], int n) {\n  int *copia = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    copia[i] = v[i];\n  }\n  return copia;\n}\n\nint main(void) {\n  int v[] = {4, 8, 15, 16, 23, 42};\n\n  for (int k = 0; k < 3; k++) {\n    int *c = copiar(v, 6);\n\n    printf(\"%d\\n\", c[5]);\n  }\n  return 0;\n}",
+      "celdas": true
     }
   ]
 }

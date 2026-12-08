@@ -638,6 +638,37 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // Memoria en celdas: con la perdida los bytes perdidos crecen hasta 72; con free no hay perdidos y malloc vuelve a usar el
+        // mismo lugar, sin que eso tape el uso de un bloque liberado.
+        {
+          const titulo = 'memoria en celdas: perdidos, reutilizacion y bloque liberado';
+          try {
+            const { crearCeldas } = await import('../js/motor/celdas.js');
+            const problemas = [];
+            const serieP = await (await fetch('../consignas/aed-tp1-perdidas.json', { cache: 'no-store' })).json();
+            const consigna = serieP.consignas.find((c) => c.id === 'aed1-perdida-corregir');
+            for (const [programa, perdidos, lugares] of [[consigna.comienza, 72, 3], [consigna.referencia, 0, 1]]) {
+              const r = ejecutarMotor(analizador, programa, { traza: true, preguntas: true, reutiliza: true });
+              const vista = crearCeldas(r.traza);
+              vista.mostrar(r.traza.length - 1);
+              const dicho = Number(vista.raiz.querySelector('.mem-perdidos strong').textContent);
+              const direcciones = new Set(r.traza.flatMap((f) => (f.monticulo || []).map((b) => b.dir))).size;
+              if (dicho !== perdidos || direcciones !== lugares) problemas.push(`perdidos ${dicho} (${perdidos}), lugares ${direcciones} (${lugares})`);
+            }
+            // Con asignacion dispersa no siempre vuelve al mismo lugar: la segunda vuelta usa otro y la tercera, el primero.
+            const dispersas = ejecutarMotor(analizador, consigna.referencia, { traza: true, reutiliza: true, dispersa: true });
+            const orden = [];
+            for (const f of dispersas.traza) for (const b of f.monticulo || []) if (!orden.some((x) => x.id === b.id)) orden.push(b);
+            if (orden.length !== 3 || orden[1].dir === orden[0].dir || orden[2].dir !== orden[0].dir) problemas.push('dispersa: ' + orden.map((b) => b.dir).join(' '));
+            const usado = consigna.referencia.replace('    printf', '    free(c);\n    printf');
+            const r = ejecutarMotor(analizador, usado, { traza: true, reutiliza: true });
+            if (r.error?.codigo !== 'USO_DE_MEMORIA_LIBERADA') problemas.push('usar lo liberado: ' + r.error?.codigo);
+            anotar(!problemas.length, titulo, problemas.join(', '));
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // Las celdas de indice se ven en los tramos donde se usan (el ciclo de mas afuera, o la sentencia): i no se ve antes de su ciclo ni
         // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j.
         {
