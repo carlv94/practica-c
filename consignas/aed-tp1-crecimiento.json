@@ -102,17 +102,17 @@
         {
           "texto": "Todos menos `O(2ⁿ)`",
           "codigo": "OPCION_CUADRATICO_RAPIDO",
-          "explicacion": "`O(n²)` implica 10¹² operaciones: unos 17 minutos, mucho más de un segundo."
+          "explicacion": "Se pasa. Compare las operaciones de cada uno con las que la computadora hace en un segundo."
         },
         {
           "texto": "Solo `O(1)` y `O(log n)`",
           "codigo": "OPCION_SOLO_LOS_CHICOS",
-          "explicacion": "`O(n)` y `O(n log n)` también terminan rápido: un millón y veinte millones de operaciones son una fracción de segundo."
+          "explicacion": "Se queda corto: hay órdenes con más operaciones que también terminan a tiempo."
         },
         {
           "texto": "Los cinco primeros, y `O(2ⁿ)` en unos minutos",
           "codigo": "OPCION_EXPONENCIAL_MINUTOS",
-          "explicacion": "`2ⁿ` con `n = 1.000.000` es un número de más de 300.000 cifras: ninguna computadora lo calcula, ni en minutos ni en años."
+          "explicacion": "Se pasa por mucho: `2ⁿ` ya supera los mil millones con `n = 30`, y acá `n` es un millón."
         }
       ]
     }

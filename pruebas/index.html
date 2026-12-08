@@ -158,7 +158,7 @@ import { corregir } from '../js/corrector.js';
               // El codigo se ve como un programa completo, con su main y su return.
               const programa = programaDeOpciones(s, i, previo);
               anotar(
-                consigna.codigo == null || (consigna.codigo === "" && programa.trim() !== "") || (/int main\(\) \{/.test(programa) && /return 0;/.test(programa)),
+                consigna.codigo == null || (consigna.codigo === "" && !/^(\s*#include.*)+\s*$/.test(programa)) || (/int main\(\) \{/.test(programa) && /return 0;/.test(programa)),
                 `programa de ${consigna.id}`,
                 programa
               );

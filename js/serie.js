@@ -196,7 +196,8 @@ function marco(serie, indice, avance) {
 // el "codigo" de la consigna (con lo que dejaron las anteriores, si continua),
 // dentro de un main. Es para leer: no lleva el lugar de la respuesta.
 // Un cuestionario puede no traer codigo propio ("codigo": ""): muestra lo que
-// dejaron las consignas anteriores, si continua.
+// dejaron las consignas anteriores, si continua. Si no hay nada mas que los
+// #include de la serie, no hay programa que mostrar.
 export function programaDeOpciones(serie, indice, avance) {
   const consigna = serie.consignas[indice];
   const capturas = capturasPrevias(serie, indice, avance);
@@ -211,7 +212,9 @@ export function programaDeOpciones(serie, indice, avance) {
     sustituir(consigna.archivo || '', capturas)
   );
   const main = unirEnMain(contextoPrevio(serie, indice, avance), sustituir(consigna.codigo, capturas));
-  return armar(archivo, main);
+  const programa = armar(archivo, main);
+  const soloIncludes = programa.split('\n').every((l) => !l.trim() || l.trim().startsWith('#include'));
+  return soloIncludes && !consigna.codigo && !consigna.archivo ? '' : programa;
 }
 
 // El codigo que se ve arriba de la respuesta en la consigna numero "indice".
