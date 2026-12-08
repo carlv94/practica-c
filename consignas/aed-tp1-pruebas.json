@@ -5,11 +5,56 @@
   "cabecera": "#include <stdio.h>\n#include <assert.h>",
   "consignas": [
     {
+      "id": "aed1-pruebas-lectura",
+      "titulo": "Qué es assert",
+      "lectura": "lecturas/aed-tp1-assert.md"
+    },
+    {
+      "id": "aed1-pruebas-primeras",
+      "titulo": "Sus primeras pruebas",
+      "en": "archivo",
+      "descarga": "maximo.c",
+      "enunciado": "La función `maximo` devuelve el mayor de dos números. Ya está escrita.\n\nEscriba `main` con dos pruebas hechas con `assert`:\n- una en la que el mayor sea el primer número\n- otra en la que el mayor sea el segundo\n\nAl final, `main` muestra `Todas las pruebas pasaron` con `printf`.",
+      "dado": "int maximo(int a, int b) {\n  if (a > b) {\n    return a;\n  }\n  return b;\n}",
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "usa": [
+              "assert"
+            ],
+            "mutantes": [
+              {
+                "cambia": [
+                  "  if (a > b) {",
+                  "  if (0) {"
+                ],
+                "falta": "una versión de la función que siempre devuelve el segundo número."
+              },
+              {
+                "cambia": [
+                  "  if (a > b) {",
+                  "  if (1) {"
+                ],
+                "falta": "una versión de la función que siempre devuelve el primer número."
+              }
+            ]
+          }
+        }
+      ],
+      "referencia": "int main(void) {\n  assert(maximo(8, 3) == 8);\n  assert(maximo(2, 7) == 7);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}"
+    },
+    {
       "id": "aed1-pruebas-escribir",
       "titulo": "Completar las pruebas con assert",
       "en": "archivo",
       "descarga": "contar.c",
-      "enunciado": "La función `contarOcurrencias` devuelve cuántas veces aparece `x` en el arreglo `v`, de `n` elementos. Ya está escrita.\n\nEscriba `main` con pruebas hechas con `assert`. Con `int v[] = {3, 1, 3, 3};` empiece por el caso normal, `assert(contarOcurrencias(v, 4, 3) == 3);`, y agregue:\n- un valor que no aparece\n- un arreglo vacío (`n = 0`)\n- un caso que se le ocurra que podría fallar\n\nAl final, `main` muestra `Todas las pruebas pasaron` con `printf`. Si una prueba falla, el programa se detiene e indica cuál.\n\nQue las pruebas pasen no alcanza: la página también las prueba contra versiones de la función con un error y comprueba que alguna falle.",
+      "enunciado": "La función `contarOcurrencias` devuelve cuántas veces aparece `x` en el arreglo `v`, de `n` elementos. Ya está escrita.\n\nEscriba `main` con pruebas hechas con `assert`. Con `int v[] = {3, 1, 3, 3};` empiece por el caso normal, `assert(contarOcurrencias(v, 4, 3) == 3);`, y agregue:\n- un valor que no aparece\n- un arreglo vacío (`n = 0`)\n\nSi quiere, agregue otro caso que se le ocurra.\n\nAl final, `main` muestra `Todas las pruebas pasaron` con `printf`. Si una prueba falla, el programa se detiene e indica cuál.\n\nQue las pruebas pasen no alcanza: la página también las prueba contra versiones de la función con un error y comprueba que alguna falle.",
       "dado": "int contarOcurrencias(const int v[], int n, int x) {\n  int cont = 0;\n\n  for (int i = 0; i < n; i++) {\n    if (v[i] == x) {\n      cont++;\n    }\n  }\n  return cont;\n}",
       "requiere": [
         {
@@ -27,7 +72,14 @@
               {
                 "cambia": [
                   "  return cont;",
-                  "  return cont == 0 ? 1 : cont;"
+                  "  return cont > 1 ? 1 : cont;"
+                ],
+                "falta": "una versión de la función que cuenta como máximo una aparición."
+              },
+              {
+                "cambia": [
+                  "  return cont;",
+                  "  return cont == 0 && n > 0 ? 1 : cont;"
                 ],
                 "falta": "una versión de la función que devuelve 1 cuando el valor no aparece (en lugar de 0)."
               },
@@ -48,11 +100,11 @@
       "id": "aed1-pruebas-mutante",
       "titulo": "Qué prueba detecta el error",
       "archivo": "int contarOcurrencias(const int v[], int n, int x) {\n  int cont = 0;\n\n  for (int i = 0; i < n; i++) {\n    if (v[i] != x) {\n      cont++;\n    }\n  }\n  return cont;\n}",
-      "enunciado": "Se cambió la condición de `contarOcurrencias` de `v[i] == x` a `v[i] != x`. Con `int v[] = {3, 1, 3, 3};`, ¿qué prueba de las siguientes detecta el error?",
+      "enunciado": "Se cambió la condición de `contarOcurrencias` de `v[i] == x` a `v[i] != x`. Con `int v[] = {3, 1, 3, 3};`, ¿qué pruebas de las siguientes detectan el error?",
       "codigo": "int v[] = {3, 1, 3, 3};\n\nassert(contarOcurrencias(v, 4, 3) == 3); /* caso normal */\nassert(contarOcurrencias(v, 4, 9) == 0); /* un valor que no aparece */\nassert(contarOcurrencias(v, 0, 3) == 0); /* arreglo vacío */",
       "opciones": [
         {
-          "texto": "La del caso normal (y también la del valor que no aparece)",
+          "texto": "La del caso normal y la del valor que no aparece",
           "correcta": true,
           "explicacion": "Con `!=`, la función cuenta los elementos distintos de `x`: con `x = 3` devuelve 1 en lugar de 3, y con `x = 9` devuelve 4 en lugar de 0. Las dos pruebas fallan; la del arreglo vacío no, porque sin elementos el resultado es 0 con cualquier condición. Cada prueba detecta ciertos errores: por eso se escriben varias."
         },
@@ -64,12 +116,12 @@
         {
           "texto": "Ninguna",
           "codigo": "OPCION_NINGUNA",
-          "explicacion": "La del caso normal falla: la función devuelve 1 en lugar de 3."
+          "explicacion": "Calcule qué devuelve la función con `!=` en cada prueba y compárelo con lo que espera el `assert`."
         },
         {
           "texto": "Solo la del valor que no aparece",
           "codigo": "OPCION_SOLO_AUSENTE",
-          "explicacion": "Esa también falla (devuelve 4 en lugar de 0), pero no es la única: la del caso normal falla igual."
+          "explicacion": "Esa falla, pero no es la única."
         }
       ]
     }
