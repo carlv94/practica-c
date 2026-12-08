@@ -375,6 +375,7 @@ export function montarHerramientas() {
     const b = nodo('button', 'rep-tool', h.nombre);
     b.type = 'button';
     b.title = h.detalle;
+    b.dataset.herramienta = h.clave;
     b.onclick = () => ajustes.fijar(h.clave, !ajustes.valor(h.clave));
     botones.set(h.clave, b);
     franja.append(b);
@@ -399,6 +400,7 @@ export function montarHerramientas() {
   const casillas = new Map();
   for (const h of HERRAMIENTAS) {
     const fila = nodo('label', 'casilla');
+    fila.dataset.herramienta = h.clave;
     const c = document.createElement('input');
     c.type = 'checkbox';
     c.onchange = () => ajustes.fijar(h.clave, c.checked);

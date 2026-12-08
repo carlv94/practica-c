@@ -42,3 +42,6 @@
 .rep.rep-en-celdas .rep-herramientas,
 .rep.rep-en-celdas .rep-franja-pregunta,
 .rep.rep-en-celdas .rep-trazado { display: none; }
+/* De las herramientas, ahi solo sirve la de los puntos de parada */
+.rep.rep-en-celdas [data-herramienta]:not([data-herramienta="puntosDeParada"]),
+.rep.rep-en-celdas .rep-tools-cuenta { display: none; }

@@ -477,8 +477,11 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   aplicarPuntos();
   // Detener y repetir (herramienta de reproduccion, ver js/ajustes.js): detener y repetir (la barra espaciadora y la tecla R funcionan siempre)
   // en lugar de inicio, reproducir y final (las teclas Inicio y Fin y la barra de pasos siguen). Asi la barra se queda con cuatro botones.
+  // La pestana de la memoria en celdas no tiene animaciones: las herramientas que son de la figura no valen ahi.
+  const enCeldas = () => raiz.classList.contains('rep-en-celdas');
+  const porEtapasElegido = () => ajustes.valor('avanzarPorEtapas') && !enCeldas();
   const mostrarExplicar = () => {
-    const si = ajustes.valor('explicar');
+    const si = ajustes.valor('explicar') && !enCeldas();
     detener.hidden = repetir.hidden = !si;
     inicio.hidden = reproducir.hidden = final.hidden = si;
     raiz.classList.toggle('rep-explicando', si);
@@ -1554,6 +1557,8 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   // "celdas" (celdas.js): la memoria como una matriz, en una pestana junto al dibujo; arranca en ella.
   if (celdas) {
     const pestanas = nodo('div', 'mem-pestanas');
+    const notaDelDibujo = nota.textContent;
+    const notaDeCeldas = 'La línea resaltada es la que está por ejecutarse. En amarillo, las celdas que escribió la línea anterior; en azul, las que leyó.';
     pestanas.setAttribute('role', 'tablist');
     const botones = [['celdas', 'Memoria en celdas'], ['dibujo', 'Dibujo']].map(([cual, texto]) => {
       const b = nodo('button', '', texto);
@@ -1561,7 +1566,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
       b.setAttribute('role', 'tab');
       b.onclick = () => {
         elegir(cual);
-        if (cual === 'dibujo') pintarPaso(false, false); // la figura se mide recien ahora que se ve
+        pintarPaso(false, false); // la figura se mide recien ahora que se ve; en las celdas no quedan etapas a medias
       };
       pestanas.append(b);
       return [cual, b];
@@ -1569,7 +1574,9 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
     const elegir = (cual) => {
       raiz.classList.toggle('rep-en-celdas', cual === 'celdas');
       celdas.raiz.hidden = cual !== 'celdas';
+      nota.textContent = cual === 'celdas' ? notaDeCeldas : notaDelDibujo;
       for (const [clave, b] of botones) b.setAttribute('aria-selected', String(clave === cual));
+      mostrarExplicar();
     };
     celdas.repintar = () => pintarPaso(false, false);
     lado.insertBefore(pestanas, herramientas);
@@ -1960,7 +1967,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
     const animar = Math.abs(nuevo - paso) === 1;
     const adelante = nuevo === paso + 1;
     paso = nuevo;
-    pintarPaso(animar, adelante, porEtapas && animar && adelante && ajustes.valor('avanzarPorEtapas'));
+    pintarPaso(animar, adelante, porEtapas && animar && adelante && porEtapasElegido());
   }
 
   // Detener la animacion es detener el reloj (los temporizadores y lo que se calcula cuadro a cuadro, ver tiempo.js) y las
@@ -1995,7 +2002,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
       pintarPaso(false, false);
       paso += 1;
     }
-    pintarPaso(true, true, ajustes.valor('avanzarPorEtapas'));
+    pintarPaso(true, true, porEtapasElegido());
   }
   detener.onclick = alternarPausa;
   repetir.onclick = () => {
