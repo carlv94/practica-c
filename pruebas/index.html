@@ -700,6 +700,35 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // Hay repetidos (AED): B se escribe sin apoyarse en A ni en ciclos anidados, y puede reservar con malloc o con calloc.
+        {
+          const titulo = 'aed-tp1-decidir: errores de hayRepetidosB';
+          try {
+            const { corregirPaso, inicio } = await import('../js/serie.js');
+            const { armarPrograma } = await import('../js/plantilla.js');
+            const serieR = await (await fetch('../consignas/aed-tp1-decidir.json', { cache: 'no-store' })).json();
+            const [bien] = serieR.consignas[0].referencia;
+            const sinCeros = bien.replace(/  for \(int k[^}]*}\n/, '');
+            const problemas = [];
+            const conA = 'int hayRepetidosB(const int v[], int n, int maximo) {\n  int *m = malloc(sizeof(int));\n  free(m);\n  return hayRepetidosA(v, n);\n}';
+            for (const [caso, respuesta, esperado] of [
+              ['la referencia', bien, ''],
+              ['con calloc', sinCeros.replace('malloc(maximo * sizeof(int))', 'calloc(maximo, sizeof(int))'), ''],
+              ['sin poner en cero', sinCeros, 'VARIABLE_SIN_VALOR'],
+              ['llama a A', conA, 'LLAMADA_NO_PERMITIDA'],
+              ['ciclos anidados', bien.replace('    if (marcas[v[i]] == 1) {', '    for (int j = 0; j < 1; j++) {\n    }\n    if (marcas[v[i]] == 1) {'), 'CICLOS_ANIDADOS'],
+              ['sin reservar', 'int hayRepetidosB(const int v[], int n, int maximo) {\n  return 0;\n}', 'MALLOC_FALTA'],
+            ]) {
+              const r = corregirPaso(analizador, serieR, 0, inicio(), armarPrograma(serieR.consignas[0].plantilla, [respuesta]));
+              const salio = r.diagnosticos.map((d) => d.codigo).join(' ');
+              if (salio !== esperado || r.correcto !== !esperado) problemas.push(`${caso}: ${salio}`);
+            }
+            anotar(!problemas.length, titulo, problemas.join(', '));
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // Las celdas de indice se ven en los tramos donde se usan (el ciclo de mas afuera, o la sentencia): i no se ve antes de su ciclo ni
         // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j.
         {

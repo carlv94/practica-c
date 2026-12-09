@@ -538,6 +538,8 @@ export function corregir(
     if (regla.ejecuta) return reglaEjecuta(regla.ejecuta, modelo);
     if (regla.memoria) return reglaMemoria(regla.memoria, modelo);
     if (regla.sinOtroArreglo) return reglaSinOtroArreglo(modelo);
+    if (regla.sinLlamar) return reglaSinLlamar(regla.sinLlamar, modelo);
+    if (regla.sinCiclosAnidados) return reglaSinCiclosAnidados(regla.sinCiclosAnidados, modelo);
     if (regla.intercambia) return reglaIntercambia(regla.intercambia, modelo);
     if (regla.muestra) return reglaMuestra(regla.muestra, modelo);
     if (regla.limpiaEntrada) return reglaLimpiaEntrada(regla.limpiaEntrada, modelo);
@@ -4629,6 +4631,19 @@ export function corregir(
     const reserva = modelo.llamadas.find((l) => escrito(l) && ['malloc', 'calloc', 'realloc'].includes(l.funcion));
     if (arreglo) error('OTRO_ARREGLO', `La consigna pide hacerlo sin usar otro arreglo, y acá se declara \`${arreglo.nombre}\`.`, arreglo.fila);
     else if (reserva) error('OTRO_ARREGLO', `La consigna pide hacerlo sin usar otro arreglo, y \`${reserva.funcion}\` reserva memoria para uno.`, reserva.fila);
+  }
+
+  // Lo que escribio el alumno no llama a esa funcion: { "sinLlamar": { "funcion": "...", "mensaje": "..." } }
+  function reglaSinLlamar(regla, modelo) {
+    const l = modelo.llamadas.find((x) => x.nuevo && !dado(x) && x.funcion === regla.funcion);
+    if (l) error('LLAMADA_NO_PERMITIDA', regla.mensaje, l.fila);
+  }
+
+  // Lo que escribio el alumno no pone un ciclo dentro de otro: { "sinCiclosAnidados": "mensaje" }
+  function reglaSinCiclosAnidados(mensaje, modelo) {
+    const propios = modelo.ciclos.filter((c) => c.nuevo && !dado(c));
+    const adentro = propios.find((c) => propios.some((o) => o !== c && o.posicion < c.posicion && c.fin <= o.fin));
+    if (adentro) error('CICLOS_ANIDADOS', mensaje, adentro.fila);
   }
 
   // Un programa completo que se ejecuta con el motor de memoria (js/motor/): punteros,

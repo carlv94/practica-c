@@ -779,7 +779,12 @@ function mostrarConsigna() {
   const enBloques = (texto) =>
     bloquesDeEnunciado(texto).map((bloque) => {
       if (bloque.comando) return bloqueComando(bloque.comando);
-      if (bloque.formula) return elemento('div', 'formula-enunciado', bloque.formula);
+      if (bloque.formula) {
+        // Un renglon que es todo codigo (un encabezado) va sin sangria, para que se vea lo mas posible.
+        const renglon = elemento('div', /^`[^`]*`$/.test(bloque.formula) ? 'formula-enunciado solo-codigo' : 'formula-enunciado');
+        renglon.append(...enParrafo(bloque.formula));
+        return renglon;
+      }
       if (bloque.advertencia) {
         // Un recuadro aparte, con la palabra "Atención" (el color solo no alcanza).
         const aviso = elemento('div', 'advertencia-enunciado');

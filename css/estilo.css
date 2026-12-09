@@ -338,8 +338,13 @@ section[hidden] {
 
 .formula-enunciado {
   margin: 6px 0 6px 1.4em;
+  padding-bottom: 6px;
   white-space: nowrap;
   overflow-x: auto;
+}
+
+.formula-enunciado.solo-codigo {
+  margin-left: 0;
 }
 
 #enunciado-cierre .lista-enunciado:last-child,

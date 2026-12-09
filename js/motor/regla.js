@@ -77,8 +77,10 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
 
   const codigo = sinTextos(respuesta);
   for (const nombre of regla.usa || []) {
-    if (!new RegExp(`\\b${nombre}\\s*\\(`).test(codigo)) {
-      diag('error', `${nombre.toUpperCase()}_FALTA`, mensajeDeFuncionFalta(nombre));
+    // "malloc|calloc": vale cualquiera de las dos, y si faltan se nombra la primera.
+    if (!new RegExp(`\\b(?:${nombre})\\s*\\(`).test(codigo)) {
+      const [primera] = nombre.split('|');
+      diag('error', `${primera.toUpperCase()}_FALTA`, mensajeDeFuncionFalta(primera));
       return resultado(true);
     }
   }
