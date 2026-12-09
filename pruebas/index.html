@@ -669,6 +669,37 @@ import { corregir } from '../js/corrector.js';
           }
         }
 
+        // Invertir un arreglo (AED), con el programa a la vista: el main dado exige el encabezado, no se puede escribir otro main ni usar otro arreglo, y si falla una
+        // prueba que ya venia escrita no se manda a revisar la prueba.
+        {
+          const titulo = 'aed-tp1-escribir: errores de invertir';
+          try {
+            const { corregirPaso, inicio } = await import('../js/serie.js');
+            const serieI = await (await fetch('../consignas/aed-tp1-escribir.json', { cache: 'no-store' })).json();
+            const { armarPrograma } = await import('../js/plantilla.js');
+            const [bien] = serieI.consignas[0].referencia;
+            const problemas = [];
+            for (const [caso, respuesta, esperado] of [
+              ['la referencia', bien, ''],
+              ['sin escribir nada', '', 'VACIO'],
+              ['hasta n', bien.replace('n / 2', 'n'), 'ASERCION_FALLIDA'],
+              ['un solo parametro', 'void invertir(int v[]) {\n}', 'ARGUMENTOS_CANTIDAD'],
+              ['con main', bien + '\nint main(void) {\n  return 0;\n}', 'MAIN_DE_MAS'],
+              ['definida dos veces', bien + '\n' + bien, 'FUNCION_REPETIDA'],
+              ['con otro arreglo', 'void invertir(int v[], int n) {\n  int w[100];\n}', 'OTRO_ARREGLO'],
+              ['con malloc', 'void invertir(int v[], int n) {\n  int *w = malloc(n * sizeof(int));\n  free(w);\n}', 'OTRO_ARREGLO'],
+            ]) {
+              const r = corregirPaso(analizador, serieI, 0, inicio(), armarPrograma(serieI.consignas[0].plantilla, [respuesta]));
+              const salio = r.diagnosticos.map((d) => d.codigo).join(' ');
+              if (salio !== esperado || r.correcto !== !esperado) problemas.push(`${caso}: ${salio}`);
+              if (caso === 'hasta n' && /que espera la prueba/.test(r.diagnosticos[0]?.mensaje)) problemas.push('manda a revisar una prueba dada');
+            }
+            anotar(!problemas.length, titulo, problemas.join(', '));
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // Las celdas de indice se ven en los tramos donde se usan (el ciclo de mas afuera, o la sentencia): i no se ve antes de su ciclo ni
         // despues del ultimo uso; desaparece mientras se usa j y vuelve en el ciclo siguiente; j - 1 no hace desaparecer a j.
         {

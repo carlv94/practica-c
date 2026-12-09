@@ -74,7 +74,10 @@ const MENSAJES = {
   ASERCION_FALLIDA: (con, d) =>
     frase(
       con,
-      `la prueba ${BT}assert(${d.condicion})${BT} no se cumple, y el programa se detiene ahí. ${BT}assert${BT} afirma algo que tiene que ser verdad en ese punto; si no lo es, revise el valor que espera la prueba y el código que se ejecutó antes.`
+      `la prueba ${BT}assert(${d.condicion})${BT} no se cumple, y el programa se detiene ahí. ` +
+        (d.dada
+          ? typeof d.dada === 'string' ? d.dada : 'Esa prueba ya viene escrita: revise el código que escribió.'
+          : `${BT}assert${BT} afirma algo que tiene que ser verdad en ese punto; si no lo es, revise el valor que espera la prueba y el código que se ejecutó antes.`)
     ),
   SIN_RETORNO: (con) =>
     frase(con, `el programa usa el valor de una función que no devuelve nada: o le falta el ${BT}return${BT}, o es una función ${BT}void${BT}.`),

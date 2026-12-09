@@ -61,7 +61,9 @@ const plano = (t) =>
 
 // "fuente" es el programa entero; "respuesta", lo que escribio el alumno (para
 // ver que llama). "traza" pide la traza de cada ejecucion.
-export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = false } = {}) {
+const sinEspacios = (texto) => texto.replace(/\s+/g, '');
+
+export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = false, escrito = null } = {}) {
   const diagnosticos = [];
   const ejecuciones = [];
   // "fallo": que caso mostrar paso a paso: el que fallo (el ultimo que corrio) o, si todo esta bien,
@@ -92,7 +94,9 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
     const r = ejecutar(analizador, fuente, { entrada, traza });
     ejecuciones.push({ caso, resultado: r });
     if (r.error) {
-      const m = mensajeDeError(r.error, con);
+      // Una prueba que ya venia escrita no se revisa: lo que hay que mirar es el codigo del alumno.
+      const dada = r.error.codigo === 'ASERCION_FALLIDA' && !sinEspacios(escrito ?? respuesta).includes(sinEspacios(r.error.datos?.condicion ?? ''));
+      const m = mensajeDeError(dada ? { ...r.error, datos: { ...r.error.datos, dada: regla.siFalla || true } } : r.error, con);
       diag(m.nivel, m.codigo, m.mensaje, r.error.fila);
       return resultado(true);
     }

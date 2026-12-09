@@ -404,7 +404,11 @@ export function corregir(
     return { ...conPropios, banco: casos.map(({ etiqueta, llamada, fuente }) => ({ etiqueta, llamada, fuente })), actual: Math.max(0, actual) };
   }
 
-  if (!respuesta.trim()) {
+  // Con "plantilla" los renglones dados quedan en blanco en "escrito": asi se sabe de quien es cada linea.
+  const renglones = escrito?.split('\n');
+  const dado = (x) => Boolean(renglones) && !renglones[x.fila - filaBase]?.trim();
+
+  if (!(escrito ?? respuesta).trim()) {
     error('VACIO', 'Todavía no hay nada escrito.');
     return terminar();
   }
@@ -443,7 +447,9 @@ export function corregir(
       revisarBibliotecas(modelo, error, propiosDelProyecto);
     }
     revisarNombres(modelo, sinTipos ? (codigo, ...resto) => (['ALIAS_REDEFINIDO', 'STRUCT_REDEFINIDA'].includes(codigo) ? undefined : error(codigo, ...resto)) : error);
-    revisarFunciones(modelo, error, consigna.requiere.some((r) => r.llamada), enArchivo && Boolean(arriba || despues));
+    // Si lo pedido es un prototipo y se escribio la funcion entera, lo dice su regla.
+    if (!consigna.requiere.some((r) => r.prototipo)) revisarRepetidas(modelo, error, despues, dado);
+    revisarFunciones(modelo, error, consigna.requiere.some((r) => r.llamada), enArchivo && Boolean(arriba || despues), dado);
     revisarConversiones(modelo, error);
     // El ^ no es la potencia: es un operador de bits y con decimales ni compila.
     const conXor = modelo.xor.find((o) => o.nuevo);
@@ -531,6 +537,7 @@ export function corregir(
     if (regla.resultado) return reglaResultado(regla.resultado, modelo);
     if (regla.ejecuta) return reglaEjecuta(regla.ejecuta, modelo);
     if (regla.memoria) return reglaMemoria(regla.memoria, modelo);
+    if (regla.sinOtroArreglo) return reglaSinOtroArreglo(modelo);
     if (regla.intercambia) return reglaIntercambia(regla.intercambia, modelo);
     if (regla.muestra) return reglaMuestra(regla.muestra, modelo);
     if (regla.limpiaEntrada) return reglaLimpiaEntrada(regla.limpiaEntrada, modelo);
@@ -4612,6 +4619,18 @@ export function corregir(
     return { ...original, datos, queda, vistos: original.vistos || original.datos, enumQueda };
   }
 
+  // La consigna pide trabajar sobre el arreglo recibido: lo que escribe el alumno no declara otro ni reserva memoria.
+  //   { "sinOtroArreglo": true }
+  function reglaSinOtroArreglo(modelo) {
+    const delSistema = modelo.funciones.filter((f) => NO_ES_DEL_ALUMNO.includes(f.nombre));
+    // las variables guardan donde estan en "indice"; las llamadas, en "posicion"
+    const escrito = (x) => x.nuevo && !delSistema.some((f) => f.posicion <= (x.indice ?? x.posicion) && (x.indice ?? x.posicion) < f.fin);
+    const arreglo = modelo.variables.find((v) => escrito(v) && v.arreglo && v.arreglo.length);
+    const reserva = modelo.llamadas.find((l) => escrito(l) && ['malloc', 'calloc', 'realloc'].includes(l.funcion));
+    if (arreglo) error('OTRO_ARREGLO', `La consigna pide hacerlo sin usar otro arreglo, y acá se declara \`${arreglo.nombre}\`.`, arreglo.fila);
+    else if (reserva) error('OTRO_ARREGLO', `La consigna pide hacerlo sin usar otro arreglo, y \`${reserva.funcion}\` reserva memoria para uno.`, reserva.fila);
+  }
+
   // Un programa completo que se ejecuta con el motor de memoria (js/motor/): punteros,
   // malloc y free. Ver js/motor/regla.js.
   //   { "memoria": { "casos": [ { "entrada": "3 1 2", "salida": "..." } ], "sinFugas": true, "usa": ["malloc"] } }
@@ -4620,7 +4639,7 @@ export function corregir(
     if (diagnosticos.some((d) => d.nivel === 'error')) return;
     // Una funcion de la biblioteca (malloc, free) sin su #include.
     if (bibliotecaFalta(modelo)) return;
-    const r = corregirMemoria(analizador, fuente, respuesta, regla);
+    const r = corregirMemoria(analizador, fuente, respuesta, regla, { escrito });
     for (const d of r.diagnosticos) {
       // El motor cuenta las lineas desde 1; el corrector, desde 0.
       diag(d.nivel, d.codigo, d.mensaje, d.fila == null ? null : d.fila - 1, d.bloques);
@@ -7216,7 +7235,26 @@ function revisarBibliotecas(modelo, error, propios = []) {
 // Llamar a lo que no existe, o a una funcion antes de que este definida o
 // declarada. Solo cuando el programa define funciones propias.
 // Si la consigna tiene la regla "llamada", esa ya dice lo que corresponde.
-function revisarFunciones(modelo, error, conReglaDeLlamada = false, conCodigoDelSistema = false) {
+// Dos definiciones con el mismo nombre no compilan. El caso habitual es escribir un `main` cuando la consigna ya trae el suyo.
+function revisarRepetidas(modelo, error, despues, dado) {
+  const vistas = new Map();
+  for (const f of modelo.funciones.filter((x) => !x.prototipo)) {
+    const primera = vistas.get(f.nombre);
+    if (!primera) {
+      vistas.set(f.nombre, f);
+      continue;
+    }
+    if (!primera.nuevo && !f.nuevo) continue;
+    if (f.nombre === 'main' && (/\bmain\s*\(/.test(despues) || dado(f) || dado(primera))) {
+      error('MAIN_DE_MAS', 'No hace falta escribir `main`: la consigna ya trae uno, y un programa no puede tener dos.', (dado(primera) ? f : primera).fila);
+    } else {
+      error('FUNCION_REPETIDA', `\`${f.nombre}\` está definida dos veces: cada función se define una sola vez.`, f.fila);
+    }
+    return;
+  }
+}
+
+function revisarFunciones(modelo, error, conReglaDeLlamada = false, conCodigoDelSistema = false, dado = () => false) {
   const propias = modelo.funciones.filter((f) => !NO_ES_DEL_ALUMNO.includes(f.nombre));
   if (!propias.length) return;
   const nombres = [...new Set(propias.map((f) => f.nombre))];
@@ -7224,7 +7262,7 @@ function revisarFunciones(modelo, error, conReglaDeLlamada = false, conCodigoDel
   for (const l of modelo.llamadas.filter((x) => x.nuevo)) {
     // Una llamada del codigo que la consigna da (main llamando a lo que el alumno escribe)
     // a una funcion que no existe: lo dice la regla de la funcion, no es un error aparte.
-    const enElSistema = conCodigoDelSistema && delSistema.some((f) => f.posicion <= l.posicion && l.posicion < f.fin);
+    const enElSistema = dado(l) || (conCodigoDelSistema && delSistema.some((f) => f.posicion <= l.posicion && l.posicion < f.fin));
     if (enElSistema && !nombres.includes(l.funcion)) continue;
     if (!/^[A-Za-z_]\w*$/.test(l.funcion) || DE_LA_BIBLIOTECA_C.has(l.funcion)) continue;
     // Un tipo escrito como funcion lo dice revisarConversiones.
@@ -7260,17 +7298,20 @@ function revisarFunciones(modelo, error, conReglaDeLlamada = false, conCodigoDel
       return;
     }
     // Con mas o menos argumentos que parametros no compila. En el codigo que da la
-    // consigna no se mira: alli lo que puede estar mal es la funcion del alumno.
-    if (conReglaDeLlamada || enElSistema) continue;
+    // consigna, lo que esta mal es el encabezado que escribio el alumno.
+    if (conReglaDeLlamada) continue;
     const firma = definicion || propias.find((f) => f.nombre === l.funcion);
     if (firma && l.argumentos.length !== firma.parametros.length) {
       const cuantos = (n, uno) => (n === 1 ? `1 ${uno}` : `${n} ${uno}s`);
       const recibe = firma.parametros.length ? `recibe ${cuantos(firma.parametros.length, 'parámetro')}` : 'no recibe parámetros';
       const pasa = l.argumentos.length ? `le pasa ${cuantos(l.argumentos.length, 'argumento')}` : 'no le pasa ningún argumento';
+      const conCuantos = l.argumentos.length ? `con ${cuantos(l.argumentos.length, 'argumento')}` : 'sin argumentos';
       error(
         'ARGUMENTOS_CANTIDAD',
-        `\`${l.funcion}\` ${recibe}, y esta llamada ${pasa}.`,
-        l.fila
+        enElSistema
+          ? `\`${l.funcion}\` ${recibe}, y el programa la llama ${conCuantos}. Revise el encabezado de la función.`
+          : `\`${l.funcion}\` ${recibe}, y esta llamada ${pasa}.`,
+        enElSistema ? firma.fila : l.fila
       );
       return;
     }
