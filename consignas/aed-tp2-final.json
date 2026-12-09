@@ -1,0 +1,120 @@
+{
+  "id": "aed-tp2-final",
+  "titulo": "Insertar al final",
+  "descripcion": "Escribir insertarFinal y ver cuánto cuesta frente a insertarInicio.",
+  "consignas": [
+    {
+      "id": "aed2-final-vacia",
+      "titulo": "Con la lista vacía",
+      "enunciado": "Para insertar al final hay que enlazar el nodo nuevo después del último. Pero si la lista está vacía, todavía no hay un último nodo.\n\n`lista` vale `NULL` y se llama a `insertarFinal(&lista, 4)`. `nuevo` señala al nodo recién creado. Haga con los nodos lo que hace la línea de abajo.",
+      "enlazar": {
+        "linea": "*lista = nuevo;",
+        "antes": [],
+        "nuevo": 4,
+        "cambia": {
+          "lista": 4
+        },
+        "explicacion": "Sin nodos no hay un `sig` que cambiar: quien tiene que señalar al nuevo es `lista` misma. Es un caso aparte, que la función tiene que resolver antes de recorrer."
+      }
+    },
+    {
+      "id": "aed2-final-recorrer",
+      "titulo": "Recorrer hasta el último",
+      "en": "archivo",
+      "descarga": "insertar_final_hueco.c",
+      "enunciado": "La función ya resuelve la lista vacía. Complete lo que falta para una lista con nodos: recorrerla hasta el último, el que tiene `sig` en `NULL`, y enlazar ahí el nodo nuevo.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarFinal(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  «/* Recorra hasta el último nodo y enlace el nuevo después de él */»\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarFinal(&lista, 3);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  insertarFinal(&lista, 5);\n  insertarFinal(&lista, 8);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 8);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "Nodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "siFalla": "Revise cómo queda la lista después de `insertarFinal`.",
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true
+          }
+        }
+      ],
+      "valgrind": true,
+      "celdas": true
+    },
+    {
+      "id": "aed2-final-escribir",
+      "titulo": "Escribir insertarFinal",
+      "en": "archivo",
+      "descarga": "insertar_final.c",
+      "enunciado": "Escriba la función completa: `void insertarFinal(Nodo **lista, int valor)`, que agrega un nodo con `valor` al final de la lista, haya los nodos que haya.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función insertarFinal */»\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarFinal(&lista, 3);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  insertarFinal(&lista, 5);\n  insertarFinal(&lista, 8);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 8);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "void insertarFinal(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  Nodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;\n}"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "siFalla": "Revise cómo queda la lista después de `insertarFinal`.",
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true
+          }
+        }
+      ],
+      "valgrind": true,
+      "celdas": true
+    },
+    {
+      "id": "aed2-final-recorre",
+      "titulo": "Cuánto recorre insertarFinal",
+      "programa": "void insertarFinal(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  Nodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;\n}",
+      "enunciado": "En una lista de `n` nodos, ¿cuántos nodos recorre `insertarFinal` para insertar? Compárelo con `insertarInicio`, de la [[aed-tp2-error#aed2-error-recorre]].",
+      "opciones": [
+        {
+          "texto": "Todos los de la lista: crece con `n`",
+          "correcta": true,
+          "explicacion": "Para llegar al último hay que pasar por todos, siguiendo un `sig` tras otro. Si la lista duplica su tamaño, el recorrido también: su orden es `O(n)`. `insertarInicio` es `O(1)`."
+        },
+        {
+          "texto": "Ninguno: cambia dos punteros, como `insertarInicio`",
+          "codigo": "OPCION_NINGUNO",
+          "explicacion": "Mire dónde está el `while`: ¿qué dato tiene `lista` para saber cuál es el último?"
+        },
+        {
+          "texto": "Uno: el último",
+          "codigo": "OPCION_UNO",
+          "explicacion": "Para saber cuál es el último, la función tiene que ir pasando de un nodo al siguiente desde `lista`."
+        }
+      ]
+    },
+    {
+      "id": "aed2-final-puente",
+      "titulo": "Cómo evitar el recorrido",
+      "enunciado": "Una lista guarda hoy un solo dato: la dirección del primer nodo. ¿Qué habría que agregar para que `insertarFinal` no tenga que recorrer nada?",
+      "opciones": [
+        {
+          "texto": "Guardar también la dirección del último nodo",
+          "correcta": true,
+          "explicacion": "Con esa dirección se llega al final en un paso. A cambio hay que mantenerla al día en cada inserción y eliminación. Es lo que hace la lista con primero y último del ejercicio 5."
+        },
+        {
+          "texto": "Reemplazar el `while` por un `for`",
+          "codigo": "OPCION_FOR",
+          "explicacion": "Un `for` y un `while` recorren igual: lo que cuesta son los nodos por los que hay que pasar."
+        },
+        {
+          "texto": "Insertar siempre antes del primero",
+          "codigo": "OPCION_PRIMERO",
+          "explicacion": "Eso evita recorrer, pero ya no inserta al final: el nodo nuevo queda en otro lugar de la lista."
+        }
+      ]
+    }
+  ]
+}

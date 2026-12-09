@@ -209,7 +209,9 @@
       "descripcion": "Insertar, eliminar y recorrer listas, encontrar errores de punteros y de memoria, y decidir cuándo conviene una lista.",
       "series": [
         "aed-tp2-seguir.json",
-        "aed-tp2-error.json"
+        "aed-tp2-error.json",
+        "aed-tp2-final.json",
+        "aed-tp2-orden.json"
       ],
       "agrupar": true
     }

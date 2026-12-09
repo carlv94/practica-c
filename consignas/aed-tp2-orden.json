@@ -1,0 +1,136 @@
+{
+  "id": "aed-tp2-orden",
+  "titulo": "Insertar en orden",
+  "descripcion": "Insertar en una lista ordenada: enlazar en el medio, los casos y completar insertarOrdenado.",
+  "consignas": [
+    {
+      "id": "aed2-orden-nuevo",
+      "titulo": "Enlazar el nuevo",
+      "enunciado": "La lista está ordenada de menor a mayor y hay que insertar el `6`. La función ya buscó su lugar: `anterior` señala al nodo con `5` y `actual`, al nodo con `9`. `nuevo` señala al nodo con `6`.\n\nHaga con los nodos lo que hace la línea de abajo.",
+      "enlazar": {
+        "linea": "nuevo->sig = actual;",
+        "antes": [
+          2,
+          5,
+          9
+        ],
+        "nuevo": 6,
+        "cambia": {
+          "6": 9
+        },
+        "explicacion": "El nuevo ya señala al `9`, pero la lista no cambió: nadie llega todavía al `6`. Por eso este enlace va primero: si se cambiara antes el `sig` del `5`, el `9` quedaría sin que nadie lo señalara."
+      }
+    },
+    {
+      "id": "aed2-orden-anterior",
+      "titulo": "Enlazar el anterior",
+      "enunciado": "Los nodos están como los dejó la línea anterior. Haga ahora lo que hace la siguiente.",
+      "enlazar": {
+        "linea": "anterior->sig = nuevo;",
+        "antes": [
+          2,
+          5,
+          9
+        ],
+        "nuevo": 6,
+        "ya": {
+          "6": 9
+        },
+        "cambia": {
+          "5": 6
+        },
+        "explicacion": "Ahora sí el `6` queda en la lista, entre el `5` y el `9`."
+      }
+    },
+    {
+      "id": "aed2-orden-casos",
+      "titulo": "Cuándo cambia lista",
+      "dibujo": {
+        "titulo": "`lista`:",
+        "valores": [
+          2,
+          5,
+          9
+        ]
+      },
+      "enunciado": "Con esta lista ordenada, se inserta un valor que mantiene el orden. ¿Cuál de estas inserciones obliga a cambiar `lista`, además de los `sig`?",
+      "opciones": [
+        {
+          "texto": "Insertar el `1`",
+          "correcta": true,
+          "explicacion": "El `1` es menor que el primero y pasa a ser el primero de la lista: ningún `sig` lo señala, solo `lista`. Es el caso aparte de la función."
+        },
+        {
+          "texto": "Insertar el `6`",
+          "codigo": "OPCION_MEDIO",
+          "explicacion": "El `6` queda entre dos nodos: alcanza con cambiar el `sig` del nodo anterior."
+        },
+        {
+          "texto": "Insertar el `12`",
+          "codigo": "OPCION_FINAL",
+          "explicacion": "El `12` queda después del último: se cambia el `sig` de ese último nodo, como en `insertarFinal`."
+        },
+        {
+          "texto": "Ninguna",
+          "codigo": "OPCION_NINGUNA",
+          "explicacion": "Fíjese qué nodo queda primero después de cada inserción, y quién lo señala."
+        }
+      ]
+    },
+    {
+      "id": "aed2-orden-cabeza",
+      "titulo": "Al inicio o en una lista vacía",
+      "en": "archivo",
+      "descarga": "insertar_ordenado_inicio.c",
+      "enunciado": "Complete el caso que ya vimos: si la lista está vacía o `valor` es menor que el primero, el nodo nuevo se inserta al inicio y la función termina. El resto de la función ya está escrito.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarOrdenado(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  «/* Si la lista está vacía o valor es menor que el primero, inserte al inicio y termine */»\n  Nodo *anterior = *lista;\n  Nodo *actual = anterior->sig;\n\n  while (actual != NULL && actual->dato < valor) {\n    anterior = actual;\n    actual = actual->sig;\n  }\n  nuevo->sig = actual;\n  anterior->sig = nuevo;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarOrdenado(&lista, 7);\n  assert(lista->dato == 7);\n  insertarOrdenado(&lista, 2);\n  insertarOrdenado(&lista, 9);\n  assert(lista->dato == 2);\n  assert(lista->sig->dato == 7);\n  assert(lista->sig->sig->dato == 9);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "if (*lista == NULL || valor < (*lista)->dato) {\n    nuevo->sig = *lista;\n    *lista = nuevo;\n    return;\n  }"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "siFalla": "Revise cómo queda la lista después de `insertarOrdenado`.",
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true
+          }
+        }
+      ],
+      "valgrind": true,
+      "celdas": true
+    },
+    {
+      "id": "aed2-orden-recorrer",
+      "titulo": "Buscar el lugar y enlazar",
+      "en": "archivo",
+      "descarga": "insertar_ordenado.c",
+      "enunciado": "Ahora al revés: el caso del inicio ya está. Complete la búsqueda del lugar, avanzando mientras el siguiente sea menor que `valor`, y el enlace del nodo nuevo entre `anterior` y `actual`.\n\nLa prueba inserta 7, 2, 9, 2 y 1, y la lista tiene que quedar `1 2 2 7 9`.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarOrdenado(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL || valor < (*lista)->dato) {\n    nuevo->sig = *lista;\n    *lista = nuevo;\n    return;\n  }\n  Nodo *anterior = *lista;\n  Nodo *actual = anterior->sig;\n\n  «/* Avance mientras el siguiente sea menor que valor */»\n  «/* Enlace el nuevo entre anterior y actual */»\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarOrdenado(&lista, 7);\n  insertarOrdenado(&lista, 2);\n  insertarOrdenado(&lista, 9);\n  insertarOrdenado(&lista, 2);\n  insertarOrdenado(&lista, 1);\n  assert(lista->dato == 1);\n  assert(lista->sig->dato == 2);\n  assert(lista->sig->sig->dato == 2);\n  assert(lista->sig->sig->sig->dato == 7);\n  assert(lista->sig->sig->sig->sig->dato == 9);\n  assert(lista->sig->sig->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "while (actual != NULL && actual->dato < valor) {\n    anterior = actual;\n    actual = actual->sig;\n  }",
+        "nuevo->sig = actual;\n  anterior->sig = nuevo;"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "siFalla": "Revise cómo queda la lista después de `insertarOrdenado`.",
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true
+          }
+        }
+      ],
+      "valgrind": true,
+      "celdas": true
+    }
+  ]
+}
