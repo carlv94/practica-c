@@ -33,6 +33,7 @@
 import { corregir, corregirOpcion } from './corrector.js';
 import { sustituir } from './enunciado.js';
 import { corregirPila, respuestaModelo } from './pila.js';
+import { corregirEnlazar, respuestaEnlazar } from './enlazar.js';
 import { armarPrograma, soloLoEscrito } from './plantilla.js';
 
 const unir = (...partes) => partes.filter((p) => p && p.trim()).join('\n\n');
@@ -249,6 +250,8 @@ export function corregirPaso(analizador, serie, indice, avance, respuesta) {
       diagnosticos: r.diagnosticos.map((d) => ({ ...d, mensaje: sustituir(d.mensaje, capturas) })),
     };
   }
+  // Los nodos que quedan despues de una linea.
+  if (consigna.enlazar) return corregirEnlazar(consigna, respuesta);
   const { archivo, main } = partesPrevias(serie, indice, avance);
   return corregir(analizador, consigna, {
     archivo,
@@ -282,6 +285,8 @@ export const respuestaDeReferencia = (consigna, capturas = {}) =>
     ? String(consigna.opciones.findIndex((o) => o.correcta))
     : consigna.pila
       ? respuestaModelo(consigna.pila)
+      : consigna.enlazar
+      ? respuestaEnlazar(consigna.enlazar)
       : consigna.plantilla
         ? // La referencia de una plantilla es lo que va en cada hueco.
           armarPrograma(consigna.plantilla, consigna.referencia)
@@ -326,7 +331,7 @@ function despuesDeBase(serie, indice, avance, respuesta, resultado) {
       capturas: capturasPrevias(serie, indice, avance),
     },
   };
-  if (consigna.opciones || consigna.pila || consigna.lectura) {
+  if (consigna.opciones || consigna.pila || consigna.enlazar || consigna.lectura) {
     if (!consigna.queda) return { ...avance, vistos };
     const capturas = capturasPrevias(serie, indice, avance);
     return {

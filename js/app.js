@@ -38,6 +38,7 @@ import { crearEditorConHuecos } from './editor-huecos.js';
 import { enviarIntento, enviarInforme, numeroDeInforme, enviaEstadisticas, esLocal, esDocente } from './estadisticas.js';
 import { bloquesDeEnunciado, partesDeEnunciado, enunciadoEnDos, fichasDe, figuraDe, encabezadoDeDibujo, sustituir, REGIONES_DE_VENN, REFERENCIA_A_CONSIGNA, lugarDeConsigna } from './enunciado.js';
 import { analizar, evaluar, mostrar, pilaComoTexto } from './pila.js';
+import { crearZonaEnlazar, enlazarComoTexto } from './enlazar.js';
 
 // La vista del docente: lista tambien las series y los grupos ocultos (en el
 // modo docente, o abriendo la pagina en esta PC).
@@ -379,6 +380,7 @@ function ordenDeOpciones(consigna) {
 function respuestaEscrita(consigna, hecha) {
   if (consigna.lectura) return '';
   if (consigna.pila) return pilaComoTexto(consigna, hecha.codigo);
+  if (consigna.enlazar) return enlazarComoTexto(hecha.codigo);
   if (!consigna.opciones) return hecha.codigo;
   const opcion = consigna.opciones[Number(hecha.codigo)];
   const capturas = hecha.capturas || {};
@@ -547,8 +549,10 @@ function mostrarLista(deGrupo) {
   $('titulo-serie').textContent = TITULO;
   $('volver').hidden = !deGrupo;
   if (deGrupo) {
-    $('volver').textContent = '← Todas las series';
-    $('volver').href = '#/';
+    // Un grupo de AED vuelve a la pagina de su materia, no a la lista de Programacion.
+    const deAed = grupos.find((g) => g.id === deGrupo)?.materia === 'aed';
+    $('volver').textContent = deAed ? '← Algoritmos y Estructuras de Datos' : '← Todas las series';
+    $('volver').href = deAed ? 'aed.html' : '#/';
   }
   $('pasos').hidden = true;
   $('vista-serie').hidden = true;
@@ -711,8 +715,9 @@ function mostrarConsigna() {
   const esPila = Boolean(consigna?.pila);
   // Una lectura es solo texto: se lee y se sigue.
   const esLectura = Boolean(consigna?.lectura);
-  // Sin editor: se responde eligiendo una opcion o completando una tabla.
-  const sinEditor = esCuestionario || esPila || esLectura;
+  const esEnlazar = Boolean(consigna?.enlazar);
+  // Sin editor: se responde eligiendo una opcion, completando una tabla o enlazando nodos.
+  const sinEditor = esCuestionario || esPila || esEnlazar || esLectura;
   const capturas = termino ? {} : capturasPrevias(serie, actual, avanceVisto);
   // Lo ya resuelto mas lo que esta consigna trae escrito.
   // En una consigna de opciones el codigo es un programa completo, de una sola
@@ -738,6 +743,8 @@ function mostrarConsigna() {
   $('zona-codigo').hidden = sinEditor;
   $('opciones').hidden = !esCuestionario;
   $('pila').hidden = !esPila;
+  $('enlazar').hidden = !esEnlazar;
+  zonaEnlazar = null;
   $('atajo').hidden = sinEditor;
   $('descargar').hidden = !archivosParaBajar(consigna);
   dibujarEjecutar(consigna);
@@ -863,7 +870,11 @@ function mostrarConsigna() {
   if (sinEditor) {
     pintar($('codigo-consigna'), programa);
     if (esCuestionario) dibujarOpciones(consigna, capturas);
-    else dibujarPila(consigna);
+    else if (esEnlazar) {
+      zonaEnlazar = crearZonaEnlazar($('enlazar'), consigna, {
+        alCambiar: () => $('resultado').replaceChildren(),
+      });
+    } else dibujarPila(consigna);
     $('ver-solucion').hidden = true;
     $('ver-paso-a-paso').hidden = true;
     cerrarAvisoPaso();
@@ -2056,12 +2067,15 @@ function dibujarResultado(caja, resultado) {
   caja.appendChild(fila);
 }
 
+let zonaEnlazar = null; // la zona de la consigna actual, si se responde enlazando nodos
+
 function comprobar() {
   const indice = repasando ?? hechas.length;
   const consigna = serie?.consignas[indice];
   const esCuestionario = Boolean(consigna?.opciones);
   const esPila = Boolean(consigna?.pila);
-  if (!consigna || (!esCuestionario && !esPila && $('respuesta').readOnly)) return;
+  const esEnlazar = Boolean(consigna?.enlazar);
+  if (!consigna || (!esCuestionario && !esPila && !esEnlazar && $('respuesta').readOnly)) return;
   pendiente = null;
   // En una de opciones la respuesta es el lugar de la opcion elegida.
   const elegida = esCuestionario ? document.querySelector('#opciones input:checked') : null;
@@ -2069,7 +2083,7 @@ function comprobar() {
     mostrarResultado([mensaje('aviso', 'Elija una de las opciones para comprobar.')]);
     return;
   }
-  const respuesta = esCuestionario ? elegida.value : esPila ? respuestaDePila(consigna) : $('respuesta').value;
+  const respuesta = esCuestionario ? elegida.value : esPila ? respuestaDePila(consigna) : esEnlazar ? zonaEnlazar.respuesta() : $('respuesta').value;
   let r;
   try {
     r = corregirPaso(analizador, serie, indice, avanceMostrado(), respuesta);
@@ -2096,7 +2110,7 @@ function comprobar() {
   }
   ofrecerInforme(consigna, esCuestionario, respuesta, r);
   if (esPila) marcarPila(consigna, r.diagnosticos);
-  else if (!esCuestionario) (conHuecos.activo() ? conHuecos : editor).marcar(r.diagnosticos);
+  else if (!esCuestionario && !esEnlazar) (conHuecos.activo() ? conHuecos : editor).marcar(r.diagnosticos);
 
   // En un cuestionario el mensaje de la opcion va debajo de ella.
   let cajas = r.diagnosticos.map((d) => mensaje(d.nivel, d.mensaje, d.linea, d.bloques));
@@ -2138,6 +2152,7 @@ function comprobar() {
       $('respuesta').readOnly = true;
       for (const radio of document.querySelectorAll('#opciones input')) radio.disabled = true;
       if (esPila) bloquearPila();
+      if (esEnlazar) zonaEnlazar.bloquear();
       $('comprobar').hidden = true;
       // "Ver una solucion" queda: con la respuesta bien, es otra forma de resolver lo mismo.
       $('siguiente').textContent = repasando != null ? 'Volver' : ultima ? 'Terminar' : 'Siguiente';
@@ -2146,7 +2161,7 @@ function comprobar() {
   }
   mostrarResultado(cajas, delaOpcion);
   ofrecerPasoAPaso(r, consigna);
-  if (!esCuestionario && !esPila) registrarPasoComprobado(indice, respuesta, r);
+  if (!esCuestionario && !esPila && !esEnlazar) registrarPasoComprobado(indice, respuesta, r);
 }
 
 // Los mensajes quedan debajo del editor, y con el codigo previo arriba suelen
@@ -2209,7 +2224,7 @@ function ofrecerInforme(consigna, esCuestionario, respuesta, r) {
       MAX_RESPUESTA
     ),
     previo: recortar(
-      esCuestionario || consigna.pila ? programaDeOpciones(serie, indice, avanceVisto) : codigoPrevio(serie, indice, avanceVisto),
+      esCuestionario || consigna.pila || consigna.enlazar ? programaDeOpciones(serie, indice, avanceVisto) : codigoPrevio(serie, indice, avanceVisto),
       MAX_PREVIO
     ),
   };
@@ -2335,7 +2350,7 @@ function siguiente() {
 function verSolucion() {
   const indice = repasando ?? hechas.length;
   const consigna = serie?.consignas[indice];
-  if (!consigna || consigna.opciones || consigna.pila || consigna.lectura) return;
+  if (!consigna || consigna.opciones || consigna.pila || consigna.enlazar || consigna.lectura) return;
   // La referencia nombra las cosas a su manera ("struct Puesto"): solo sirve
   // tal cual si el alumno viene siguiendo las referencias. Si no, se le
   // muestra como ejemplo y la adapta a sus nombres.

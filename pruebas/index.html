@@ -32,6 +32,7 @@
       import { ejecutar } from '../js/simulador.js';
       import { CASOS_DEL_SIMULADOR, resultadoDelSimulador } from './casos-simulador.js';
       import { problemasDeLaTabla } from './casos-pila.js';
+      import * as moduloEnlazar from '../js/enlazar.js';
       import { ejecutar as ejecutarMotor } from '../js/motor/interprete.js';
       import { conteoDeTraza } from '../js/comparar.js';
       import { ajustar as ajustarCurva, PUNTOS as PUNTOS_DEL_GRAFICO } from '../js/comparar-grafico.js';
@@ -164,6 +165,16 @@ import { corregir } from '../js/corrector.js';
               );
               const r = corregirPaso(analizador, s, i, previo, respuestaDeReferencia(consigna));
               anotar(r.correcto, `respuesta correcta de ${consigna.id}`, '');
+              return;
+            }
+
+            // Nodos que se enlazan a mano: lo modelo pasa, y dejar la lista como estaba no.
+            if (consigna.enlazar) {
+              const { estadoInicial } = moduloEnlazar;
+              const r = corregirPaso(analizador, s, i, previo, respuestaDeReferencia(consigna));
+              anotar(r.correcto, `respuesta correcta de ${consigna.id}`, r.diagnosticos.map((d) => d.mensaje).join('\n'));
+              const igual = corregirPaso(analizador, s, i, previo, JSON.stringify(estadoInicial(consigna.enlazar)));
+              anotar(!igual.correcto && igual.diagnosticos[0].codigo === 'SIN_CAMBIOS', `sin cambios en ${consigna.id}`, JSON.stringify(igual.diagnosticos));
               return;
             }
 
@@ -698,6 +709,33 @@ import { corregir } from '../js/corrector.js';
           } catch (e) {
             anotar(false, titulo, e.stack);
           }
+        }
+
+        // Un grupo de AED sin "agrupar" no tiene pantalla propia: su tarjeta en aed.html termina en la lista de Programacion.
+        {
+          const { grupos } = await (await fetch('../consignas/indice.json', { cache: 'no-store' })).json();
+          const sueltos = grupos.filter((g) => g.materia === 'aed' && !g.agrupar).map((g) => g.id);
+          anotar(!sueltos.length, 'los grupos de AED tienen pantalla propia', sueltos.join(', '));
+        }
+
+        // Armar la lista a mano: cada forma de equivocarse tiene su mensaje.
+        {
+          const titulo = 'enlazar: diagnosticos de los nodos';
+          const consigna = { enlazar: { linea: '', antes: [8, 5, 3], queda: [5, 3], disponibles: [1] } };
+          const caso = (e) => moduloEnlazar.corregirEnlazar(consigna, JSON.stringify({ liberados: [], ...e })).diagnosticos.map((d) => d.codigo).join(' ');
+          const problemas = [];
+          for (const [nombre, estado, esperado] of [
+            ['bien', { lista: 5, sig: { 5: 3, 3: null }, puestos: [5, 3], liberados: [8] }, ''],
+            ['sin liberar', { lista: 5, sig: { 8: 5, 5: 3, 3: null }, puestos: [8, 5, 3] }, 'NODO_SIN_LIBERAR'],
+            ['lista sin destino', { sig: { 5: 3, 3: null }, puestos: [5, 3], liberados: [8] }, 'PUNTERO_SIN_ASIGNAR'],
+            ['en circulo', { lista: 5, sig: { 5: 3, 3: 5 }, puestos: [5, 3], liberados: [8] }, 'LISTA_SIN_FIN'],
+            ['libera de mas', { lista: 5, sig: { 5: null }, puestos: [5], liberados: [8, 3] }, 'LIBERADO_DE_MAS'],
+            ['agrega de mas', { lista: 5, sig: { 5: 3, 3: 1, 1: null }, puestos: [5, 3, 1], liberados: [8] }, 'NODO_DE_MAS'],
+            ['otro orden', { lista: 3, sig: { 3: 5, 5: null }, puestos: [5, 3], liberados: [8] }, 'OTRO_ORDEN'],
+          ]) {
+            if (caso(estado) !== esperado) problemas.push(`${nombre}: ${caso(estado)}`);
+          }
+          anotar(!problemas.length, titulo, problemas.join(', '));
         }
 
         // Hay repetidos (AED): B se escribe sin apoyarse en A ni en ciclos anidados, y puede reservar con malloc o con calloc.
