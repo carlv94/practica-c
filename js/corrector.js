@@ -538,6 +538,7 @@ export function corregir(
     if (regla.ejecuta) return reglaEjecuta(regla.ejecuta, modelo);
     if (regla.memoria) return reglaMemoria(regla.memoria, modelo);
     if (regla.sinOtroArreglo) return reglaSinOtroArreglo(modelo);
+    if (regla.mainSinCambios) return reglaMainSinCambios();
     if (regla.sinLlamar) return reglaSinLlamar(regla.sinLlamar, modelo);
     if (regla.sinCiclosAnidados) return reglaSinCiclosAnidados(regla.sinCiclosAnidados, modelo);
     if (regla.intercambia) return reglaIntercambia(regla.intercambia, modelo);
@@ -4631,6 +4632,13 @@ export function corregir(
     const reserva = modelo.llamadas.find((l) => escrito(l) && ['malloc', 'calloc', 'realloc'].includes(l.funcion));
     if (arreglo) error('OTRO_ARREGLO', `La consigna pide hacerlo sin usar otro arreglo, y acá se declara \`${arreglo.nombre}\`.`, arreglo.fila);
     else if (reserva) error('OTRO_ARREGLO', `La consigna pide hacerlo sin usar otro arreglo, y \`${reserva.funcion}\` reserva memoria para uno.`, reserva.fila);
+  }
+
+  // Con "corregir" se edita el programa entero, pero el main de las pruebas tiene que quedar como venia: { "mainSinCambios": true }
+  function reglaMainSinCambios() {
+    const sin = (t) => t.replace(/\s+/g, '');
+    const pedido = consigna.comienza.slice(consigna.comienza.indexOf('int main'));
+    if (!sin(respuesta).includes(sin(pedido))) error('MAIN_CAMBIADO', 'No cambie el `main`: sus pruebas son las que comprueban la función.');
   }
 
   // Lo que escribio el alumno no llama a esa funcion: { "sinLlamar": { "funcion": "...", "mensaje": "..." } }

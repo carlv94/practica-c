@@ -1,0 +1,162 @@
+{
+  "id": "aed-tp2-error",
+  "titulo": "Encontrar el error",
+  "descripcion": "Dos funciones de lista con un error: ver qué pasa en la memoria y corregirlas.",
+  "consignas": [
+    {
+      "id": "aed2-error-primera",
+      "titulo": "a) La primera asignación",
+      "programa": "void insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  *lista = nuevo;\n  nuevo->sig = *lista;\n}",
+      "enunciado": "Esta función tiene que insertar un nodo al inicio, pero tiene un error. Veamos qué hace, una asignación por vez.\n\n`nuevo` ya señala al nodo recién creado, y dentro de la función `*lista` es la variable `lista` de `main`. Haga con los nodos lo que hace la línea de abajo.",
+      "enlazar": {
+        "linea": "*lista = nuevo;",
+        "antes": [
+          5,
+          3
+        ],
+        "nuevo": 8,
+        "cambia": {
+          "lista": 8
+        },
+        "explicacion": "`lista` guardaba la única dirección del nodo con `5`. Al escribirle otra, ya no hay cómo llegar a él ni a los que le siguen."
+      }
+    },
+    {
+      "id": "aed2-error-segunda",
+      "titulo": "a) La segunda asignación",
+      "programa": "void insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  *lista = nuevo;\n  nuevo->sig = *lista;\n}",
+      "enunciado": "Los nodos están como los dejó la línea anterior. Haga ahora lo que hace la siguiente.",
+      "enlazar": {
+        "linea": "nuevo->sig = *lista;",
+        "antes": [
+          5,
+          3
+        ],
+        "nuevo": 8,
+        "ya": {
+          "lista": 8
+        },
+        "cambia": {
+          "8": 8
+        },
+        "explicacion": "`*lista` ya guardaba la dirección del nodo nuevo, así que el nodo queda apuntándose a sí mismo."
+      }
+    },
+    {
+      "id": "aed2-error-insertar",
+      "titulo": "a) Corregir insertarInicio",
+      "en": "archivo",
+      "descarga": "insertar_inicio.c",
+      "enunciado": "Corrija `insertarInicio`. El `main` ya trae las pruebas: no lo cambie.\n\nAntes de tocar nada, puede ver el error con «Paso a paso».",
+      "corregir": true,
+      "comienza": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  *lista = nuevo;\n  nuevo->sig = *lista;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 3);\n  insertarInicio(&lista, 5);\n  insertarInicio(&lista, 8);\n  assert(lista->dato == 8);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 3);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 3);\n  insertarInicio(&lista, 5);\n  insertarInicio(&lista, 8);\n  assert(lista->dato == 8);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 3);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "requiere": [
+        {
+          "mainSinCambios": true
+        },
+        {
+          "memoria": {
+            "siFalla": "Revise cómo queda la lista después de `insertarInicio`.",
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true
+          }
+        }
+      ],
+      "valgrind": true,
+      "celdas": true
+    },
+    {
+      "id": "aed2-error-recorre",
+      "titulo": "Cuánto recorre insertarInicio",
+      "programa": "void insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}",
+      "enunciado": "Con la función ya corregida: en una lista de `n` nodos, ¿cuántos nodos recorre para insertar?",
+      "opciones": [
+        {
+          "texto": "Ninguno: cambia dos punteros, haya los nodos que haya",
+          "correcta": true,
+          "explicacion": "No sigue ningún `sig`: son siempre las mismas sentencias, tenga la lista 3 nodos o un millón. Su orden es `O(1)`."
+        },
+        {
+          "texto": "Los `n`, porque toda la lista queda detrás del nuevo",
+          "codigo": "OPCION_TODOS",
+          "explicacion": "Fíjese cuántas veces se sigue un `sig` para pasar de un nodo a otro."
+        },
+        {
+          "texto": "Uno: el que era el primero",
+          "codigo": "OPCION_UNO",
+          "explicacion": "Mire si la función entra en ese nodo con `->`, o si solo copia su dirección."
+        }
+      ]
+    },
+    {
+      "id": "aed2-error-pasa",
+      "titulo": "b) Qué pasa al eliminar",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid eliminarPrimero(Nodo **lista) {\n  free(*lista);\n  *lista = (*lista)->sig;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 3);\n  insertarInicio(&lista, 5);\n  eliminarPrimero(&lista);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "La función `eliminarPrimero` tiene que quitar el primer nodo. ¿Qué pasa al ejecutar este programa?\n\nDespués de contestar, compruébelo en su computadora con Valgrind y busque `Invalid read`.",
+      "opciones": [
+        {
+          "texto": "La función usa un nodo que ya liberó",
+          "correcta": true,
+          "explicacion": "Después de `free(*lista)` esa memoria ya no es del programa, y `(*lista)->sig` la lee. A veces parece funcionar y a veces falla. Valgrind lo informa como `Invalid read`."
+        },
+        {
+          "texto": "Funciona bien: `free` no borra lo que había",
+          "codigo": "OPCION_BIEN",
+          "explicacion": "Que un dato pueda seguir ahí no significa que se lo pueda usar. Piense de quién es esa memoria después de `free`."
+        },
+        {
+          "texto": "Se pierde el resto de la lista",
+          "codigo": "OPCION_PIERDE",
+          "explicacion": "Fíjese qué intenta guardar la segunda línea en `*lista`, y de dónde lo saca."
+        },
+        {
+          "texto": "`free(*lista)` libera la lista entera",
+          "codigo": "OPCION_ENTERA",
+          "explicacion": "`free` recibe una sola dirección. Mire a qué señala `*lista`."
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid eliminarPrimero(Nodo **lista) {\n  free(*lista);\n  *lista = (*lista)->sig;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 3);\n  insertarInicio(&lista, 5);\n  eliminarPrimero(&lista);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+        "guia": "Avance dentro de `eliminarPrimero`: después de `free` el bloque queda liberado, y la línea siguiente intenta leer de él."
+      },
+      "descarga": "eliminar_primero.c",
+      "valgrind": true,
+      "celdas": true
+    },
+    {
+      "id": "aed2-error-eliminar",
+      "titulo": "b) Corregir eliminarPrimero",
+      "en": "archivo",
+      "descarga": "eliminar_primero_corregido.c",
+      "enunciado": "Corrija `eliminarPrimero`. El `main` ya trae las pruebas: no lo cambie.",
+      "corregir": true,
+      "comienza": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid eliminarPrimero(Nodo **lista) {\n  free(*lista);\n  *lista = (*lista)->sig;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 3);\n  insertarInicio(&lista, 5);\n  eliminarPrimero(&lista);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid eliminarPrimero(Nodo **lista) {\n  Nodo *sig = (*lista)->sig;\n\n  free(*lista);\n  *lista = sig;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 3);\n  insertarInicio(&lista, 5);\n  eliminarPrimero(&lista);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "requiere": [
+        {
+          "mainSinCambios": true
+        },
+        {
+          "memoria": {
+            "siFalla": "Revise cómo queda la lista después de `eliminarPrimero`.",
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true
+          }
+        }
+      ],
+      "valgrind": true,
+      "celdas": true
+    }
+  ]
+}

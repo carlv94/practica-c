@@ -97,7 +97,7 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
     ejecuciones.push({ caso, resultado: r });
     if (r.error) {
       // Una prueba que ya venia escrita no se revisa: lo que hay que mirar es el codigo del alumno.
-      const dada = r.error.codigo === 'ASERCION_FALLIDA' && !sinEspacios(escrito ?? respuesta).includes(sinEspacios(r.error.datos?.condicion ?? ''));
+      const dada = r.error.codigo === 'ASERCION_FALLIDA' && Boolean(regla.siFalla || !sinEspacios(escrito ?? respuesta).includes(sinEspacios(r.error.datos?.condicion ?? '')));
       const m = mensajeDeError(dada ? { ...r.error, datos: { ...r.error.datos, dada: regla.siFalla || true } } : r.error, con);
       diag(m.nivel, m.codigo, m.mensaje, r.error.fila);
       return resultado(true);

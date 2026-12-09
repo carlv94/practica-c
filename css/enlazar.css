@@ -14,13 +14,13 @@
 .enlazar-nombre { position: absolute; bottom: 100%; font: 0.8em monospace; }
 .enlazar-nodo { display: flex; position: relative; }
 #enlazar .enlazar-puntero,
-#enlazar .enlazar-dato,
-#enlazar .enlazar-nulo {
+#enlazar .enlazar-dato {
   height: 44px; min-width: 36px; padding: 0 6px; border: 2px solid rgba(127, 127, 127, 0.8); border-radius: 0;
   background: transparent; color: inherit; font: bold 1em monospace; cursor: pointer;
 }
 #enlazar .enlazar-nodo .enlazar-puntero { border-left-width: 0; }
-#enlazar .enlazar-nulo { border-style: dashed; font-weight: normal; font-size: 0.85em; }
+#enlazar .enlazar-puntero.es-nulo { font-size: 0.7em; font-weight: normal; }
+#enlazar .enlazar-libre.enlazar-nulo { border-style: dashed; font-weight: normal; font-size: 0.85em; }
 #enlazar .enlazar-puntero.elegido { border-color: #e3a008; background: rgba(227, 160, 8, 0.28); }
 #enlazar .enlazar-quitar {
   position: absolute; top: -13px; right: -11px; width: 22px; height: 22px; min-width: 0; padding: 0;
@@ -40,7 +40,11 @@
   .enlazar-fila { gap: 14px; }
   .enlazar-nuevos { padding-left: 38px; }
   #enlazar .enlazar-puntero,
-  #enlazar .enlazar-dato,
-  #enlazar .enlazar-nulo { min-width: 28px; padding: 0 3px; }
-  #enlazar .enlazar-nulo { font-size: 0.75em; }
+  #enlazar .enlazar-dato { min-width: 28px; padding: 0 3px; }
+  #enlazar .enlazar-puntero.es-nulo { font-size: 0.6em; }
 }
+
+/* La variable "nuevo", en la fila de abajo */
+.enlazar-nuevos.con-variable { padding-left: 0; }
+#enlazar .enlazar-fijo { cursor: default; opacity: 0.85; }
+#enlazar .enlazar-nodo.perdido button:not(.enlazar-quitar) { border-color: #e5534b; background: rgba(229, 83, 75, 0.18); }

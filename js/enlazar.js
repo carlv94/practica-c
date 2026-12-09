@@ -8,19 +8,40 @@
 //     "disponibles": [8, 3]  // nodos que se pueden traer
 //   }
 //
+// Con "cambia" se pide UNA asignacion y se compara cada puntero, aunque lo que quede no sea una lista sana:
+//     "nuevo": 8,             // la variable nuevo y su nodo, recien creado (sig en NULL)
+//     "ya": { "lista": 8 },   // lo que las lineas anteriores ya cambiaron
+//     "cambia": { "8": 8 },   // lo que hace esta: "lista" o el dato de un nodo (su sig), y a donde queda
+//     "explicacion": "..."    // opcional, al acertar
+//
 // Cada nodo se nombra por su dato (no se repiten). La respuesta es un JSON:
 //   { "lista": 8, "sig": { "8": 5, "5": null }, "puestos": [5, 8], "liberados": [] }
 // null es NULL; un puntero sin destino no figura.
 
 const codigo = (v) => '`' + v + '`';
 
-export function estadoInicial({ antes }) {
-  const sig = {};
-  antes.forEach((dato, i) => (sig[dato] = i + 1 < antes.length ? antes[i + 1] : null));
-  return { lista: antes.length ? antes[0] : null, sig, puestos: [...antes], liberados: [] };
+function aplicar(e, cambios = {}) {
+  for (const [quien, hacia] of Object.entries(cambios)) {
+    if (quien === 'lista') e.lista = hacia;
+    else e.sig[quien] = hacia;
+  }
+  return e;
 }
 
-export function respuestaEnlazar({ antes, queda }) {
+export function estadoInicial({ antes, nuevo, ya }) {
+  const sig = {};
+  antes.forEach((dato, i) => (sig[dato] = i + 1 < antes.length ? antes[i + 1] : null));
+  const e = { lista: antes.length ? antes[0] : null, sig, puestos: [...antes], liberados: [] };
+  if (nuevo !== undefined) {
+    e.puestos.push(nuevo);
+    e.sig[nuevo] = null;
+  }
+  return aplicar(e, ya);
+}
+
+export function respuestaEnlazar(datos) {
+  if (datos.cambia) return JSON.stringify(aplicar(estadoInicial(datos), datos.cambia));
+  const { antes, queda } = datos;
   const e = estadoInicial({ antes: queda });
   e.liberados = antes.filter((d) => !queda.includes(d));
   return JSON.stringify(e);
@@ -33,7 +54,7 @@ function recorrer(e) {
   let desde = null; // el nodo cuyo sig se siguio ultimo; null es "lista"
   while (actual !== null) {
     if (actual === undefined) return { datos, fin: 'suelto', desde };
-    if (datos.includes(actual)) return { datos, fin: 'vuelta' };
+    if (datos.includes(actual)) return { datos, fin: 'vuelta', vuelve: actual };
     datos.push(actual);
     desde = actual;
     actual = e.sig[actual];
@@ -66,17 +87,38 @@ function problema(datos, e) {
   return null;
 }
 
+// Una sola asignacion: puntero por puntero.
+function problemaExacto(datos, e) {
+  const antes = estadoInicial(datos);
+  const queda = aplicar(estadoInicial(datos), datos.cambia);
+  const punteros = ['lista', ...queda.puestos];
+  const valor = (estado, p) => (p === 'lista' ? estado.lista : estado.sig[p]);
+  const nombre = (p) => (p === 'lista' ? codigo('lista') : p === datos.nuevo ? codigo('nuevo->sig') : `el ${codigo('sig')} del nodo con ${codigo(p)}`);
+  const mal = punteros.filter((p) => valor(e, p) !== valor(queda, p));
+  if (!mal.length) return null;
+  if (punteros.every((p) => valor(e, p) === valor(antes, p))) return ['SIN_CAMBIOS', 'Nada cambió: esta línea modifica un puntero.'];
+  const deMas = mal.find((p) => valor(queda, p) === valor(antes, p));
+  if (deMas !== undefined) return ['PUNTERO_DE_MAS', `Esta línea no modifica ${nombre(deMas)}.`];
+  return ['OTRO_DESTINO', `Revise a dónde queda apuntando ${nombre(mal[0])}: es la dirección que guarda lo que está a la derecha del ${codigo('=')}.`];
+}
+
 export function corregirEnlazar(consigna, respuesta) {
-  const p = problema(consigna.enlazar, JSON.parse(respuesta));
+  const datos = consigna.enlazar;
+  const p = (datos.cambia ? problemaExacto : problema)(datos, JSON.parse(respuesta));
+  const diagnostico = (nivel, codigo, mensaje) => ({ nivel, codigo, mensaje, linea: null });
   return {
     correcto: !p,
     mejorable: false,
-    diagnosticos: p ? [{ nivel: 'error', codigo: p[0], mensaje: p[1], linea: null }] : [],
+    diagnosticos: p ? [diagnostico('error', ...p)] : datos.explicacion ? [diagnostico('nota', 'EXPLICACION', datos.explicacion)] : [],
     capturas: {},
   };
 }
 
-export const enlazarComoTexto = (respuesta) => '// Quedó: lista → ' + enFlechas(recorrer(JSON.parse(respuesta)).datos);
+export function enlazarComoTexto(respuesta) {
+  const camino = recorrer(JSON.parse(respuesta));
+  const fin = camino.fin === 'vuelta' ? [...camino.datos, `vuelve a ${camino.vuelve}`].join(' → ') : enFlechas(camino.datos);
+  return '// Quedó: lista → ' + fin;
+}
 
 // ---- la zona -------------------------------------------------------------------
 
@@ -99,7 +141,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 // Arma la zona dentro de "caja". "alCambiar" avisa que se toco algo (para borrar el mensaje anterior).
 export function crearZonaEnlazar(caja, consigna, { alCambiar = () => {} } = {}) {
   const datos = consigna.enlazar;
-  const seLibera = datos.antes.some((d) => !datos.queda.includes(d));
+  const seLibera = Boolean(datos.queda) && datos.antes.some((d) => !datos.queda.includes(d));
+  const conNuevo = datos.nuevo !== undefined;
   let estado = estadoInicial(datos);
   let origen; // el puntero elegido: 'lista' o el dato de un nodo; undefined si no hay
   let liberando = false;
@@ -166,7 +209,8 @@ export function crearZonaEnlazar(caja, consigna, { alCambiar = () => {} } = {}) 
   const elegirPuntero = (quien) => cambiar(() => (origen = origen === quien ? undefined : quien));
 
   function puntero(quien, tiene, rotulo) {
-    const b = boton('enlazar-puntero', tiene === undefined ? '?' : '', rotulo);
+    // Un puntero en NULL lo dice en su casilla (sin flecha); uno sin destino muestra "?".
+    const b = boton('enlazar-puntero' + (tiene === null ? ' es-nulo' : ''), tiene === undefined ? '?' : tiene === null ? 'NULL' : '', rotulo);
     b.dataset.puntero = quien;
     if (origen === quien) b.classList.add('elegido');
     b.setAttribute('aria-pressed', String(origen === quien));
@@ -206,7 +250,7 @@ export function crearZonaEnlazar(caja, consigna, { alCambiar = () => {} } = {}) 
       else elegirPuntero(dato);
     };
     n.append(cuerpo, sig);
-    if (!datos.antes.includes(dato) && !bloqueada) {
+    if (!datos.antes.includes(dato) && dato !== datos.nuevo && !bloqueada) {
       const quitar = boton('enlazar-quitar', '×', `Devolver el nodo con ${dato} a los disponibles`);
       quitar.onclick = () => devolver(dato);
       n.append(quitar);
@@ -222,17 +266,32 @@ export function crearZonaEnlazar(caja, consigna, { alCambiar = () => {} } = {}) 
       if (!liberando) elegirPuntero('lista');
     };
     variable.append(nodo('span', 'enlazar-nombre', 'lista'), p);
-    const nulo = boton('enlazar-nulo', 'NULL');
+    const enLaLista = datos.antes.filter((d) => estado.puestos.includes(d));
+    filaLista.replaceChildren(variable, ...enLaLista.map(cajaDeNodo));
+    const nuevos = estado.puestos.filter((d) => !datos.antes.includes(d)).map(cajaDeNodo);
+    if (conNuevo) {
+      // La variable "nuevo" ya viene puesta: se la puede tocar como destino (la direccion que guarda), no cambiarla.
+      const v = nodo('div', 'enlazar-variable');
+      const fijo = boton('enlazar-puntero enlazar-fijo', '', 'Variable nuevo');
+      fijo.dataset.puntero = 'nuevo';
+      fijo.onclick = () => apuntarA(datos.nuevo);
+      comoDestino(fijo, datos.nuevo);
+      v.append(nodo('span', 'enlazar-nombre', 'nuevo'), fijo);
+      nuevos.unshift(v);
+    }
+    filaNuevos.classList.toggle('con-variable', conNuevo);
+    filaNuevos.replaceChildren(...nuevos);
+
+    const libres = (datos.disponibles || []).filter((d) => !estado.puestos.includes(d));
+    // NULL siempre esta: es un destino posible, y no se gasta.
+    const nulo = boton('enlazar-libre enlazar-nulo', 'NULL', 'Apuntar a NULL');
     nulo.dataset.nulo = '';
+    nulo.disabled = bloqueada;
     nulo.onclick = () => apuntarA(null);
     comoDestino(nulo, null);
-    const enLaLista = datos.antes.filter((d) => estado.puestos.includes(d));
-    filaLista.replaceChildren(variable, ...enLaLista.map(cajaDeNodo), nulo);
-    filaNuevos.replaceChildren(...estado.puestos.filter((d) => !datos.antes.includes(d)).map(cajaDeNodo));
-
-    const libres = datos.disponibles.filter((d) => !estado.puestos.includes(d));
     disponibles.replaceChildren(
-      nodo('span', 'enlazar-rotulo', 'Nodos disponibles:'),
+      nodo('span', 'enlazar-rotulo', datos.disponibles?.length ? 'Nodos disponibles:' : 'Apuntar a:'),
+      nulo,
       ...libres.map((dato) => {
         const b = boton('enlazar-libre', String(dato), `Traer el nodo con ${dato}`);
         b.disabled = bloqueada;
@@ -272,12 +331,17 @@ export function crearZonaEnlazar(caja, consigna, { alCambiar = () => {} } = {}) 
     const dibujar = (quien, hacia) => {
       if (hacia === undefined) return;
       const desde = contenido.querySelector(`[data-puntero="${quien}"]`);
-      const meta = contenido.querySelector(hacia === null ? '[data-nulo]' : `[data-nodo="${hacia}"]`);
-      if (!desde || !meta) return;
+      const meta = contenido.querySelector(`[data-nodo="${hacia}"]`);
+      if (hacia === null || !desde || !meta) return;
       const a = medir(desde);
       const b = medir(meta);
       let d;
-      if (Math.abs(a.cy - b.cy) < 12) {
+      if (quien === hacia) {
+        // a si mismo: un lazo ancho que entra por el lado del dato, para que no se confunda con otra flecha
+        const alto = b.y - 28;
+        const x = b.x + b.w * 0.2;
+        d = `M ${a.cx} ${a.cy} C ${a.cx + 14} ${alto}, ${x - 14} ${alto}, ${x} ${b.y - 1}`;
+      } else if (Math.abs(a.cy - b.cy) < 12) {
         const hueco = b.x - (a.x + a.w);
         if (hueco >= 0 && hueco < 40) d = `M ${a.cx} ${a.cy} L ${b.x - 1} ${a.cy}`;
         else {
@@ -296,6 +360,7 @@ export function crearZonaEnlazar(caja, consigna, { alCambiar = () => {} } = {}) 
       flechas.append(camino);
     };
     dibujar('lista', estado.lista);
+    if (conNuevo) dibujar('nuevo', datos.nuevo);
     for (const dato of estado.puestos) dibujar(dato, estado.sig[dato]);
   }
 
@@ -327,6 +392,21 @@ export function crearZonaEnlazar(caja, consigna, { alCambiar = () => {} } = {}) 
       origen = undefined;
       liberando = false;
       pintar();
+      marcarPerdidos();
     },
   };
+
+  // Ya resuelta: los nodos a los que no se llega desde ninguna variable.
+  function marcarPerdidos() {
+    const alcanzados = new Set();
+    for (let actual of [estado.lista, datos.nuevo]) {
+      while (actual !== null && actual !== undefined && !alcanzados.has(actual)) {
+        alcanzados.add(actual);
+        actual = estado.sig[actual];
+      }
+    }
+    const perdidos = estado.puestos.filter((d) => !alcanzados.has(d));
+    for (const d of perdidos) contenido.querySelector(`[data-nodo="${d}"]`)?.classList.add('perdido');
+    if (perdidos.length) ayuda.textContent = 'En rojo, los nodos perdidos: ninguna variable permite llegar a ellos.';
+  }
 }

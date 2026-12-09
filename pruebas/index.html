@@ -738,6 +738,27 @@ import { corregir } from '../js/corrector.js';
           anotar(!problemas.length, titulo, problemas.join(', '));
         }
 
+        // Encontrar el error (AED TP2): el programa con el error no pasa, y tampoco cambiar las pruebas.
+        {
+          const titulo = 'aed-tp2-error: los programas con error y el main intocable';
+          try {
+            const { corregirPaso, inicio } = await import('../js/serie.js');
+            const serieE = await (await fetch('../consignas/aed-tp2-error.json', { cache: 'no-store' })).json();
+            const problemas = [];
+            for (const [i, c] of serieE.consignas.entries()) {
+              if (!c.corregir) continue;
+              const codigos = (texto) => corregirPaso(analizador, serieE, i, inicio(), texto).diagnosticos.map((d) => d.codigo).join(' ');
+              const esperado = c.id === 'aed2-error-insertar' ? 'ASERCION_FALLIDA' : 'USO_DE_MEMORIA_LIBERADA';
+              if (codigos(c.comienza) !== esperado) problemas.push(`${c.id} sin corregir: ${codigos(c.comienza)}`);
+              const trampa = c.referencia.replace(/  assert\(lista->[^\n]*\n/, '');
+              if (codigos(trampa) !== 'MAIN_CAMBIADO') problemas.push(`${c.id} sin una prueba: ${codigos(trampa)}`);
+            }
+            anotar(!problemas.length, titulo, problemas.join(', '));
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
         // Hay repetidos (AED): B se escribe sin apoyarse en A ni en ciclos anidados, y puede reservar con malloc o con calloc.
         {
           const titulo = 'aed-tp1-decidir: errores de hayRepetidosB';
