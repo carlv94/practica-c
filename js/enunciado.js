@@ -440,6 +440,10 @@ export function bloquesDeEnunciado(enunciado) {
 // pagina la muestra como un enlace "consigna 23.3", con el numero que tenga ahora.
 export const REFERENCIA_A_CONSIGNA = /\[\[([\w-]+)#([\w-]+)\]\]/g;
 
+// Una referencia a un grupo entero se escribe [[grupo:id-del-grupo]]: se ve como
+// "grupo «Su título»", con un enlace a la pantalla del grupo.
+export const REFERENCIA_A_GRUPO = /\[\[grupo:([\w-]+)\]\]/g;
+
 // Donde esta una consigna: { serie, indice } (indice desde 0), o null si no existe.
 export function lugarDeConsigna(series, idSerie, idConsigna) {
   const serie = series.find((s) => s.id === idSerie);
@@ -449,14 +453,22 @@ export function lugarDeConsigna(series, idSerie, idConsigna) {
 
 // Lo que esta mal en las referencias de las series: una que no apunta a nada, o una
 // serie visible que lleva a una oculta (el alumno no la ve). "ocultas" tiene los ids.
-export function problemasDeReferencias(series, ocultas = new Set()) {
+// "grupos" ([{ id, oculto }]), si viene, tambien controla las referencias a un grupo.
+export function problemasDeReferencias(series, ocultas = new Set(), grupos = null) {
   const problemas = [];
   for (const s of series) {
     for (const c of s.consignas) {
-      for (const m of JSON.stringify(c).matchAll(REFERENCIA_A_CONSIGNA)) {
+      const texto = JSON.stringify(c);
+      for (const m of texto.matchAll(REFERENCIA_A_CONSIGNA)) {
         const destino = lugarDeConsigna(series, m[1], m[2]);
         if (!destino) problemas.push(`${c.id}: ${m[0]} no apunta a ninguna consigna`);
         else if (!ocultas.has(s.id) && ocultas.has(destino.serie.id)) problemas.push(`${c.id}: ${m[0]} lleva a una serie oculta`);
+      }
+      if (!grupos) continue;
+      for (const m of texto.matchAll(REFERENCIA_A_GRUPO)) {
+        const grupo = grupos.find((g) => g.id === m[1]);
+        if (!grupo) problemas.push(`${c.id}: ${m[0]} no apunta a ningun grupo`);
+        else if (!ocultas.has(s.id) && grupo.oculto) problemas.push(`${c.id}: ${m[0]} lleva a un grupo oculto`);
       }
     }
   }

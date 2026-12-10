@@ -350,8 +350,14 @@ import { corregir } from '../js/corrector.js';
         }
 
         {
-          const problemas = problemasDeReferencias(todas, idsOcultos);
+          const problemas = problemasDeReferencias(todas, idsOcultos, indice.grupos.map((g) => ({ id: g.id, oculto: !!g.oculto })));
           anotar(!problemas.length, 'referencias entre consignas: apuntan a algo que existe', problemas.join('\n'));
+          const aGrupos = problemasDeReferencias(
+            [{ id: 'a', consignas: [{ id: 'x', enunciado: 'ver [[grupo:g1]], [[grupo:nada]] y [[grupo:g2]]' }] }],
+            new Set(),
+            [{ id: 'g1', oculto: false }, { id: 'g2', oculto: true }]
+          );
+          anotar(aGrupos.length === 2 && /grupo:nada/.test(aGrupos[0]) && /oculto/.test(aGrupos[1]), 'referencias a un grupo: se avisan las que no existen y las que llevan a uno oculto', JSON.stringify(aGrupos));
           const prueba = problemasDeReferencias(
             [{ id: 'a', consignas: [{ id: 'x', enunciado: 'ver [[b#y]] y [[b#nada]] y [[c#z]]' }] }, { id: 'b', consignas: [{ id: 'y' }] }, { id: 'c', consignas: [{ id: 'z' }] }],
             new Set(['c'])
@@ -740,15 +746,15 @@ import { corregir } from '../js/corrector.js';
 
         // Encontrar el error (AED TP2): el programa con el error no pasa, y tampoco cambiar las pruebas.
         {
-          const titulo = 'aed-tp2-error: los programas con error y el main intocable';
+          const titulo = 'aed-tp5-error: los programas con error y el main intocable';
           try {
             const { corregirPaso, inicio } = await import('../js/serie.js');
-            const serieE = await (await fetch('../consignas/aed-tp2-error.json', { cache: 'no-store' })).json();
+            const serieE = await (await fetch('../consignas/aed-tp5-error.json', { cache: 'no-store' })).json();
             const problemas = [];
             for (const [i, c] of serieE.consignas.entries()) {
               if (!c.corregir) continue;
               const codigos = (texto) => corregirPaso(analizador, serieE, i, inicio(), texto).diagnosticos.map((d) => d.codigo).join(' ');
-              const esperado = c.id === 'aed2-error-insertar' ? 'ASERCION_FALLIDA' : 'USO_DE_MEMORIA_LIBERADA';
+              const esperado = c.id === 'aed5-error-insertar' ? 'ASERCION_FALLIDA' : 'USO_DE_MEMORIA_LIBERADA';
               if (codigos(c.comienza) !== esperado) problemas.push(`${c.id} sin corregir: ${codigos(c.comienza)}`);
               const trampa = c.referencia.replace(/  assert\(lista->[^\n]*\n/, '');
               if (codigos(trampa) !== 'MAIN_CAMBIADO') problemas.push(`${c.id} sin una prueba: ${codigos(trampa)}`);
@@ -2800,6 +2806,7 @@ import { corregir } from '../js/corrector.js';
               (caso.notas == null || notas.join() === [...caso.notas].sort().join()) &&
               (caso.sinVerificar == null || Boolean(r.sinVerificar) === caso.sinVerificar) &&
               (caso.dice || []).every((t) => r.diagnosticos.some((d) => d.mensaje.includes(t))) &&
+              (caso.noDice || []).every((t) => !r.diagnosticos.some((d) => d.mensaje.includes(t))) &&
               (caso.bloques == null ||
                 r.diagnosticos.some((d) => d.bloques && d.bloques.map((b) => b.lineas.join("\n")).join("|") === caso.bloques.join("|")));
             anotar(

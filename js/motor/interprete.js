@@ -2348,6 +2348,14 @@ class Interprete {
       copiar(copia, valor.v);
       resultado = { t: f.tipoRetorno, v: copia };
     } else resultado = this.convertir(valor, f.tipoRetorno);
+    // La llamada de mas afuera de una recursion que devuelve un valor (la que llamo main, o la funcion que la prepara): antes de volver,
+    // la traza se detiene en la llave de cierre, con su caja todavia en la pila. Ahi el trazado muestra la tabla terminada, con la vuelta
+    // de quien la llamo, antes de que vuelva la figura (ver el reproductor: la fila de main vuelve en "cierre").
+    if (registro && registro.llamador && registro.ida && !resultado.sinValor && resultado.t.k !== 'void' && resultado.t.k !== 'struct' && this.opciones.traza && !this.conteo && this.traza.length < MAX_TRAZA) {
+      // (sin "retorno": lo que devuelve ya se anuncio en el paso anterior, el del return)
+      registro.cierre = this.traza.length;
+      this.traza.push(fotografia(this, f.cuerpo.endPosition.row + 1));
+    }
     // Una funcion que esta en la cadena de quienes llaman a una recursion (ver abrirRegistro): lo que devolvio y cuando termino.
     for (const e of marco.cadenas || []) {
       e.valor = resultado && !resultado.sinValor && resultado.t.k !== 'void' ? textoDeValor(resultado) : null;

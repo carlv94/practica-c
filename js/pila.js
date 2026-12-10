@@ -14,6 +14,12 @@
 // Una fila puede traer "dadas": ["ida"] para las celdas que vienen escritas solo en ella, y
 // "ejemplo": true para marcarla como un modelo resuelto (se ve una etiqueta "ejemplo").
 //
+// Con "agregarFilas": true el alumno escribe tambien la llamada de cada fila y agrega las
+// filas que hagan falta: la tabla empieza solo con las primeras filas que traen la llamada
+// en sus "dadas" (["llamada", "ida"] en main, ["llamada"] en la primera llamada, como pista).
+// Asi la tabla no dice cuantas llamadas hay. La respuesta lleva entonces "llamadas": [...],
+// una por fila, ademas de las celdas.
+//
 // Los tipos de columna: "llamada" y "cuenta" se escriben como expresiones, que se
 // comparan por su estructura (no por el resultado): los operandos van en el orden del
 // codigo; "texto" es lo que muestra el programa y se compara sin los espacios.
@@ -200,7 +206,21 @@ function conArgumentosCalculados(n) {
 const sinEspacios = (t) => String(t ?? '').replace(/\s+/g, '');
 const esDada = (pila, fila, columna) => (pila.dadas || []).includes(columna.id) || (fila.dadas || []).includes(columna.id);
 
-// Corrige la tabla. Cada error lleva la celda ({ fila, columna }) para marcarla.
+// Las filas con que empieza una tabla con "agregarFilas": las primeras que traen su llamada escrita.
+export function filasIniciales(pila) {
+  if (!pila.agregarFilas) return pila.filas.length;
+  let n = 0;
+  while (n < pila.filas.length && (pila.filas[n].dadas || []).includes('llamada')) n++;
+  return Math.max(n, 1);
+}
+
+const llamadaDada = (pila, fila) => !pila.agregarFilas || (fila.dadas || []).includes('llamada');
+
+// Corrige la tabla y avisa SOLO el primer problema, en el orden en que se ejecuta: bajando por las filas, la llamada y la ida de
+// cada una (con "agregarFilas", despues si faltan o sobran filas); despues las vueltas, subiendo desde la ultima fila hasta main;
+// al final, lo que muestra el programa. (Con todos los errores a la vez, uno en la primera llamada arrastra al resto y no se sabe
+// por donde empezar.) Una celda vacia es un problema mas, en su lugar. El error lleva la celda ({ fila, columna }) para marcarla;
+// la columna de la llamada es la -1.
 export function corregirPila(consigna, respuesta) {
   const pila = consigna.pila;
   let dada = null;
@@ -210,96 +230,140 @@ export function corregirPila(consigna, respuesta) {
     dada = null;
   }
   const celdas = Array.isArray(dada?.celdas) ? dada.celdas : [];
-  const diagnosticos = [];
-  const error = (codigo, mensaje, celda) => diagnosticos.push({ nivel: 'error', codigo, mensaje, linea: null, celda });
+  const llamadas = Array.isArray(dada?.llamadas) ? dada.llamadas : [];
   const con = (pista) => (pista ? ` ${pista}` : '');
-  let vacias = 0;
+  // Con "agregarFilas" se revisan las filas que escribio que tienen una de la tabla; las de mas se avisan aparte.
+  const escritas = pila.agregarFilas ? Math.max(celdas.length, filasIniciales(pila)) : pila.filas.length;
+  const filas = pila.filas.slice(0, escritas);
+  // (la vuelta: las cuentas y lo que muestra cada llamada hasta terminar; se completan de abajo hacia arriba)
+  const deVuelta = (columna) => columna.tipo === 'cuenta' || Boolean(columna.total);
+  const problema = (codigo, mensaje, celda = null) => ({ codigo, mensaje, celda });
+  const vacia = (que, celda) => ({ vacia: true, codigo: 'PILA_CELDA_VACIA', que, celda });
 
-  pila.filas.forEach((fila, i) => {
+  // La llamada de una fila, si la escribe el alumno: se compara como la ida (los argumentos ya calculados).
+  const llamadaDeFila = (i) => {
+    const fila = filas[i];
+    if (llamadaDada(pila, fila)) return null;
+    const escrito = String(llamadas[i] ?? '').trim();
+    const donde = { fila: i, columna: -1 };
+    if (!escrito) return vacia(`la llamada de la fila ${i + 1}`, donde);
+    const suyo = analizar(escrito);
+    const buscado = analizar(fila.llamada);
+    if (!suyo) return problema('PILA_EXPRESION_ILEGIBLE', `No pude leer la llamada de la fila ${i + 1}: revise que esté completa.`, donde);
+    if (iguales(suyo, buscado)) return null;
+    if (iguales(conArgumentosCalculados(suyo), buscado)) {
+      return problema('PILA_ARGUMENTO_SIN_CALCULAR', `En la llamada de la fila ${i + 1} los argumentos van ya calculados, con su valor.`, donde);
+    }
+    return problema('PILA_LLAMADA_INCORRECTA', `La llamada de la fila ${i + 1} no es esa: es la que quedó esperando en la ida de la fila de arriba.`, donde);
+  };
+  // Como se nombra una fila en los mensajes: por su llamada, si la escribio bien (o venia escrita); si no, por su numero.
+  const nombres = filas.map((fila, i) => (llamadaDeFila(i) ? `la fila ${i + 1}` : `\`${fila.llamada}\``));
+
+  const celda = (i, j) => {
+    const fila = filas[i];
+    const columna = pila.columnas[j];
+    if (esDada(pila, fila, columna)) return null;
+    const escrito = String(celdas[i]?.[j] ?? '').trim();
+    const donde = { fila: i, columna: j };
+    const llamada = nombres[i];
+    const cuenta = columna.tipo === 'cuenta';
+    const nombre = cuenta ? 'la vuelta' : columna.tipo === 'texto' ? `«${columna.titulo}»` : 'la ida';
+    if (!escrito) return vacia(`${nombre} de ${llamada}`, donde);
+    const pista = con(pila.pistas?.[columna.id]);
+    const esperado = fila[columna.id];
+    if (columna.tipo === 'texto') {
+      if (sinEspacios(escrito) === sinEspacios(esperado)) return null;
+      // En la columna "total" lo habitual es dejar afuera lo que muestran las llamadas de abajo.
+      const incompleto = columna.total && sinEspacios(esperado).includes(sinEspacios(escrito));
+      return problema(
+        incompleto ? 'PILA_TOTAL_INCOMPLETO' : 'PILA_TEXTO_INCORRECTO',
+        incompleto
+          ? `Lo que escribió para ${llamada} en «${columna.titulo}» está incompleto: ahí va todo lo que muestra esa llamada hasta terminar, contando lo que muestran las llamadas de abajo.${pista}`
+          : `Lo que escribió para ${llamada} en «${columna.titulo}» no es lo que muestra el programa.${pista}`,
+        donde
+      );
+    }
+    const suyo = analizar(escrito);
+    if (!suyo) return problema('PILA_EXPRESION_ILEGIBLE', `No pude leer lo que escribió en ${nombre} de ${llamada}: revise que la expresión esté completa.`, donde);
+    const buscado = analizar(esperado);
+    if (iguales(suyo, buscado)) return null;
+    if (cuenta && suyo.t === 'num' && buscado.t !== 'num') {
+      return problema('PILA_VUELTA_SIN_CUENTA', `La vuelta de ${llamada} es una cuenta con lo que devolvió la llamada de abajo: escribir solo el resultado no alcanza.${pista}`, donde);
+    }
+    if (!cuenta && iguales(conArgumentosCalculados(suyo), buscado)) {
+      return problema('PILA_ARGUMENTO_SIN_CALCULAR', `En la ida de ${llamada} el argumento de la llamada hay que escribirlo ya calculado, con su valor.${pista}`, donde);
+    }
+    if (iguales(canonica(suyo), canonica(buscado))) {
+      return problema('PILA_ORDEN_DISTINTO', `En ${nombre} de ${llamada} los operandos van en el mismo orden que en el código, y acá están en otro.${pista}`, donde);
+    }
+    return problema(cuenta ? 'PILA_VUELTA_INCORRECTA' : 'PILA_IDA_INCORRECTA', `${cuenta ? 'La vuelta' : 'La ida'} de ${llamada} no es esa.${pista}`, donde);
+  };
+
+  const cantidadDeFilas = () => {
+    if (!pila.agregarFilas) return null;
+    const n = celdas.length;
+    const m = pila.filas.length;
+    if (n < m) return problema('PILA_FALTAN_FILAS', 'Faltan filas: la llamada de la última fila todavía llama a otra. Agregue una fila por cada llamada que queda esperando.');
+    if (n > m) {
+      return problema(
+        'PILA_SOBRAN_FILAS',
+        n - m === 1 ? `Sobra la fila ${m + 1}: la llamada de la fila ${m} ya no llama a otra.` : `Sobran las filas desde la ${m + 1}: la llamada de la fila ${m} ya no llama a otra.`,
+        { fila: m, columna: -1 }
+      );
+    }
+    return null;
+  };
+
+  const salida = () => {
+    if (!pila.salida) return null;
+    const escrito = String(dada?.salida ?? '').trim();
+    if (!escrito) return vacia('lo que muestra el programa en total', { salida: true });
+    if (sinEspacios(escrito) === sinEspacios(pila.salida.esperada)) return null;
+    return problema('PILA_SALIDA_INCORRECTA', `Lo que muestra el programa en total no es eso.${con(pila.salida.pista)}`, { salida: true });
+  };
+
+  // El orden de la ejecucion.
+  const revisiones = [];
+  filas.forEach((_, i) => {
+    revisiones.push(() => llamadaDeFila(i));
     pila.columnas.forEach((columna, j) => {
-      if (esDada(pila, fila, columna)) return;
-      const escrito = String(celdas[i]?.[j] ?? '').trim();
-      if (!escrito) {
-        vacias++;
-        return;
-      }
-      const donde = { fila: i, columna: j };
-      const llamada = `\`${fila.llamada}\``;
-      const pista = con(pila.pistas?.[columna.id]);
-      const esperado = fila[columna.id];
-      if (columna.tipo === 'texto') {
-        if (sinEspacios(escrito) !== sinEspacios(esperado)) {
-          // En la columna "total" lo habitual es dejar afuera lo que muestran las llamadas de abajo.
-          const incompleto = columna.total && sinEspacios(esperado).includes(sinEspacios(escrito));
-          error(
-            incompleto ? 'PILA_TOTAL_INCOMPLETO' : 'PILA_TEXTO_INCORRECTO',
-            incompleto
-              ? `Lo que escribió para ${llamada} en «${columna.titulo}» está incompleto: ahí va todo lo que muestra esa llamada hasta terminar, contando lo que muestran las llamadas de abajo.${pista}`
-              : `Lo que escribió para ${llamada} en «${columna.titulo}» no es lo que muestra el programa.${pista}`,
-            donde
-          );
-        }
-        return;
-      }
-      const cuenta = columna.tipo === 'cuenta';
-      const nombre = cuenta ? 'la vuelta' : 'la ida';
-      const suyo = analizar(escrito);
-      if (!suyo) {
-        error(
-          'PILA_EXPRESION_ILEGIBLE',
-          `No pude leer lo que escribió en ${nombre} de ${llamada}: revise que la expresión esté completa.`,
-          donde
-        );
-        return;
-      }
-      const buscado = analizar(esperado);
-      if (iguales(suyo, buscado)) return;
-      if (cuenta && suyo.t === 'num' && buscado.t !== 'num') {
-        error(
-          'PILA_VUELTA_SIN_CUENTA',
-          `La vuelta de ${llamada} es una cuenta con lo que devolvió la llamada de abajo: escribir solo el resultado no alcanza.${pista}`,
-          donde
-        );
-      } else if (!cuenta && iguales(conArgumentosCalculados(suyo), buscado)) {
-        error(
-          'PILA_ARGUMENTO_SIN_CALCULAR',
-          `En la ida de ${llamada} el argumento de la llamada hay que escribirlo ya calculado, con su valor.${pista}`,
-          donde
-        );
-      } else if (iguales(canonica(suyo), canonica(buscado))) {
-        error(
-          'PILA_ORDEN_DISTINTO',
-          `En ${nombre} de ${llamada} los operandos van en el mismo orden que en el código, y acá están en otro.${pista}`,
-          donde
-        );
-      } else {
-        error(cuenta ? 'PILA_VUELTA_INCORRECTA' : 'PILA_IDA_INCORRECTA', `${cuenta ? 'La vuelta' : 'La ida'} de ${llamada} no es esa.${pista}`, donde);
-      }
+      if (!deVuelta(columna)) revisiones.push(() => celda(i, j));
     });
   });
-
-  if (pila.salida) {
-    const escrito = String(dada?.salida ?? '').trim();
-    if (!escrito) vacias++;
-    else if (sinEspacios(escrito) !== sinEspacios(pila.salida.esperada)) {
-      error('PILA_SALIDA_INCORRECTA', `Lo que muestra el programa en total no es eso.${con(pila.salida.pista)}`, { salida: true });
-    }
-  }
-  if (vacias) {
-    diagnosticos.push({
-      nivel: 'error',
-      codigo: 'PILA_CELDA_VACIA',
-      mensaje: vacias === 1 ? 'Falta completar 1 celda.' : `Faltan completar ${vacias} celdas.`,
-      linea: null,
+  revisiones.push(cantidadDeFilas);
+  for (let i = filas.length - 1; i >= 0; i--) {
+    pila.columnas.forEach((columna, j) => {
+      if (deVuelta(columna)) revisiones.push(() => celda(i, j));
     });
   }
-  if (diagnosticos.length) return { correcto: false, mejorable: false, diagnosticos, capturas: {} };
+  revisiones.push(salida);
+
+  const hallados = revisiones.map((r) => r()).filter(Boolean);
+  if (!hallados.length) {
+    return {
+      correcto: true,
+      mejorable: false,
+      diagnosticos: consigna.explicacion ? [{ nivel: 'explicacion', codigo: 'PILA_CORRECTA', mensaje: consigna.explicacion, linea: null }] : [],
+      capturas: {},
+    };
+  }
+  const primero = hallados[0];
+  const vacias = hallados.filter((h) => h.vacia).length;
+  let mensaje;
+  if (primero.vacia) {
+    mensaje = `Falta completar ${primero.que}.` + (vacias > 1 ? ` En total faltan ${vacias} celdas.` : '');
+  } else {
+    mensaje = primero.mensaje;
+  }
+  // Lo que sigue puede depender de este error: se le pide que lo revise despues de corregirlo. (Siempre, para no adelantar si hay
+  // otros errores o no.)
+  if (!primero.vacia) {
+    mensaje += ' Después de corregirlo, revise también el resto de la tabla: lo que sigue puede depender de esta celda.';
+  }
   return {
-    correcto: true,
+    correcto: false,
     mejorable: false,
-    diagnosticos: consigna.explicacion
-      ? [{ nivel: 'explicacion', codigo: 'PILA_CORRECTA', mensaje: consigna.explicacion, linea: null }]
-      : [],
+    diagnosticos: [{ nivel: 'error', codigo: primero.codigo, mensaje, linea: null, celda: primero.celda }],
     capturas: {},
   };
 }
@@ -307,6 +371,7 @@ export function corregirPila(consigna, respuesta) {
 // La respuesta correcta, en el formato de la respuesta del alumno.
 export function respuestaModelo(pila) {
   return JSON.stringify({
+    ...(pila.agregarFilas ? { llamadas: pila.filas.map((fila) => fila.llamada) } : {}),
     celdas: pila.filas.map((fila) => pila.columnas.map((columna) => fila[columna.id])),
     salida: pila.salida ? pila.salida.esperada : undefined,
   });
@@ -321,8 +386,9 @@ export function pilaComoTexto(consigna, respuesta) {
     dada = null;
   }
   const pila = consigna.pila;
-  const lineas = pila.filas.map((fila, i) =>
-    [fila.llamada, ...pila.columnas.map((_, j) => dada?.celdas?.[i]?.[j] ?? '')].join(' | ')
+  const filas = pila.agregarFilas && Array.isArray(dada?.celdas) ? dada.celdas.map((_, i) => pila.filas[i] || {}) : pila.filas;
+  const lineas = filas.map((fila, i) =>
+    [dada?.llamadas?.[i] ?? fila.llamada ?? '', ...pila.columnas.map((_, j) => dada?.celdas?.[i]?.[j] ?? '')].join(' | ')
   );
   if (pila.salida) lineas.push(`${pila.salida.titulo} ${dada?.salida ?? ''}`.trim());
   return ['// Respuesta: ' + ['llamada', ...pila.columnas.map((c) => c.titulo.toLowerCase())].join(' | '), ...lineas.map((l) => '// ' + l)].join('\n');

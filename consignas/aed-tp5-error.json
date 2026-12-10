@@ -1,10 +1,10 @@
 {
-  "id": "aed-tp2-error",
+  "id": "aed-tp5-error",
   "titulo": "Encontrar el error",
   "descripcion": "Dos funciones de lista con un error: ver qué pasa en la memoria y corregirlas.",
   "consignas": [
     {
-      "id": "aed2-error-primera",
+      "id": "aed5-error-primera",
       "titulo": "a) La primera asignación",
       "programa": "void insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  *lista = nuevo;\n  nuevo->sig = *lista;\n}",
       "enunciado": "Esta función tiene que insertar un nodo al inicio, pero tiene un error. Veamos qué hace, una asignación por vez.\n\n`nuevo` ya señala al nodo recién creado, y dentro de la función `*lista` es la variable `lista` de `main`. Haga con los nodos lo que hace la línea de abajo.",
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "aed2-error-segunda",
+      "id": "aed5-error-segunda",
       "titulo": "a) La segunda asignación",
       "programa": "void insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  *lista = nuevo;\n  nuevo->sig = *lista;\n}",
       "enunciado": "Los nodos están como los dejó la línea anterior. Haga ahora lo que hace la siguiente.",
@@ -43,7 +43,7 @@
       }
     },
     {
-      "id": "aed2-error-insertar",
+      "id": "aed5-error-insertar",
       "titulo": "a) Corregir insertarInicio",
       "en": "archivo",
       "descarga": "insertar_inicio.c",
@@ -72,7 +72,7 @@
       "celdas": true
     },
     {
-      "id": "aed2-error-recorre",
+      "id": "aed5-error-recorre",
       "titulo": "Cuánto recorre insertarInicio",
       "programa": "void insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}",
       "enunciado": "Con la función ya corregida: en una lista de `n` nodos, ¿cuántos nodos recorre para insertar?",
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "id": "aed2-error-pasa",
+      "id": "aed5-error-pasa",
       "titulo": "b) Qué pasa al eliminar",
       "programa": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid eliminarPrimero(Nodo **lista) {\n  free(*lista);\n  *lista = (*lista)->sig;\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 3);\n  insertarInicio(&lista, 5);\n  eliminarPrimero(&lista);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "enunciado": "La función `eliminarPrimero` tiene que quitar el primer nodo. ¿Qué pasa al ejecutar este programa?\n\nDespués de contestar, compruébelo en su computadora con Valgrind y busque `Invalid read`.",
@@ -130,7 +130,7 @@
       "celdas": true
     },
     {
-      "id": "aed2-error-eliminar",
+      "id": "aed5-error-eliminar",
       "titulo": "b) Corregir eliminarPrimero",
       "en": "archivo",
       "descarga": "eliminar_primero_corregido.c",

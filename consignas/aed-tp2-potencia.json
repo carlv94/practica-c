@@ -1,0 +1,179 @@
+{
+  "id": "aed-tp2-potencia",
+  "titulo": "Potencia: lineal contra rápida",
+  "descripcion": "Dos formas recursivas de calcular una potencia: contar sus llamadas y comparar su orden.",
+  "cabecera": "#include <stdio.h>",
+  "consignas": [
+    {
+      "id": "aed2-pot-lectura",
+      "titulo": "La potencia modular",
+      "lectura": "lecturas/aed-tp2-potencia.md"
+    },
+    {
+      "id": "aed2-pot-lineal",
+      "titulo": "Las llamadas de la lineal",
+      "programa": "int potencia(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  return b * potencia(b, e - 1, m) % m;\n}",
+      "enunciado": "¿Cuántas llamadas a `potencia` hace `potencia(2, 16, 1000)`, contando la primera?",
+      "opciones": [
+        {
+          "texto": "17",
+          "correcta": true,
+          "explicacion": "Cada llamada resta `1` a `e`: se llama con `e` en `16`, `15`, ..., `1` y `0`. Son `e + 1` llamadas, y su orden es `O(e)`."
+        },
+        {
+          "texto": "16",
+          "codigo": "OPCION_SIN_CASO_BASE",
+          "explicacion": "¿Contó la llamada en la que `e` vale `0`? También es una llamada, aunque no se llame a sí misma."
+        },
+        {
+          "texto": "5",
+          "codigo": "OPCION_LOGARITMO",
+          "explicacion": "Si así fuera, `e` se dividiría por dos en cada llamada. Mire qué se le pasa a la llamada como segundo argumento."
+        },
+        {
+          "texto": "1",
+          "codigo": "OPCION_UNA",
+          "explicacion": "Si así fuera, la función no se llamaría a sí misma. ¿Qué hace el `return` del final?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint potencia(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  return b * potencia(b, e - 1, m) % m;\n}\n\nint main(void) {\n  int p = potencia(2, 16, 1000);\n\n  printf(\"%d\\n\", p);\n  return 0;\n}",
+        "guia": "Avance y cuente las cajas de `potencia` que se apilan."
+      }
+    },
+    {
+      "id": "aed2-pot-rapida",
+      "titulo": "Escribir la potencia rápida",
+      "en": "archivo",
+      "descarga": "potencia_rapida.c",
+      "enunciado": "Escriba `potenciaRapida(b, e, m)`, que devuelve el resto de dividir `bᵉ` por `m`, con la regla de la lectura: si `e` es par, `bᵉ = (b^(e/2))²`, y si es impar, `bᵉ = b · (b^(e/2))²`, con división entera. Tome el resto `% m` en cada multiplicación.\n\nLa primera línea de la función ya está escrita: cuenta las llamadas en la variable `llamadas`. El `main` ya trae las pruebas; las dos últimas comprueban que sea recursiva y que calcule la mitad una sola vez.",
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint llamadas = 0;\n\nint potenciaRapida(int b, int e, int m) {\n  llamadas++;\n  «/* Escriba aquí el resto de la función */»\n}\n\nint main(void) {\n  assert(potenciaRapida(2, 10, 1000) == 24);\n  assert(potenciaRapida(3, 0, 1000) == 1);\n  assert(potenciaRapida(7, 5, 1000) == 807);\n  assert(potenciaRapida(3, 13, 1000) == 323);\n  assert(potenciaRapida(2, 1024, 1000) == 216);\n  llamadas = 0;\n  potenciaRapida(2, 1024, 1000);\n  /* Tiene que ser recursiva */\n  assert(llamadas > 1);\n  /* La mitad se calcula una sola vez */\n  assert(llamadas <= 12);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2, m);\n  int r = mitad * mitad % m;\n\n  if (e % 2 == 1) {\n    r = r * b % m;\n  }\n  return r;"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "aed2-pot-rapida-llamadas",
+      "titulo": "Las llamadas de la rápida",
+      "programa": "int potenciaRapida(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2, m);\n  int r = mitad * mitad % m;\n\n  if (e % 2 == 1) {\n    r = r * b % m;\n  }\n  return r;\n}",
+      "enunciado": "¿Cuántas llamadas a `potenciaRapida` hace `potenciaRapida(2, 16, 1000)`, contando la primera? Compárelo con la [[aed-tp2-potencia#aed2-pot-lineal]].",
+      "opciones": [
+        {
+          "texto": "6",
+          "correcta": true,
+          "explicacion": "`e` se divide por dos en cada llamada: `16`, `8`, `4`, `2`, `1` y `0`. Son seis llamadas, contra las 17 de la lineal."
+        },
+        {
+          "texto": "17",
+          "codigo": "OPCION_LINEAL",
+          "explicacion": "Esas son las de la lineal, que resta `1` a `e`. ¿Qué le pasa a `e` en esta?"
+        },
+        {
+          "texto": "4",
+          "codigo": "OPCION_SIN_EXTREMOS",
+          "explicacion": "Siga los valores de `e` hasta el caso base, `e == 0`. ¿Los contó todos?"
+        },
+        {
+          "texto": "32",
+          "codigo": "OPCION_DOS_LLAMADAS",
+          "explicacion": "Si así fuera, cada invocación haría dos llamadas. ¿Cuántas veces aparece `potenciaRapida` dentro de la función?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint potenciaRapida(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2, m);\n  int r = mitad * mitad % m;\n\n  if (e % 2 == 1) {\n    r = r * b % m;\n  }\n  return r;\n}\n\nint main(void) {\n  int p = potenciaRapida(2, 16, 1000);\n\n  printf(\"%d\\n\", p);\n  return 0;\n}",
+        "guia": "Avance y fíjese en el valor de `e` de cada caja que se apila."
+      }
+    },
+    {
+      "id": "aed2-pot-1024",
+      "titulo": "Con un exponente grande",
+      "programa": "int potencia(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  return b * potencia(b, e - 1, m) % m;\n}\n\nint potenciaRapida(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2, m);\n  int r = mitad * mitad % m;\n\n  if (e % 2 == 1) {\n    r = r * b % m;\n  }\n  return r;\n}",
+      "enunciado": "Con `e = 1024`, ¿cuántas llamadas hace cada versión?",
+      "opciones": [
+        {
+          "texto": "1025 la lineal y 12 la rápida",
+          "correcta": true,
+          "explicacion": "La lineal hace `e + 1` llamadas. La rápida divide `e` por dos hasta llegar a `0`: `1024`, `512`, ..., `2`, `1`, `0`, que son `log₂ 1024 + 2 = 12` llamadas. Al pasar de 16 a 1024 la lineal hace 60 veces más llamadas; la rápida, solo el doble."
+        },
+        {
+          "texto": "1024 la lineal y 10 la rápida",
+          "codigo": "OPCION_SIN_EXTREMOS",
+          "explicacion": "Revise los extremos: ¿contó la primera llamada y la del caso base?"
+        },
+        {
+          "texto": "1025 la lineal y 513 la rápida",
+          "codigo": "OPCION_DE_A_DOS",
+          "explicacion": "Si así fuera, la rápida bajaría `e` de a dos. ¿Qué le hace a `e` en cada llamada?"
+        },
+        {
+          "texto": "Las dos, 1025",
+          "codigo": "OPCION_IGUALES",
+          "explicacion": "Compare con lo que contó para `e = 16`: ¿hacían las mismas llamadas?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-pot-orden",
+      "titulo": "El orden de cada una",
+      "programa": "int potencia(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  return b * potencia(b, e - 1, m) % m;\n}\n\nint potenciaRapida(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2, m);\n  int r = mitad * mitad % m;\n\n  if (e % 2 == 1) {\n    r = r * b % m;\n  }\n  return r;\n}",
+      "enunciado": "¿Cuál es el orden de cada versión, en función de `e`?",
+      "opciones": [
+        {
+          "texto": "La lineal, `O(e)`; la rápida, `O(log e)`",
+          "correcta": true,
+          "explicacion": "Cada llamada hace una cantidad fija de operaciones, así que el orden es el de la cantidad de llamadas: `e + 1` en la lineal y unas `log₂ e` en la rápida. Como dividir por dos lleva al caso base mucho antes que restar uno, la rápida es la que se usa en la práctica."
+        },
+        {
+          "texto": "Las dos, `O(e)`",
+          "codigo": "OPCION_IGUALES",
+          "explicacion": "Si así fuera, al multiplicar `e` por 64 las dos harían 64 veces más llamadas. ¿Es lo que pasó con la rápida, de 16 a 1024?"
+        },
+        {
+          "texto": "La lineal, `O(e)`; la rápida, `O(e/2)`",
+          "codigo": "OPCION_MITAD",
+          "explicacion": "La rápida no resta de a dos: divide. Y además `O(e/2)` se escribe `O(e)`, porque se descarta la constante."
+        },
+        {
+          "texto": "La lineal, `O(1)`; la rápida, `O(log e)`",
+          "codigo": "OPCION_CONSTANTE",
+          "explicacion": "Si así fuera, la lineal haría las mismas llamadas con cualquier `e`."
+        }
+      ]
+    },
+    {
+      "id": "aed2-pot-convergencia",
+      "titulo": "Cómo se acercan al caso base",
+      "programa": "int potencia(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  return b * potencia(b, e - 1, m) % m;\n}\n\nint potenciaRapida(int b, int e, int m) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2, m);\n  int r = mitad * mitad % m;\n\n  if (e % 2 == 1) {\n    r = r * b % m;\n  }\n  return r;\n}",
+      "enunciado": "Las dos versiones cumplen las tres propiedades. ¿En qué se diferencia su convergencia?",
+      "opciones": [
+        {
+          "texto": "La lineal resta `1` a `e` en cada llamada; la rápida lo divide por `2`",
+          "correcta": true,
+          "explicacion": "Las dos llegan a `e == 0`, pero por caminos de distinto largo: restar uno da `e` pasos, dividir por dos, unos `log₂ e`. La forma de acercarse al caso base es la que decide el costo."
+        },
+        {
+          "texto": "La rápida tiene dos casos base",
+          "codigo": "OPCION_DOS_BASES",
+          "explicacion": "Mire los `if` de la rápida: ¿cuál devuelve sin llamarse? El de `e % 2 == 1` no es un caso base."
+        },
+        {
+          "texto": "La lineal no converge con `e` grande",
+          "codigo": "OPCION_NO_CONVERGE",
+          "explicacion": "Converge siempre: restando uno a una `e` positiva se llega a `0`. Lo que cambia es cuántas llamadas hacen falta."
+        }
+      ]
+    }
+  ]
+}

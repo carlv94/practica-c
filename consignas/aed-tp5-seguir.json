@@ -1,15 +1,15 @@
 {
-  "id": "aed-tp2-seguir",
+  "id": "aed-tp5-seguir",
   "titulo": "Seguir una lista",
   "descripcion": "Hacer con los nodos lo que hace cada línea, una por una.",
   "consignas": [
     {
-      "id": "aed2-seguir-lectura",
+      "id": "aed5-seguir-lectura",
       "titulo": "Qué es una lista enlazada",
-      "lectura": "lecturas/aed-tp2-lista.md"
+      "lectura": "lecturas/aed-tp5-lista.md"
     },
     {
-      "id": "aed2-seguir-1",
+      "id": "aed5-seguir-1",
       "titulo": "Insertar el 5 al inicio",
       "enunciado": "La lista empieza vacía:\n> `Nodo *lista = NULL;`\n\nDeje los nodos como quedan después de ejecutar la línea de abajo. Toque un nodo disponible para traerlo.",
       "enlazar": {
@@ -27,7 +27,7 @@
       }
     },
     {
-      "id": "aed2-seguir-2",
+      "id": "aed5-seguir-2",
       "titulo": "Insertar el 8 al inicio",
       "enunciado": "La lista está como quedó después de la línea anterior. Deje los nodos como quedan después de esta.",
       "enlazar": {
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "aed2-seguir-3",
+      "id": "aed5-seguir-3",
       "titulo": "Insertar el 3 al final",
       "enunciado": "La lista está como quedó después de la línea anterior. Deje los nodos como quedan después de esta.",
       "enlazar": {
@@ -68,7 +68,7 @@
       }
     },
     {
-      "id": "aed2-seguir-4",
+      "id": "aed5-seguir-4",
       "titulo": "Eliminar el 8",
       "enunciado": "La lista está como quedó después de la línea anterior. Deje los nodos como quedan después de esta.",
       "enlazar": {
@@ -88,7 +88,7 @@
       }
     },
     {
-      "id": "aed2-seguir-5",
+      "id": "aed5-seguir-5",
       "titulo": "Insertar el 1 al inicio",
       "enunciado": "La lista está como quedó después de la línea anterior. Deje los nodos como quedan después de esta.",
       "enlazar": {

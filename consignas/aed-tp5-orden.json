@@ -1,10 +1,10 @@
 {
-  "id": "aed-tp2-orden",
+  "id": "aed-tp5-orden",
   "titulo": "Insertar en orden",
   "descripcion": "Insertar en una lista ordenada: enlazar en el medio, los casos y completar insertarOrdenado.",
   "consignas": [
     {
-      "id": "aed2-orden-nuevo",
+      "id": "aed5-orden-nuevo",
       "titulo": "Enlazar el nuevo",
       "enunciado": "La lista está ordenada de menor a mayor y hay que insertar el `6`. La función ya buscó su lugar: `anterior` señala al nodo con `5` y `actual`, al nodo con `9`. `nuevo` señala al nodo con `6`.\n\nHaga con los nodos lo que hace la línea de abajo.",
       "enlazar": {
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "aed2-orden-anterior",
+      "id": "aed5-orden-anterior",
       "titulo": "Enlazar el anterior",
       "enunciado": "Los nodos están como los dejó la línea anterior. Haga ahora lo que hace la siguiente.",
       "enlazar": {
@@ -43,7 +43,7 @@
       }
     },
     {
-      "id": "aed2-orden-casos",
+      "id": "aed5-orden-casos",
       "titulo": "Cuándo cambia lista",
       "dibujo": {
         "titulo": "`lista`:",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "id": "aed2-orden-cabeza",
+      "id": "aed5-orden-cabeza",
       "titulo": "Al inicio o en una lista vacía",
       "en": "archivo",
       "descarga": "insertar_ordenado_inicio.c",
@@ -105,7 +105,7 @@
       "celdas": true
     },
     {
-      "id": "aed2-orden-recorrer",
+      "id": "aed5-orden-recorrer",
       "titulo": "Buscar el lugar y enlazar",
       "en": "archivo",
       "descarga": "insertar_ordenado.c",

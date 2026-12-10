@@ -682,7 +682,8 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
         hasta: null,
         base: null,
         ida: L.ida ? { texto: L.ida.texto, paso: r.desde, partes: L.ida.partes, ...(L.detalle ? { detalle: L.detalle } : {}) } : null,
-        vuelta: L.ida && r.hasta != null && L.valorFinal ? { texto: L.vuelta.texto, valor: L.valorFinal, paso: r.hasta } : null,
+        // (vuelve en la llave de cierre de la llamada, si el motor se detiene ahi: la tabla terminada se ve antes de que vuelva la figura)
+        vuelta: L.ida && r.hasta != null && L.valorFinal ? { texto: L.vuelta.texto, valor: L.valorFinal, paso: r.cierre ?? r.hasta } : null,
       });
     }
     filas.push(r);
@@ -757,6 +758,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   raiz.figuraDelReproductor = () => dibujo; // (para las pruebas)
   raiz.pestanaActiva = () => (multi ? archivos[archivoActivo].nombre : null); // (para las pruebas)
   raiz.modoDelPaso =(k) => ({ tabla: tablaEnEstePaso(k), figura: figuraEnEstePaso(k) }); // (para las pruebas)
+  raiz.vueltasDelPaso = (k) => filasDelPaso(k).filter((r) => r.vuelta && faseDe(r, k)).map((r) => [r.llamada, JSON.stringify(r.vuelta)]); // (para las pruebas)
   raiz.llamadasDeLaTabla = (k) => filasDelPaso(k).filter((r) => r.desde <= k).map((r) => r.llamada); // (para las pruebas)
   // La pregunta que la figura mostraria en el paso k (el cursor sobre el if y, despues, su respuesta) y que la tabla del trazado ya muestra:
   // el rotulo de la franja se omite (no se ve dos veces, cada una con su animacion).
@@ -1833,9 +1835,14 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
     // Mientras la tabla ocupa el lugar de la figura (sin memoria dinamica) no se la anima (nadie la ve) y las transiciones de la tabla
     // empiezan ya. El paso en que termina la recursion es distinto: primero la tabla (con la vuelta de la llamada de mas afuera) y,
     // despues de una pausa, la figura, que se anima ahi (la caja se cierra y el valor llega a su variable).
-    const vuelve = adelante && animar && !sinMovimiento() && alternaConLaFigura() && !enRecursion(paso) && enRecursion(paso - 1);
+    // (si la tabla ya se vio terminada, en la llave de cierre de la llamada de mas afuera, no queda nada por mostrar en ella: la figura vuelve ya)
+    const vuelve =
+      adelante && animar && !sinMovimiento() && alternaConLaFigura() && !enRecursion(paso) && enRecursion(paso - 1) && filasDelPaso(paso).some((r) => r.vuelta && faseDe(r, paso));
     tablaForzada = vuelve;
     let figuraPendiente = vuelve;
+    // Si cambia lo que se ve (la tabla o la figura) y no hay nada que mostrar antes en la tabla, el cambio es ya: si no, la figura se
+    // animaria escondida detras de la tabla (el trazado se repinta recien al final del paso).
+    if (!vuelve && paso > 0 && tablaEnEstePaso(paso - 1) !== tablaEnEstePaso(paso)) pintarTrazado(paso, { u: unidad });
     const sinFigura = !figuraVisible(paso);
     const inicioPaso = tiempo.ahora();
     celdas?.mostrar(paso);

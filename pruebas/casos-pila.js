@@ -62,7 +62,34 @@ const DIGITOS = [
   ['1', '1'],
 ];
 
+// AED TP2: la tabla de sumaDigitos(472), donde el alumno escribe tambien la llamada y agrega las filas ("agregarFilas").
+const repaso = (nombre, respuesta, espera = 'ok', extra = {}) => ({ serie: 'aed-tp2-repaso', paso: 7, nombre, respuesta, espera, ...extra });
+const conFilas = (llamadas, celdas) => JSON.stringify({ llamadas, celdas });
+const LLAMADAS_472 = ['main', 'sumaDigitos(472)', 'sumaDigitos(47)', 'sumaDigitos(4)'];
+const SUMA_DIGITOS_472 = [
+  ['sumaDigitos(472)', '13'],
+  ['2 + sumaDigitos(47)', '2 + 11'],
+  ['7 + sumaDigitos(4)', '7 + 4'],
+  ['4', '4'],
+];
+const CASOS_CON_FILAS = [
+  repaso('las cuatro filas bien', conFilas(LLAMADAS_472, SUMA_DIGITOS_472)),
+  repaso('la llamada con el argumento sin calcular', conFilas(['main', 'sumaDigitos(472)', 'sumaDigitos(472 / 10)', 'sumaDigitos(4)'], SUMA_DIGITOS_472), ['PILA_ARGUMENTO_SIN_CALCULAR']),
+  repaso('una llamada que no es', conFilas(['main', 'sumaDigitos(472)', 'sumaDigitos(72)', 'sumaDigitos(4)'], SUMA_DIGITOS_472), ['PILA_LLAMADA_INCORRECTA'], {
+    noDice: ['sumaDigitos(47)'],
+  }),
+  repaso('una llamada vacia', conFilas(['main', 'sumaDigitos(472)', '', 'sumaDigitos(4)'], SUMA_DIGITOS_472), ['PILA_CELDA_VACIA']),
+  repaso('falta la ultima fila', conFilas(LLAMADAS_472.slice(0, 3), SUMA_DIGITOS_472.slice(0, 3)), ['PILA_FALTAN_FILAS']),
+  repaso('solo las dos primeras filas', conFilas(LLAMADAS_472.slice(0, 2), [['sumaDigitos(472)', '13'], ['', '']]), ['PILA_CELDA_VACIA']),
+  repaso('faltan filas: se avisa al terminar la ida', conFilas(LLAMADAS_472.slice(0, 3), [['sumaDigitos(472)', '13'], ['2 + sumaDigitos(47)', ''], ['7 + sumaDigitos(4)', '']]), ['PILA_FALTAN_FILAS']),
+  repaso('una llamada mal: las filas de abajo se nombran por su numero', conFilas(['main', 'sumaDigitos(472)', 'sumaDigitos(72)', 'sumaDigitos(4)'], SUMA_DIGITOS_472.map((f, i) => (i === 2 ? ['x', f[1]] : f))), ['PILA_LLAMADA_INCORRECTA'], {
+    dice: ['La llamada de la fila 3'],
+  }),
+  repaso('sobra una fila', conFilas([...LLAMADAS_472, 'sumaDigitos(0)'], [...SUMA_DIGITOS_472, ['0', '0']]), ['PILA_SOBRAN_FILAS']),
+];
+
 export const CASOS_DE_PILA = [
+  ...CASOS_CON_FILAS,
   // ---- 1: la ida de factorial(3) ----
   serie(1, 'la ida bien escrita', tabla(FACTORIAL_3), 'ok'),
   serie(1, 'la fila de ejemplo no se corrige', tabla(con(FACTORIAL_3, 1, 0, 'lo que sea'))),
@@ -79,9 +106,9 @@ export const CASOS_DE_PILA = [
   serie(1, 'la llamada de otra fila', tabla(con(FACTORIAL_3, 2, 0, '2 * factorial(0)')), ['PILA_IDA_INCORRECTA']),
   serie(1, 'el caso base con una cuenta', tabla(con(FACTORIAL_3, 4, 0, '0 * factorial(-1)')), ['PILA_IDA_INCORRECTA']),
   serie(1, 'una cuenta incompleta', tabla(con(FACTORIAL_3, 2, 0, '2 *')), ['PILA_EXPRESION_ILEGIBLE']),
-  serie(1, 'una celda sin completar', tabla(con(FACTORIAL_3, 3, 0, '')), ['PILA_CELDA_VACIA'], { dice: ['Falta completar 1 celda'] }),
+  serie(1, 'una celda sin completar', tabla(con(FACTORIAL_3, 3, 0, '')), ['PILA_CELDA_VACIA'], { dice: ['Falta completar la ida de `factorial(1)`.'], noDice: ['En total', 'revise también'] }),
   serie(1, 'la tabla vacia', tabla(FACTORIAL_3.map((f, i) => (i === 0 ? f : ['', f[1]]))), ['PILA_CELDA_VACIA'], {
-    dice: ['Faltan completar 3 celdas'],
+    dice: ['Falta completar la ida de `factorial(2)`. En total faltan 3 celdas.'],
   }),
   serie(1, 'una respuesta que no es una tabla', 'hola', ['PILA_CELDA_VACIA']),
   // ---- 2: la vuelta de factorial(3) ----
@@ -96,10 +123,16 @@ export const CASOS_DE_PILA = [
   serie(2, 'todo vacio', tabla(FACTORIAL_3.map((f) => [f[0], ''])), ['PILA_CELDA_VACIA']),
   // ---- 3: ida y vuelta de factorial(4) ----
   serie(3, 'la tabla completa', tabla(FACTORIAL_4)),
-  serie(3, 'una ida mal y una vuelta mal', tabla(con(con(FACTORIAL_4, 1, 0, '4 * factorial(2)'), 2, 1, '3 * 3')), [
-    'PILA_IDA_INCORRECTA',
-    'PILA_VUELTA_INCORRECTA',
-  ]),
+  // Solo se avisa el primer error, en el orden de la ejecucion (las idas bajando, despues las vueltas subiendo), con el pedido de revisar el resto.
+  serie(3, 'una ida mal y una vuelta mal: solo la ida', tabla(con(con(FACTORIAL_4, 1, 0, '4 * factorial(2)'), 2, 1, '3 * 3')), ['PILA_IDA_INCORRECTA'], {
+    dice: ['La ida de `factorial(4)`', 'revise también el resto de la tabla'],
+  }),
+  serie(3, 'dos vueltas mal: la de mas abajo primero', tabla(con(con(FACTORIAL_4, 1, 1, '4 * 5'), 3, 1, '2 * 2')), ['PILA_VUELTA_INCORRECTA'], {
+    dice: ['La vuelta de `factorial(2)`'],
+  }),
+  serie(3, 'una celda vacia arriba y una ida mal abajo: la ida primero', tabla(con(con(FACTORIAL_4, 1, 1, ''), 3, 0, '2 * factorial(2)')), ['PILA_IDA_INCORRECTA'], {
+    dice: ['La ida de `factorial(2)`'],
+  }),
   serie(3, 'la vuelta con los operandos al reves', tabla(con(FACTORIAL_4, 1, 1, '6 * 4')), ['PILA_ORDEN_DISTINTO']),
   // ---- 4: cual termina primero ----
   serie(4, 'la que no llama a nadie', '1'),

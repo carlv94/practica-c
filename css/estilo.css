@@ -1600,6 +1600,14 @@ table.pila .vivo {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
+/* Las filas que agrega el alumno (consignas con "agregarFilas") */
+#pila .filas-pila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 #pila .salida-pila {
   display: block;
   margin-top: 8px;

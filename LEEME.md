@@ -1557,6 +1557,11 @@ series se reordenan el texto se corrige solo. El enlace va a `#/serie/<serie>/<c
 Las pruebas rechazan una referencia que no apunta a ninguna consigna y una serie visible que
 enlaza a una oculta (el alumno no la vería): `problemasDeReferencias` en `js/enunciado.js`.
 
+Para enlazar un grupo entero (por ejemplo, al final de un repaso de AED, el grupo de Programación
+donde se practicó lo mismo) se escribe `[[grupo:id-del-grupo]]`, como `[[grupo:recursividad]]`: se ve
+"grupo «Recursividad»" con un enlace a `#/grupo/<id>`. Vale también en las lecturas, y las pruebas
+rechazan un grupo que no existe y un grupo oculto enlazado desde una serie visible.
+
 ### Reescribir en dos pasos un archivo
 
 La cadena de consignas (`continua`) va juntando lo que el alumno escribe: si una consigna escribe
@@ -2197,7 +2202,8 @@ Ejecuta el programa completo (los archivos de la serie más la respuesta) y lo c
   `FREE_FALTA`...). Un error de ejecución se informa con su mensaje y la línea de la respuesta.
 
 - `{ "memoria": { ..., "comparaConNulo": true } }`: el programa tiene que preguntar si un puntero es `NULL` (`== NULL`,
-  `!= NULL`, `== 0`, `!p` o `if (p)`): `NULL_SIN_COMPROBAR`. Evita "comprobar" el resultado de `malloc` con un número escrito a mano.- `{ "memoria": { ..., "cadena": { "desde": "a", "datos": [5, 8, 2] } } }`: siguiendo los enlaces (`sig`) desde una variable de `main`, los datos de los nodos tienen que ser esos (`CADENA_DISTINTA`; `CADENA_VARIABLE_FALTA` si no existe la variable). Así se comprueba cómo quedaron enlazados sin pedir que se muestren.
+  `!= NULL`, `== 0`, `!p` o `if (p)`): `NULL_SIN_COMPROBAR`. Evita "comprobar" el resultado de `malloc` con un número escrito a mano.
+- `{ "memoria": { ..., "cadena": { "desde": "a", "datos": [5, 8, 2] } } }`: siguiendo los enlaces (`sig`) desde una variable de `main`, los datos de los nodos tienen que ser esos (`CADENA_DISTINTA`; `CADENA_VARIABLE_FALTA` si no existe la variable). Así se comprueba cómo quedaron enlazados sin pedir que se muestren.
 - `{ "memoria": { ..., "cabezas": ["lista"] } }`: las variables que guardan el comienzo de la estructura, para el paso a paso.
   Una consigna con la regla `memoria` ofrece, después de comprobar (también con la respuesta equivocada), el botón
   «Ver paso a paso»: ejecuta el programa completo con el motor y lo muestra en el reproductor (el caso que falló o, si

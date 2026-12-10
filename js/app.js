@@ -36,8 +36,8 @@ import { bloqueComando, comandosPara } from './comando.js';
 import { crearEditor, pintar } from './editor.js';
 import { crearEditorConHuecos } from './editor-huecos.js';
 import { enviarIntento, enviarInforme, numeroDeInforme, enviaEstadisticas, esLocal, esDocente } from './estadisticas.js';
-import { bloquesDeEnunciado, partesDeEnunciado, enunciadoEnDos, fichasDe, figuraDe, encabezadoDeDibujo, sustituir, REGIONES_DE_VENN, REFERENCIA_A_CONSIGNA, lugarDeConsigna } from './enunciado.js';
-import { analizar, evaluar, mostrar, pilaComoTexto } from './pila.js';
+import { bloquesDeEnunciado, partesDeEnunciado, enunciadoEnDos, fichasDe, figuraDe, encabezadoDeDibujo, sustituir, REGIONES_DE_VENN, REFERENCIA_A_CONSIGNA, REFERENCIA_A_GRUPO, lugarDeConsigna } from './enunciado.js';
+import { analizar, evaluar, filasIniciales, mostrar, pilaComoTexto } from './pila.js';
 import { crearZonaEnlazar, enlazarComoTexto } from './enlazar.js';
 
 // La vista del docente: lista tambien las series y los grupos ocultos (en el
@@ -142,18 +142,30 @@ function conCodigo(texto) {
 
 // Texto con [[serie#consigna]] como "consigna" y un enlace a esa consigna ("23.3 «Su título»"): el
 // numero y el titulo salen de la consigna como esta ahora. Una que no existe queda como se escribio.
+// Con [[grupo:id]], "grupo «Su título»" y un enlace a la pantalla del grupo.
 function conReferencias(texto) {
   const fragmento = document.createDocumentFragment();
   let hasta = 0;
-  for (const m of texto.matchAll(REFERENCIA_A_CONSIGNA)) {
-    const destino = lugarDeConsigna(series, m[1], m[2]);
-    if (!destino) continue;
+  const marcas = [
+    ...[...texto.matchAll(REFERENCIA_A_CONSIGNA)].map((m) => ({ m, aGrupo: false })),
+    ...[...texto.matchAll(REFERENCIA_A_GRUPO)].map((m) => ({ m, aGrupo: true })),
+  ].sort((a, b) => a.m.index - b.m.index);
+  for (const { m, aGrupo } of marcas) {
+    const grupo = aGrupo ? grupos.find((g) => g.id === m[1]) : null;
+    const destino = aGrupo ? null : lugarDeConsigna(series, m[1], m[2]);
+    if (!grupo && !destino) continue;
     if (m.index > hasta) fragmento.appendChild(document.createTextNode(texto.slice(hasta, m.index)));
     const enlace = document.createElement('a');
     enlace.className = 'referencia';
-    enlace.href = `#/serie/${encodeURIComponent(m[1])}/${encodeURIComponent(m[2])}`;
-    fragmento.appendChild(document.createTextNode('consigna '));
-    enlace.append(`${destino.serie.numero}.${destino.indice + 1} «`, conCodigo(destino.serie.consignas[destino.indice].titulo), '»');
+    if (grupo) {
+      enlace.href = '#/grupo/' + encodeURIComponent(m[1]);
+      fragmento.appendChild(document.createTextNode('grupo '));
+      enlace.append('«', conCodigo(grupo.titulo), '»');
+    } else {
+      enlace.href = `#/serie/${encodeURIComponent(m[1])}/${encodeURIComponent(m[2])}`;
+      fragmento.appendChild(document.createTextNode('consigna '));
+      enlace.append(`${destino.serie.numero}.${destino.indice + 1} «`, conCodigo(destino.serie.consignas[destino.indice].titulo), '»');
+    }
     fragmento.appendChild(enlace);
     hasta = m.index + m[0].length;
   }
@@ -436,49 +448,87 @@ function explicarLasDemas(consigna, capturas, elegida) {
 // ---- consignas con una tabla de llamadas (recursion a mano) ----------------------
 
 // Una fila por llamada. En una pantalla ancha es una tabla; en el celular cada
-// llamada es una tarjeta con sus campos uno debajo del otro.
+// llamada es una tarjeta con sus campos uno debajo del otro. Con "agregarFilas" el
+// alumno escribe tambien la llamada y agrega las filas que hagan falta (ver pila.js).
+function campoDePila(rotulo, fila, columna) {
+  const campo = document.createElement('input');
+  campo.type = 'text';
+  campo.autocomplete = 'off';
+  campo.autocapitalize = 'off';
+  campo.spellcheck = false;
+  campo.setAttribute('aria-label', rotulo);
+  campo.dataset.fila = fila;
+  campo.dataset.columna = columna;
+  return campo;
+}
+
+function filaDePila(pila, fila, i) {
+  const esDada = (columna) => Boolean(fila) && ((pila.dadas || []).includes(columna.id) || (fila.dadas || []).includes(columna.id));
+  const llamadaDada = Boolean(fila) && (!pila.agregarFilas || (fila.dadas || []).includes('llamada'));
+  const nombre = llamadaDada ? fila.llamada : `la fila ${i + 1}`;
+  const tr = elemento('tr');
+  const primera = elemento('td', 'llamada');
+  primera.dataset.rotulo = 'Llamada';
+  if (llamadaDada) {
+    primera.classList.add('dada');
+    primera.dataset.valor = fila.llamada;
+    primera.appendChild(elemento('code', null, fila.llamada));
+  } else primera.appendChild(campoDePila(`Llamada de ${nombre}`, i, -1));
+  if (fila?.ejemplo) primera.appendChild(elemento('span', 'marca-ejemplo', 'ejemplo'));
+  tr.appendChild(primera);
+  pila.columnas.forEach((columna, j) => {
+    const td = elemento('td');
+    td.dataset.rotulo = columna.titulo;
+    if (esDada(columna)) {
+      td.classList.add('dada');
+      td.dataset.valor = fila[columna.id];
+      td.appendChild(elemento('code', null, fila[columna.id]));
+    } else {
+      td.appendChild(campoDePila(`${columna.titulo} de ${nombre}`, i, j));
+      // El resultado de la cuenta, mientras la escribe.
+      if (columna.tipo === 'cuenta') td.appendChild(elemento('span', 'vivo'));
+    }
+    tr.appendChild(td);
+  });
+  return tr;
+}
+
 function dibujarPila(consigna) {
   const pila = consigna.pila;
   const caja = $('pila');
-  const esDada = (fila, columna) => (pila.dadas || []).includes(columna.id) || (fila.dadas || []).includes(columna.id);
   const tabla = elemento('table', 'pila');
   const cabeza = elemento('tr');
   for (const titulo of ['Llamada', ...pila.columnas.map((c) => c.titulo)]) cabeza.appendChild(elemento('th', null, titulo));
   tabla.appendChild(elemento('thead')).appendChild(cabeza);
   const cuerpo = elemento('tbody');
-  pila.filas.forEach((fila, i) => {
-    const tr = elemento('tr');
-    const primera = elemento('td', 'llamada');
-    primera.dataset.rotulo = 'Llamada';
-    primera.appendChild(elemento('code', null, fila.llamada));
-    if (fila.ejemplo) primera.appendChild(elemento('span', 'marca-ejemplo', 'ejemplo'));
-    tr.appendChild(primera);
-    pila.columnas.forEach((columna, j) => {
-      const td = elemento('td');
-      td.dataset.rotulo = columna.titulo;
-      if (esDada(fila, columna)) {
-        td.classList.add('dada');
-        td.dataset.valor = fila[columna.id];
-        td.appendChild(elemento('code', null, fila[columna.id]));
-      } else {
-        const campo = document.createElement('input');
-        campo.type = 'text';
-        campo.autocomplete = 'off';
-        campo.autocapitalize = 'off';
-        campo.spellcheck = false;
-        campo.setAttribute('aria-label', `${columna.titulo} de ${fila.llamada}`);
-        campo.dataset.fila = i;
-        campo.dataset.columna = j;
-        td.appendChild(campo);
-        // El resultado de la cuenta, mientras la escribe.
-        if (columna.tipo === 'cuenta') td.appendChild(elemento('span', 'vivo'));
-      }
-      tr.appendChild(td);
-    });
-    cuerpo.appendChild(tr);
-  });
+  const iniciales = filasIniciales(pila);
+  for (let i = 0; i < iniciales; i++) cuerpo.appendChild(filaDePila(pila, pila.filas[i], i));
   tabla.appendChild(cuerpo);
   caja.replaceChildren(tabla);
+  if (pila.agregarFilas) {
+    // Las filas que agrega el alumno (las primeras no se quitan). Una fila nueva no dice nada de la tabla: todas sus celdas se escriben.
+    const botones = elemento('div', 'filas-pila');
+    const agregar = elemento('button', null, 'Agregar una fila');
+    const quitar = elemento('button', null, 'Quitar la última');
+    agregar.type = 'button';
+    quitar.type = 'button';
+    const actualizar = () => (quitar.disabled = cuerpo.children.length <= iniciales);
+    agregar.addEventListener('click', () => {
+      const tr = filaDePila(pila, null, cuerpo.children.length);
+      cuerpo.appendChild(tr);
+      tr.querySelector('input')?.focus();
+      actualizar();
+      alEscribir();
+    });
+    quitar.addEventListener('click', () => {
+      if (cuerpo.children.length > iniciales) cuerpo.lastElementChild.remove();
+      actualizar();
+      alEscribir();
+    });
+    actualizar();
+    botones.append(agregar, quitar);
+    caja.appendChild(botones);
+  }
   if (pila.salida) {
     const etiqueta = elemento('label', 'salida-pila');
     etiqueta.appendChild(elemento('span', null, pila.salida.titulo));
@@ -493,19 +543,15 @@ function dibujarPila(consigna) {
 }
 
 // Lo que hay en la tabla, como lo espera el corrector: todas las celdas, las
-// dadas con su texto.
+// dadas con su texto (y, con "agregarFilas", la llamada de cada fila).
 function respuestaDePila(consigna) {
   const pila = consigna.pila;
-  const celdas = pila.filas.map((fila) => pila.columnas.map(() => ''));
-  for (const td of $('pila').querySelectorAll('td[data-rotulo]')) {
-    const tr = td.parentElement;
-    const j = [...tr.children].indexOf(td) - 1;
-    if (j < 0) continue;
-    const i = [...tr.parentElement.children].indexOf(tr);
-    celdas[i][j] = td.classList.contains('dada') ? td.dataset.valor : (td.querySelector('input')?.value ?? '');
-  }
+  const filas = [...$('pila').querySelectorAll('table.pila tbody tr')];
+  const valor = (td) => (td.classList.contains('dada') ? td.dataset.valor : (td.querySelector('input')?.value ?? ''));
+  const celdas = filas.map((tr) => [...tr.children].slice(1).map(valor));
+  const llamadas = pila.agregarFilas ? filas.map((tr) => valor(tr.children[0])) : undefined;
   const salida = $('pila-salida');
-  return JSON.stringify({ celdas, salida: salida ? salida.value : undefined });
+  return JSON.stringify({ llamadas, celdas, salida: salida ? salida.value : undefined });
 }
 
 // Cada cuenta muestra lo que da, apenas se puede calcular. No dice si esta bien.
@@ -537,6 +583,7 @@ function marcarPila(consigna, diagnosticos) {
 
 function bloquearPila() {
   for (const campo of $('pila').querySelectorAll('input')) campo.readOnly = true;
+  for (const boton of $('pila').querySelectorAll('.filas-pila button')) boton.disabled = true;
 }
 
 // ---- la lista de series -------------------------------------------------------
