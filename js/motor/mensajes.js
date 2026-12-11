@@ -146,6 +146,13 @@ export const mensajeDeNuloSinComprobar = () =>
 export const mensajeDePruebaInsuficiente = (falta) =>
   `Las pruebas pasan con la función correcta, pero no detectan un error posible: ${falta} Agregue una prueba con \`assert\` que fallaría si la función tuviera ese error.`;
 
+// La regla "llamadas" (ver regla.js): la funcion no se llama a si misma, o hace muchas mas llamadas de las que hacen falta.
+export const mensajeDeNoRecursiva = (llamada) =>
+  `${BT}${llamada}${BT} no se llama a sí misma: la consigna pide una función recursiva.`;
+
+export const mensajeDeLlamadasDeMas = (llamada, hechas) =>
+  `${BT}${llamada}${BT} hace ${hechas} llamadas, muchas más de las que hacen falta. Revise cuántas veces se llama a sí misma en cada invocación y cuánto se achica el problema en cada llamada.`;
+
 export const mensajeDeFuncionFalta = (nombre) =>
   `La consigna pide usar ${BT}${nombre}${BT}: el programa no la llama.`;
 

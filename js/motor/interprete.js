@@ -154,6 +154,7 @@ class Interprete {
     this.ultimoUso = new Map(); // id de una reserva -> la fotografia que muestra la ultima vez que se la uso (ver usada y retiradas en traza.js)
     this.llamadasDe = new Map(); // cuantas veces se llamo a cada funcion (para saber si un return llamo a la suya)
     this.registroLlamadas = []; // las llamadas de las funciones recursivas, para el trazado (ver abrirRegistro)
+    this.invocaciones = []; // con la opcion "contarLlamadas" (un nombre): cada llamada de mas afuera a esa funcion y cuantas llamadas hizo en total
     this.seguidas = new Map(); // expresion algebraica que rodea una llamada de mas arriba -> su registro (ver anotarLlamador)
     this.enCondicion = 0; // cuantas condiciones se estan evaluando (una dentro de otra: a && b)
     this.condicionHecha = null; // la ultima condicion que se evaluo, para la proxima fotografia
@@ -215,6 +216,7 @@ class Interprete {
       traza: this.traza,
       ...(this.conteo ? { conteo: { accesos: this.conteo.accesos, punteros: this.conteo.punteros } } : {}),
       llamadas: this.registroLlamadas,
+      ...(this.opciones.contarLlamadas ? { invocaciones: this.invocaciones } : {}),
       entrada: this.entrada.texto,
       pasos: this.pasos,
       funciones: [...this.funciones.values()].map((f) => ({ nombre: f.nombre, desde: f.desde, hasta: f.hasta })),
@@ -1717,6 +1719,11 @@ class Interprete {
         quien.llamando = { detalle: st ? this.detalleDeIda(n, new Map(), '', quien.fotos && quien.fotos.get(st.id), texto, n.id) : null };
       }
       const registro = this.opciones.traza && this.esRecursiva(propia) ? this.abrirRegistro(propia, nodos, args) : null;
+      if (this.opciones.contarLlamadas === propia.nombre) {
+        // Una llamada desde fuera de la funcion empieza una cuenta nueva; las de adentro (la recursion) suman a la de mas afuera.
+        if (!this.marcos.some((m) => m.funcion === propia.nombre)) this.invocaciones.push({ llamada: this.textoDeLlamada(propia, nodos, args), llamadas: 0 });
+        this.invocaciones[this.invocaciones.length - 1].llamadas++;
+      }
       const resultado = this.ejecutarFuncion(propia, args, origenes, registro, texto);
       if (registro) this.cerrarRegistro(registro, n, resultado);
       return resultado;

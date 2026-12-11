@@ -1,11 +1,19 @@
-// El grafico de una comparacion (pestana "Gráfico" de comparar.html): cuantos accesos hace cada programa segun n (la cantidad de elementos).
+// El grafico de cuanto cuesta cada uno de dos programas segun un tamaño (n, o el exponente e): dos curvas con su nombre, lo medido con
+// puntos, una proyeccion punteada, escala lineal o logaritmica, rango y un deslizador para elegir el tamaño.
 //
-// Hasta n = 1000 los numeros son reales: se corre cada programa en el motor (opcion "contar", sin traza) con ese n. Mas alla es una
-// proyeccion: se ajusta a lo medido el modelo mas simple que lo explica (constante, lineal, n log n o cuadratico) y se lo extiende. El grafico
-// cuenta accesos a la memoria, no segundos: el efecto de la memoria cache depende de la computadora y no se simula.
+// Lo usan dos paginas, con el mismo dibujo (curvas):
+// - comparar.html, pestaña "Gráfico" (grafico): cuantos accesos a la memoria hace cada programa segun n, la cantidad de elementos. Antes de
+//   verlo pregunta que espera, y al mostrarlo dice que forma tiene cada curva.
+// - una consigna con "grafico" (graficoDeLlamadas): cuantas llamadas hace cada version de una funcion recursiva segun un parametro. La
+//   pregunta la hace la consigna; despues de responder, cada curva suma su orden al nombre (rotular).
 //
-// (cada programa puede traer su propio medirDesde, si no empiezan en la misma linea.) El archivo de la comparacion trae "grafico": { intro, medirDesde, preguntas: { a, b }, programas: { a, b } }, con los programas
-// armados por n: en su codigo, {n} es la cantidad de elementos y {k} la posicion que se busca (n - 1, la ultima).
+// Hasta "maxReal" los numeros son reales: se corre cada programa en el motor (sin traza) con ese tamaño. Mas alla es una proyeccion: se
+// ajusta a lo medido el modelo mas simple que lo explica (constante, logaritmico, lineal, n log n o cuadratico) y se lo extiende.
+//
+// El archivo de una comparacion trae "grafico": { intro, medirDesde, preguntas: { a, b }, programas: { a, b } }, con los programas armados
+// por n: en su codigo, {n} es la cantidad de elementos y {k} la posicion que se busca (n - 1, la ultima). (cada programa puede traer su
+// propio medirDesde, si no empiezan en la misma linea.) El grafico cuenta accesos a la memoria, no segundos: el efecto de la memoria cache
+// depende de la computadora y no se simula.
 
 const MAX_REAL = 1000;
 const MAX_PROYECCION = 1000000;
@@ -31,6 +39,7 @@ const miles = (v) => Math.round(v).toLocaleString('es-AR');
 // y = a + b * t(x): el modelo mas simple (en este orden) que se aparta de lo medido menos del 2% del valor mas alto; si ninguno, el mejor
 const MODELOS = [
   { id: 'constante', nombre: 'constante', t: () => 0, frase: 'no cambia con n' },
+  { id: 'log', nombre: 'logarítmico', t: (x) => Math.log2(x), frase: 'crece muy despacio: al doble de n, apenas un poco más' },
   { id: 'lineal', nombre: 'lineal', t: (x) => x, frase: 'crece parejo con n' },
   { id: 'nlogn', nombre: 'n log n', t: (x) => x * Math.log2(x), frase: 'crece un poco más rápido que n' },
   { id: 'cuadratico', nombre: 'cuadrática', t: (x) => x * x, frase: 'crece mucho más rápido que n' },
@@ -58,17 +67,7 @@ export function ajustar(puntos) {
   return candidatos.find((c) => c.error <= 0.02) || candidatos.reduce((mejor, c) => (c.error < mejor.error ? c : mejor));
 }
 
-// ----------------------------------------------------------------- medir
-
-function medir(def, motor, analizador, programa, n) {
-  const codigo = `${programa.codigo.join('\n').replaceAll('{n}', n).replaceAll('{k}', n - 1)}\n`;
-  const linea = codigo.split('\n').findIndex((l) => l.includes(programa.medirDesde || def.grafico.medirDesde)) + 1;
-  const r = motor.ejecutar(analizador, codigo, { contar: { desde: linea } });
-  if (r.error) throw new Error(`"${programa.titulo}" con n = ${n}: ${r.error.mensaje || r.error.codigo}`);
-  return r.conteo.accesos;
-}
-
-// ----------------------------------------------------------------- el grafico
+// ----------------------------------------------------------------- el dibujo
 
 const ANCHO = 680;
 const ALTO = 340;
@@ -80,16 +79,188 @@ const nice = (v) => {
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e;
 };
 
+// Las dos curvas, con sus mandos. "op":
+//   series      { a: { titulo, medir(n), maxReal }, b: { ... } }: medir devuelve lo que cuesta el programa con ese tamaño; maxReal, si
+//               esa curva se mide hasta otro tamaño que las demas
+//   puntos      los tamaños que se miden para dibujar (los de hasta maxReal)
+//   maxReal     hasta donde se mide; mas alla, proyeccion
+//   rangos      [[tope, texto]] del selector de rango (el primero es el elegido)
+//   variable    el nombre del tamaño ("n", "e"), para la lectura del deslizador
+//   ejeX, ejeY  los rotulos de los ejes; aria, la descripcion del dibujo
+//   unidad      [singular, plural] de lo que se cuenta ("acceso", "accesos")
+//   inicial     el tamaño en que empieza el deslizador (si no, el del medio)
+//   explicacion lo que se dice arriba del dibujo una vez medido
+// Devuelve { cuerpo, activar, ajuste, rotular }: activar mide y dibuja (una sola vez); rotular({ a, b }) agrega un texto al nombre de cada curva.
+export function curvas(op) {
+  const maxReal = op.maxReal ?? MAX_REAL;
+  const maxProyeccion = Math.max(...op.rangos.map((r) => Number(r[0])));
+  const claves = Object.keys(op.series);
+  const memo = new Map();
+  const medirEn = (clave, n) => {
+    const llave = `${clave}|${n}`;
+    if (!memo.has(llave)) memo.set(llave, op.series[clave].medir(n));
+    return memo.get(llave);
+  };
+
+  const cuerpo = nodo('div', 'grafico-cuerpo');
+  const estado = nodo('p', 'comparar-nota');
+  const resultado = nodo('div', 'grafico-resultado');
+  const mando = nodo('div', 'comparar-mando');
+  const selRango = nodo('select');
+  for (const [v, t] of op.rangos) selRango.appendChild(Object.assign(nodo('option', null, t), { value: String(v) }));
+  const selEscala = nodo('select');
+  for (const [v, t] of [['lineal', 'Escala lineal'], ['log', 'Escala logarítmica (los dos ejes)']]) selEscala.appendChild(Object.assign(nodo('option', null, t), { value: v }));
+  for (const [t, s] of [['Rango ', selRango], ['Escala ', selEscala]]) {
+    const et = nodo('label', 'grafico-selector');
+    et.append(t, s);
+    mando.appendChild(et);
+  }
+  const dibujo = nodo('div', 'grafico-dibujo');
+  const barra = nodo('div', 'grafico-barra');
+  const deslizador = nodo('input');
+  deslizador.type = 'range';
+  deslizador.min = '0';
+  deslizador.max = '1000';
+  deslizador.value = op.inicial ? String(Math.round((1000 * Math.log10(op.inicial)) / Math.log10(maxProyeccion))) : '500';
+  deslizador.setAttribute('aria-label', op.ejeX);
+  const lectura = nodo('p', 'grafico-lectura');
+  barra.append(nodo('label', null, `Elija ${op.variable}: `), deslizador);
+  const nota = nodo('p', 'comparar-nota', op.nota || '');
+  cuerpo.append(estado, resultado, mando, dibujo, barra, lectura, nota);
+
+  let medidos = null; // { a: [[n, y]], b: [[n, y]] }
+  let ajuste = null; // { a, b }
+  const extras = {}; // lo que se agrega al nombre de cada curva (ver rotular)
+  const nDe = (s) => Math.max(1, Math.round(10 ** ((Number(s) / 1000) * Math.log10(maxProyeccion))));
+
+  const maxRealDe = (c) => op.series[c].maxReal ?? maxReal;
+  // lo que cuesta cada curva con ese tamaño, y si es medido (v.medido[c])
+  const valorEn = (n) => {
+    const v = { medido: {} };
+    for (const c of claves) {
+      v.medido[c] = n <= maxRealDe(c);
+      v[c] = v.medido[c] ? medirEn(c, n) : Math.max(0, ajuste[c].pred(n));
+    }
+    return v;
+  };
+
+  function dibujar() {
+    const xmax = Number(selRango.value);
+    const log = selEscala.value === 'log';
+    const n = nDe(deslizador.value);
+    const aqui = valorEn(n);
+    const ptsMedidos = (c) => medidos[c].filter((p) => p[0] <= xmax);
+    const proy = (c) => {
+      const desde = maxRealDe(c);
+      if (xmax <= desde) return [];
+      const salida = [];
+      for (let i = 0; i <= 80; i++) {
+        const x = desde * (xmax / desde) ** (i / 80);
+        salida.push([x, Math.max(0, ajuste[c].pred(x))]);
+      }
+      return salida;
+    };
+    const todos = claves.flatMap((c) => [...ptsMedidos(c), ...proy(c)]).map((p) => p[1]);
+    const ymaxDatos = Math.max(1, ...todos);
+    // (lineal: el tope es el multiplo de un paso "redondo" que deja un poco de aire arriba; logaritmica: la potencia de 10 que sigue)
+    const paso = nice(Math.max(5, ymaxDatos * 1.02) / 5);
+    const yTope = log ? 10 ** Math.ceil(Math.log10(ymaxDatos)) : Math.ceil((ymaxDatos * 1.02) / paso) * paso;
+    const w = ANCHO - M.izq - M.der;
+    const h = ALTO - M.arriba - M.abajo;
+    const px = (x) => M.izq + (log ? Math.log10(Math.max(1, x)) / Math.log10(xmax) : x / xmax) * w;
+    const py = (y) => M.arriba + h - (log ? Math.log10(Math.max(1, y)) / Math.log10(yTope) : y / yTope) * h;
+    const s = svg('svg', { viewBox: `0 0 ${ANCHO} ${ALTO}`, class: 'grafico-svg', role: 'img', 'aria-label': op.aria });
+    // ejes y marcas (en el eje horizontal lineal, un paso "redondo" que entre unas cinco veces)
+    const pasoX = nice(xmax / 5);
+    const xs = log ? Array.from({ length: Math.floor(Math.log10(xmax)) + 1 }, (_, i) => 10 ** i) : Array.from({ length: Math.floor(xmax / pasoX + 1e-9) + 1 }, (_, i) => pasoX * i);
+    const ys = log ? Array.from({ length: Math.round(Math.log10(yTope)) + 1 }, (_, i) => 10 ** i) : Array.from({ length: Math.round(yTope / paso) + 1 }, (_, i) => paso * i);
+    for (const y of ys) {
+      s.appendChild(svg('line', { x1: M.izq, x2: M.izq + w, y1: py(y), y2: py(y), class: 'grafico-guia' }));
+      s.appendChild(svg('text', { x: M.izq - 6, y: py(y) + 4, class: 'grafico-marca', 'text-anchor': 'end' }, miles(y)));
+    }
+    for (const x of xs) {
+      s.appendChild(svg('line', { x1: px(x), x2: px(x), y1: M.arriba, y2: M.arriba + h, class: 'grafico-guia' }));
+      s.appendChild(svg('text', { x: px(x), y: M.arriba + h + 16, class: 'grafico-marca', 'text-anchor': 'middle' }, miles(x)));
+    }
+    s.appendChild(svg('rect', { x: M.izq, y: M.arriba, width: w, height: h, class: 'grafico-marco' }));
+    s.appendChild(svg('text', { x: M.izq + w / 2, y: ALTO - 6, class: 'grafico-eje', 'text-anchor': 'middle' }, op.ejeX));
+    s.appendChild(svg('text', { x: 14, y: M.arriba + h / 2, class: 'grafico-eje', 'text-anchor': 'middle', transform: `rotate(-90 14 ${M.arriba + h / 2})` }, op.ejeY));
+    // las curvas
+    for (const c of claves) {
+      const medidosC = ptsMedidos(c);
+      s.appendChild(svg('polyline', { points: medidosC.map((p) => `${px(p[0])},${py(p[1])}`).join(' '), class: `grafico-curva grafico-serie-${c}` }));
+      const pr = proy(c);
+      if (pr.length) s.appendChild(svg('polyline', { points: pr.map((p) => `${px(p[0])},${py(p[1])}`).join(' '), class: `grafico-curva grafico-proy grafico-serie-${c}` }));
+      for (const p of medidosC) s.appendChild(svg('circle', { cx: px(p[0]), cy: py(p[1]), r: 3, class: `grafico-punto grafico-serie-${c}` }));
+      const fin = pr.length ? pr[pr.length - 1] : medidosC[medidosC.length - 1];
+      const nombre = op.series[c].titulo + (extras[c] ? ` · ${extras[c]}` : '');
+      s.appendChild(svg('text', { x: px(fin[0]) + 6, y: Math.max(M.arriba + 11, py(fin[1]) - 9), class: `grafico-rotulo grafico-serie-${c}` }, nombre));
+    }
+    // la marca del tamaño elegido
+    if (n <= xmax) {
+      s.appendChild(svg('line', { x1: px(n), x2: px(n), y1: M.arriba, y2: M.arriba + h, class: 'grafico-n' }));
+      for (const c of claves) s.appendChild(svg('circle', { cx: px(n), cy: py(aqui[c]), r: 5, class: `grafico-marca-n grafico-serie-${c}` }));
+    }
+    dibujo.replaceChildren(s);
+    const cuenta = (v) => `${miles(v)} ${Math.round(v) === 1 ? op.unidad[0] : op.unidad[1]}`;
+    lectura.replaceChildren();
+    const l1 = nodo('strong', null, `${op.variable} = ${miles(n)}: `);
+    const partes = claves.map((c) => `${op.series[c].titulo} ${aqui.medido[c] ? '' : '≈ '}${cuenta(aqui[c])}`);
+    const medidas = claves.filter((c) => aqui.medido[c]).length;
+    const origen =
+      medidas === claves.length ? '(medido corriendo los programas)' : medidas ? '(≈: proyección, ya no se corre; lo demás, medido)' : '(proyección: ya no se corre, se extiende la curva)';
+    lectura.append(l1, `${partes.join(' · ')} `, nodo('span', 'grafico-origen', origen));
+    if (n > xmax) lectura.append(nodo('span', 'grafico-origen', ' — fuera del rango que se ve: cambie el rango para verlo.'));
+  }
+
+  let listo = false;
+  async function activar() {
+    if (listo) return;
+    listo = true;
+    estado.textContent = `Corriendo los programas con distintos ${op.variable}…`;
+    medidos = Object.fromEntries(claves.map((c) => [c, []]));
+    for (const n of op.puntos) {
+      for (const c of claves) if (n <= maxRealDe(c)) medidos[c].push([n, medirEn(c, n)]);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    ajuste = Object.fromEntries(claves.map((c) => [c, ajustar(medidos[c])]));
+    estado.textContent = op.explicacion;
+    dibujar();
+  }
+  const redibujar = () => listo && medidos && ajuste && dibujar();
+  selRango.addEventListener('change', redibujar);
+  selEscala.addEventListener('change', redibujar);
+  let espera = null;
+  deslizador.addEventListener('input', () => {
+    clearTimeout(espera);
+    espera = setTimeout(redibujar, 40);
+  });
+  return {
+    cuerpo,
+    resultado,
+    activar,
+    ajuste: () => ajuste,
+    rotular(textos) {
+      Object.assign(extras, textos);
+      redibujar();
+    },
+  };
+}
+
+// ----------------------------------------------------------------- comparar.html
+
+function medir(def, motor, analizador, programa, n) {
+  const codigo = `${programa.codigo.join('\n').replaceAll('{n}', n).replaceAll('{k}', n - 1)}\n`;
+  const linea = codigo.split('\n').findIndex((l) => l.includes(programa.medirDesde || def.grafico.medirDesde)) + 1;
+  const r = motor.ejecutar(analizador, codigo, { contar: { desde: linea } });
+  if (r.error) throw new Error(`"${programa.titulo}" con n = ${n}: ${r.error.mensaje || r.error.codigo}`);
+  return r.conteo.accesos;
+}
+
 export function grafico(def, { analizador, motor }) {
   const g = def.grafico;
   const raiz = nodo('div', 'grafico');
   raiz.appendChild(nodo('p', 'comparar-intro', g.intro));
-  const memo = new Map();
-  const medirEn = (clave, n) => {
-    const llave = `${clave}|${n}`;
-    if (!memo.has(llave)) memo.set(llave, medir(def, motor, analizador, g.programas[clave], n));
-    return memo.get(llave);
-  };
 
   // ---- la prediccion, antes de ver
   const OPCIONES = [
@@ -119,149 +290,94 @@ export function grafico(def, { analizador, motor }) {
   prediccion.append(ver, nodo('p', 'comparar-nota', 'Puede dejar las preguntas sin responder: el gráfico se ve igual.'));
 
   // ---- el grafico
-  const cuerpo = nodo('div', 'grafico-cuerpo');
+  const dibujo = curvas({
+    series: {
+      a: { titulo: def.a.titulo, medir: (n) => medir(def, motor, analizador, g.programas.a, n) },
+      b: { titulo: def.b.titulo, medir: (n) => medir(def, motor, analizador, g.programas.b, n) },
+    },
+    puntos: PUNTOS,
+    maxReal: MAX_REAL,
+    rangos: [
+      [MAX_REAL, 'Hasta n = 1000 (medido)'],
+      [MAX_PROYECCION, 'Hasta n = 1.000.000 (con proyección)'],
+    ],
+    variable: 'n',
+    ejeX: 'n (cantidad de elementos)',
+    ejeY: 'accesos contados (no segundos)',
+    aria: 'Gráfico de accesos contra n, para el arreglo y para la lista',
+    unidad: ['acceso', 'accesos'],
+    nota: g.nota,
+    explicacion:
+      'Líneas llenas y puntos: medido corriendo los programas. Línea punteada: proyección, extendiendo lo medido. Cuenta accesos a la memoria de los datos, no segundos: en una computadora real también influye la memoria caché, que aquí no se simula.',
+  });
+  const cuerpo = dibujo.cuerpo;
   cuerpo.hidden = true;
-  const estado = nodo('p', 'comparar-nota');
-  const resultado = nodo('div', 'grafico-resultado');
-  const mando = nodo('div', 'comparar-mando');
-  const selRango = nodo('select');
-  for (const [v, t] of [['1000', 'Hasta n = 1000 (medido)'], [String(MAX_PROYECCION), 'Hasta n = 1.000.000 (con proyección)']]) selRango.appendChild(Object.assign(nodo('option', null, t), { value: v }));
-  const selEscala = nodo('select');
-  for (const [v, t] of [['lineal', 'Escala lineal'], ['log', 'Escala logarítmica (los dos ejes)']]) selEscala.appendChild(Object.assign(nodo('option', null, t), { value: v }));
-  for (const [t, s] of [['Rango ', selRango], ['Escala ', selEscala]]) {
-    const et = nodo('label', 'grafico-selector');
-    et.append(t, s);
-    mando.appendChild(et);
-  }
-  const dibujo = nodo('div', 'grafico-dibujo');
-  const barra = nodo('div', 'grafico-barra');
-  const deslizador = nodo('input');
-  deslizador.type = 'range';
-  deslizador.min = '0';
-  deslizador.max = '1000';
-  deslizador.value = '500';
-  deslizador.setAttribute('aria-label', 'n, la cantidad de elementos');
-  const lectura = nodo('p', 'grafico-lectura');
-  barra.append(nodo('label', null, 'Elija n: '), deslizador);
-  const nota = nodo('p', 'comparar-nota', g.nota || '');
-  cuerpo.append(estado, resultado, mando, dibujo, barra, lectura, nota);
   raiz.append(prediccion, cuerpo);
 
-  let medidos = null; // { a: [[n, y]], b: [[n, y]] }
-  let ajuste = null; // { a, b }
-  const nDe = (s) => Math.max(1, Math.round(10 ** ((Number(s) / 1000) * Math.log10(MAX_PROYECCION))));
-
-  const valorEn = (n) => {
-    if (n <= MAX_REAL) return { a: medirEn('a', n), b: medirEn('b', n), medido: true };
-    return { a: Math.max(0, ajuste.a.pred(n)), b: Math.max(0, ajuste.b.pred(n)), medido: false };
-  };
-
-  function dibujar() {
-    const xmax = Number(selRango.value);
-    const log = selEscala.value === 'log';
-    const n = nDe(deslizador.value);
-    const aqui = valorEn(n);
-    const ptsMedidos = (c) => medidos[c].filter((p) => p[0] <= xmax);
-    const proy = (c) => {
-      if (xmax <= MAX_REAL) return [];
-      const salida = [];
-      for (let i = 0; i <= 80; i++) {
-        const x = MAX_REAL * (xmax / MAX_REAL) ** (i / 80);
-        salida.push([x, Math.max(0, ajuste[c].pred(x))]);
-      }
-      return salida;
-    };
-    const todos = ['a', 'b'].flatMap((c) => [...ptsMedidos(c), ...proy(c)]).map((p) => p[1]);
-    const ymaxDatos = Math.max(1, ...todos);
-    // (lineal: el tope es el multiplo de un paso "redondo" que deja un poco de aire arriba; logaritmica: la potencia de 10 que sigue)
-    const paso = nice(Math.max(5, ymaxDatos * 1.02) / 5);
-    const yTope = log ? 10 ** Math.ceil(Math.log10(ymaxDatos)) : Math.ceil((ymaxDatos * 1.02) / paso) * paso;
-    const w = ANCHO - M.izq - M.der;
-    const h = ALTO - M.arriba - M.abajo;
-    const px = (x) => M.izq + (log ? Math.log10(Math.max(1, x)) / Math.log10(xmax) : x / xmax) * w;
-    const py = (y) => M.arriba + h - (log ? Math.log10(Math.max(1, y)) / Math.log10(yTope) : y / yTope) * h;
-    const s = svg('svg', { viewBox: `0 0 ${ANCHO} ${ALTO}`, class: 'grafico-svg', role: 'img', 'aria-label': 'Gráfico de accesos contra n, para el arreglo y para la lista' });
-    // ejes y marcas
-    const xs = log ? Array.from({ length: Math.round(Math.log10(xmax)) + 1 }, (_, i) => 10 ** i) : Array.from({ length: 6 }, (_, i) => (xmax / 5) * i);
-    const ys = log ? Array.from({ length: Math.round(Math.log10(yTope)) + 1 }, (_, i) => 10 ** i) : Array.from({ length: Math.round(yTope / paso) + 1 }, (_, i) => paso * i);
-    for (const y of ys) {
-      s.appendChild(svg('line', { x1: M.izq, x2: M.izq + w, y1: py(y), y2: py(y), class: 'grafico-guia' }));
-      s.appendChild(svg('text', { x: M.izq - 6, y: py(y) + 4, class: 'grafico-marca', 'text-anchor': 'end' }, miles(y)));
-    }
-    for (const x of xs) {
-      s.appendChild(svg('line', { x1: px(x), x2: px(x), y1: M.arriba, y2: M.arriba + h, class: 'grafico-guia' }));
-      s.appendChild(svg('text', { x: px(x), y: M.arriba + h + 16, class: 'grafico-marca', 'text-anchor': 'middle' }, miles(x)));
-    }
-    s.appendChild(svg('rect', { x: M.izq, y: M.arriba, width: w, height: h, class: 'grafico-marco' }));
-    s.appendChild(svg('text', { x: M.izq + w / 2, y: ALTO - 6, class: 'grafico-eje', 'text-anchor': 'middle' }, 'n (cantidad de elementos)'));
-    s.appendChild(svg('text', { x: 14, y: M.arriba + h / 2, class: 'grafico-eje', 'text-anchor': 'middle', transform: `rotate(-90 14 ${M.arriba + h / 2})` }, 'accesos contados (no segundos)'));
-    // las curvas
-    for (const c of ['a', 'b']) {
-      const medidosC = ptsMedidos(c);
-      s.appendChild(svg('polyline', { points: medidosC.map((p) => `${px(p[0])},${py(p[1])}`).join(' '), class: `grafico-curva grafico-serie-${c}` }));
-      const pr = proy(c);
-      if (pr.length) s.appendChild(svg('polyline', { points: pr.map((p) => `${px(p[0])},${py(p[1])}`).join(' '), class: `grafico-curva grafico-proy grafico-serie-${c}` }));
-      for (const p of medidosC) s.appendChild(svg('circle', { cx: px(p[0]), cy: py(p[1]), r: 3, class: `grafico-punto grafico-serie-${c}` }));
-      const fin = pr.length ? pr[pr.length - 1] : medidosC[medidosC.length - 1];
-      s.appendChild(svg('text', { x: px(fin[0]) + 6, y: Math.max(M.arriba + 11, py(fin[1]) - 9), class: `grafico-rotulo grafico-serie-${c}` }, c === 'a' ? def.a.titulo : def.b.titulo));
-    }
-    // la marca de n
-    if (n <= xmax) {
-      s.appendChild(svg('line', { x1: px(n), x2: px(n), y1: M.arriba, y2: M.arriba + h, class: 'grafico-n' }));
-      for (const c of ['a', 'b']) s.appendChild(svg('circle', { cx: px(n), cy: py(aqui[c]), r: 5, class: `grafico-marca-n grafico-serie-${c}` }));
-    }
-    dibujo.replaceChildren(s);
-    const cuenta = (v) => `${miles(v)} ${Math.round(v) === 1 ? 'acceso' : 'accesos'}`;
-    lectura.replaceChildren();
-    const l1 = nodo('strong', null, `n = ${miles(n)}: `);
-    lectura.append(l1, `${def.a.titulo} ${aqui.medido ? '' : '≈ '}${cuenta(aqui.a)} · ${def.b.titulo} ${aqui.medido ? '' : '≈ '}${cuenta(aqui.b)} `, nodo('span', 'grafico-origen', aqui.medido ? '(medido corriendo los programas)' : '(proyección: ya no se corre, se extiende la curva)'));
-    if (n > xmax) lectura.append(nodo('span', 'grafico-origen', ' — fuera del rango que se ve: cambie el rango para verlo.'));
-  }
-
   function resumen() {
-    resultado.replaceChildren();
-    const lineas = [];
+    const ajuste = dibujo.ajuste();
+    dibujo.resultado.replaceChildren();
     for (const c of ['a', 'b']) {
       const titulo = c === 'a' ? def.a.titulo : def.b.titulo;
       const m = ajuste[c];
-      const real = m.id === 'constante' ? 'constante' : m.id === 'lineal' ? 'lineal' : 'mas';
+      const real = m.id === 'constante' ? 'constante' : m.id === 'lineal' ? 'lineal' : m.id === 'log' ? null : 'mas';
       let texto = `${titulo}: el costo ${m.frase} (modelo ${m.nombre}).`;
       if (respuestas[c]) texto += respuestas[c] === real ? ' Su predicción acertó.' : ` Usted esperaba otra cosa: ${OPCIONES.find((o) => o[0] === respuestas[c])[1].toLowerCase()}.`;
-      lineas.push(texto);
+      dibujo.resultado.appendChild(nodo('p', null, texto));
     }
-    for (const t of lineas) resultado.appendChild(nodo('p', null, t));
   }
 
-  let listo = false;
   async function activar() {
-    if (listo) return;
-    listo = true;
     cuerpo.hidden = false;
-    estado.textContent = 'Corriendo los programas con distintos n…';
-    medidos = { a: [], b: [] };
-    for (const n of PUNTOS) {
-      for (const c of ['a', 'b']) medidos[c].push([n, medirEn(c, n)]);
-      await new Promise((r) => setTimeout(r, 0));
-    }
-    ajuste = { a: ajustar(medidos.a), b: ajustar(medidos.b) };
-    estado.textContent = 'Líneas llenas y puntos: medido corriendo los programas. Línea punteada: proyección, extendiendo lo medido. Cuenta accesos a la memoria de los datos, no segundos: en una computadora real también influye la memoria caché, que aquí no se simula.';
+    await dibujo.activar();
     resumen();
-    dibujar();
   }
   ver.addEventListener('click', () => {
     ver.disabled = true;
     activar().catch((e) => {
-      estado.textContent = `No se pudo armar el gráfico: ${e.message}`;
+      cuerpo.querySelector('.comparar-nota').textContent = `No se pudo armar el gráfico: ${e.message}`;
       console.error(e);
     });
   });
-  const redibujar = () => listo && medidos && ajuste && dibujar();
-  selRango.addEventListener('change', redibujar);
-  selEscala.addEventListener('change', redibujar);
-  let espera = null;
-  deslizador.addEventListener('input', () => {
-    clearTimeout(espera);
-    espera = setTimeout(redibujar, 40);
-  });
   return { raiz, activar };
+}
+
+// ----------------------------------------------------------------- una consigna
+
+// El "grafico" de una consigna: cuantas llamadas hace cada version de una funcion recursiva segun uno de sus parametros.
+//   { "intro": "...", "variable": "e", "maxReal": 150, "inicial": 16,
+//     "rangos": [[150, "Hasta e = 150 (medido)"], [1024, "Hasta e = 1024 (con proyección)"]],
+//     "series": { "a": { "titulo": "lineal", "funcion": "potencia", "programa": "...main que llama con {e}...", "orden": "O(e)" }, "b": ... } }
+// Cada programa se corre en el motor con la opcion contarLlamadas: lo que se mide es cuantas llamadas hizo la primera invocacion. El limite de
+// la pila del motor (200 llamadas anidadas) es el que pone maxReal: mas alla, proyeccion. Una serie con pocas llamadas anidadas (la que divide
+// por dos) puede traer su propio maxReal, mas alto; "puntos" agrega tamaños a medir (1024). "orden" es lo que rotular suma despues de responder.
+export function graficoDeLlamadas(def, { analizador, motor }) {
+  const raiz = nodo('div', 'grafico');
+  if (def.intro) raiz.appendChild(nodo('p', 'comparar-intro', def.intro));
+  const medirLlamadas = (serie, n) => {
+    const codigo = serie.programa.replaceAll(`{${def.variable}}`, String(n));
+    const r = motor.ejecutar(analizador, codigo, { contarLlamadas: serie.funcion });
+    if (r.error) throw new Error(`"${serie.titulo}" con ${def.variable} = ${n}: ${r.error.mensaje || r.error.codigo}`);
+    return r.invocaciones[0]?.llamadas ?? 0;
+  };
+  const dibujo = curvas({
+    series: Object.fromEntries(Object.entries(def.series).map(([c, s]) => [c, { titulo: s.titulo, maxReal: s.maxReal, medir: (n) => medirLlamadas(s, n) }])),
+    puntos: [...PUNTOS, ...(def.puntos || [])],
+    maxReal: def.maxReal,
+    rangos: def.rangos,
+    variable: def.variable,
+    inicial: def.inicial,
+    ejeX: def.ejeX || def.variable,
+    ejeY: 'llamadas contadas',
+    aria: `Gráfico de llamadas contra ${def.variable}, para ${Object.values(def.series).map((s) => s.titulo).join(' y ')}`,
+    unidad: ['llamada', 'llamadas'],
+    explicacion: `Líneas llenas y puntos: medido corriendo los programas. Línea punteada: proyección, extendiendo lo medido (el motor no sigue más de 200 llamadas anidadas).`,
+  });
+  raiz.appendChild(dibujo.cuerpo);
+  return {
+    raiz,
+    activar: dibujo.activar,
+    // despues de responder: cada curva con su orden
+    conOrdenes: () => dibujo.rotular(Object.fromEntries(Object.entries(def.series).map(([c, s]) => [c, s.orden]))),
+  };
 }

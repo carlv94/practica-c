@@ -424,6 +424,40 @@ function dibujarOpciones(consigna, capturas) {
   }
 }
 
+// El grafico de un cuestionario ("grafico": ver graficoDeLlamadas en comparar-grafico.js), entre el codigo y las opciones. Se arma
+// despues de dibujar la consigna (mide corriendo los programas); si mientras tanto se pasa a otra, no se pone. Al acertar, cada curva
+// suma su orden (graficoConOrdenes): antes de responder seria la respuesta.
+let graficoActual = null; // { g, conOrdenes } del grafico de la consigna que se ve
+
+function dibujarGrafico(consigna) {
+  const def = consigna?.opciones && consigna.grafico;
+  $('bloque-grafico').hidden = !def;
+  $('grafico-consigna').replaceChildren();
+  graficoActual = null;
+  if (!def) return;
+  $('titulo-grafico').textContent = def.titulo || 'El gráfico';
+  const pedido = { g: null, conOrdenes: false };
+  graficoActual = pedido;
+  Promise.all([import('./comparar-grafico.js'), import('./motor/interprete.js')])
+    .then(([m, motor]) => {
+      if (graficoActual !== pedido) return;
+      pedido.g = m.graficoDeLlamadas(def, { analizador, motor });
+      if (pedido.conOrdenes) pedido.g.conOrdenes();
+      $('grafico-consigna').replaceChildren(pedido.g.raiz);
+      return pedido.g.activar();
+    })
+    .catch((e) => {
+      console.error(`El grafico de la consigna "${consigna.id}" no se pudo armar:`, e);
+      if (graficoActual === pedido) $('grafico-consigna').replaceChildren(mensaje('error', 'No se pudo armar el gráfico. No es un error de su respuesta: avise al docente.'));
+    });
+}
+
+function graficoConOrdenes() {
+  if (!graficoActual) return;
+  graficoActual.conOrdenes = true;
+  if (graficoActual.g) graficoActual.g.conOrdenes();
+}
+
 // El mensaje de una opcion queda pegado a ella: asi se sabe de cual habla, no
 // se pierde al probar otra y se puede volver a leer despues de acertar.
 function mensajeDeOpcion(lugar, clase, texto, marca) {
@@ -796,6 +830,7 @@ function mostrarConsigna() {
   $('descargar').hidden = !archivosParaBajar(consigna);
   dibujarEjecutar(consigna);
   $('bloque-codigo').hidden = !programa;
+  dibujarGrafico(termino ? null : consigna);
   $('final').hidden = !termino;
   $('resultado').replaceChildren();
   ocultarInforme();
@@ -2169,6 +2204,7 @@ function comprobar() {
     if (d) delaOpcion = mensajeDeOpcion(lugar, r.correcto ? 'bien' : 'error', d.mensaje, r.correcto ? 'correcta' : 'incorrecta');
     else cajasDeOpcion.get(lugar).etiqueta.classList.add('correcta');
     if (r.correcto) explicarLasDemas(consigna, capturasPrevias(serie, indice, avanceMostrado()), lugar);
+    if (r.correcto) graficoConOrdenes();
   }
   $('siguiente').hidden = !r.correcto;
   if (r.correcto) {

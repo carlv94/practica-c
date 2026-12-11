@@ -22,6 +22,10 @@
 //   mutantes  versiones con un error puesto a proposito: [{ "cambia": ["texto", "reemplazo"], "falta": "lo que la prueba tiene que detectar" }].
 //             El programa (con las pruebas assert del alumno) se corre con cada una y tiene que fallar con ASERCION_FALLIDA:
 //             si no falla, sus pruebas no detectan ese error (PRUEBA_INSUFICIENTE). Se evaluan despues de los casos.
+//   llamadas  cuantas llamadas hace una invocacion de una funcion recursiva (la del main, con esos argumentos):
+//             { "funcion": "potenciaRapida", "llamada": "potenciaRapida(2, 30)", "maximo": 8 }. Si hace una sola no es
+//             recursiva (NO_RECURSIVA); si hace mas que "maximo", LLAMADAS_DE_MAS. Se mira despues de lo que muestra, asi las
+//             pruebas del resultado se corrigen primero. Lo cuenta el sitio: el programa no necesita un contador.
 //   cabezas   nombres de las variables que guardan el comienzo de la estructura (para el
 //             paso a paso: ver figura.js)
 //
@@ -31,7 +35,7 @@
 // fallo, si alguno fallo; si no, el primero), para mostrarlo en el reproductor.
 
 import { ejecutar } from './interprete.js';
-import { mensajeDeError, mensajeDeFugas, mensajeDeFuncionFalta, mensajeDeNuloSinComprobar, mensajeDeCadenaDistinta, mensajeDeCadenaVariableFalta, mensajeDePruebaInsuficiente, contextoDeEntrada } from './mensajes.js';
+import { mensajeDeError, mensajeDeFugas, mensajeDeFuncionFalta, mensajeDeNuloSinComprobar, mensajeDeCadenaDistinta, mensajeDeCadenaVariableFalta, mensajeDePruebaInsuficiente, mensajeDeNoRecursiva, mensajeDeLlamadasDeMas, contextoDeEntrada } from './mensajes.js';
 
 // Preguntar si un puntero es NULL: p == NULL, p != NULL, p == 0, !p, if (p); tambien con un
 // puntero que se recibio por su direccion: *p == NULL, !*p, if (*p).
@@ -93,7 +97,7 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
   for (const caso of regla.casos || [{}]) {
     const entrada = caso.entrada ?? '';
     const con = caso.contexto != null ? (caso.contexto ? `${caso.contexto}, ` : '') : contextoDeEntrada(entrada);
-    const r = ejecutar(analizador, fuente, { entrada, traza });
+    const r = ejecutar(analizador, fuente, { entrada, traza, ...(regla.llamadas ? { contarLlamadas: regla.llamadas.funcion } : {}) });
     ejecuciones.push({ caso, resultado: r });
     if (r.error) {
       // Una prueba que ya venia escrita no se revisa: lo que hay que mirar es el codigo del alumno.
@@ -143,6 +147,18 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
       }
       if (JSON.stringify(tiene) !== JSON.stringify(c.datos)) {
         diag('error', 'CADENA_DISTINTA', mensajeDeCadenaDistinta(con, c.desde, tiene.map((x) => (x === undefined ? '?' : x)), c.datos));
+        return resultado(true);
+      }
+    }
+    if (regla.llamadas) {
+      const l = regla.llamadas;
+      const inv = (r.invocaciones || []).find((x) => sinEspacios(x.llamada) === sinEspacios(l.llamada));
+      if (inv && inv.llamadas <= 1) {
+        diag('error', 'NO_RECURSIVA', mensajeDeNoRecursiva(l.llamada));
+        return resultado(true);
+      }
+      if (inv && inv.llamadas > l.maximo) {
+        diag('error', 'LLAMADAS_DE_MAS', mensajeDeLlamadasDeMas(l.llamada, inv.llamadas));
         return resultado(true);
       }
     }

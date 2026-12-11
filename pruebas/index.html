@@ -35,7 +35,7 @@
       import * as moduloEnlazar from '../js/enlazar.js';
       import { ejecutar as ejecutarMotor } from '../js/motor/interprete.js';
       import { conteoDeTraza } from '../js/comparar.js';
-      import { ajustar as ajustarCurva, PUNTOS as PUNTOS_DEL_GRAFICO } from '../js/comparar-grafico.js';
+      import { ajustar as ajustarCurva, PUNTOS as PUNTOS_DEL_GRAFICO, graficoDeLlamadas } from '../js/comparar-grafico.js';
       import { dibujarFotografia } from '../js/motor/figura.js';
       import { mensajeDeError } from '../js/motor/mensajes.js';
       import { corregirMemoria } from '../js/motor/regla.js';
@@ -438,7 +438,7 @@ import { corregir } from '../js/corrector.js';
           // El grafico de comparar: el ajuste reconoce cada forma de crecimiento, y los programas de la comparacion (armados por n) dan, medidos
           // con n = 1 y con los n del grafico, un arreglo constante y una lista que crece parejo con n.
           const forma = (f) => PUNTOS_DEL_GRAFICO.map((x) => [x, f(x)]);
-          for (const [nombre, f, esperado] of [['constante', () => 1, 'constante'], ['lineal', (x) => 3 * x + 2, 'lineal'], ['n log n', (x) => x * Math.log2(x), 'nlogn'], ['cuadratica', (x) => x * x / 2, 'cuadratico']]) {
+          for (const [nombre, f, esperado] of [['constante', () => 1, 'constante'], ['logaritmica', (x) => Math.floor(Math.log2(x)) + 2, 'log'], ['lineal', (x) => 3 * x + 2, 'lineal'], ['n log n', (x) => x * Math.log2(x), 'nlogn'], ['cuadratica', (x) => x * x / 2, 'cuadratico']]) {
             const m = ajustarCurva(forma(f));
             anotar(m.id === esperado, `grafico: el ajuste reconoce una curva ${nombre}`, m.id === esperado ? '' : `dio ${m.id}`);
           }
@@ -539,6 +539,56 @@ import { corregir } from '../js/corrector.js';
             if (!a.diagnosticos.length || a.diagnosticos[0].codigo !== 'PRUEBA_INSUFICIENTE') throw new Error('unas pruebas flojas tienen que dar PRUEBA_INSUFICIENTE: ' + JSON.stringify(a.diagnosticos));
             const b = corregirMemoria(analizador, fuerte, fuerte, regla);
             if (b.diagnosticos.length) throw new Error('unas pruebas que detectan el error no dan ningun diagnostico: ' + JSON.stringify(b.diagnosticos));
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
+        // El grafico de una consigna (graficoDeLlamadas): mide las llamadas de cada version con el motor, ajusta cada curva y, al acertar, suma
+        // el orden al nombre. La potencia: e + 1 llamadas la lineal y unas log2 e la rapida.
+        {
+          const titulo = 'grafico de llamadas: la potencia lineal y la rapida';
+          try {
+            const serie = todas.find((x) => x.id === 'aed-tp2-potencia');
+            const def = serie.consignas.find((c) => c.grafico).grafico;
+            const motor = { ejecutar: ejecutarMotor };
+            const g = graficoDeLlamadas(def, { analizador, motor });
+            await g.activar();
+            const lectura = g.raiz.querySelector('.grafico-lectura').textContent;
+            if (!lectura.includes('e = 16') || !lectura.includes('lineal 17 llamadas') || !lectura.includes('rápida 6 llamadas')) throw new Error('con e = 16 tiene que leer 17 y 6: ' + lectura);
+            // con e = 1024 (el final del deslizador) la rapida se mide (12, no la proyeccion de sus escalones) y la lineal se proyecta
+            const deslizador = g.raiz.querySelector('input[type=range]');
+            deslizador.value = '1000';
+            deslizador.dispatchEvent(new Event('input'));
+            await new Promise((r) => setTimeout(r, 100));
+            const alFinal = g.raiz.querySelector('.grafico-lectura').textContent;
+            if (!alFinal.includes('e = 1.024') || !alFinal.includes('lineal ≈ 1.025 llamadas') || !alFinal.includes('rápida 12 llamadas')) throw new Error('con e = 1024 tiene que leer ≈ 1025 y 12: ' + alFinal);
+            const rotulos = () => [...g.raiz.querySelectorAll('.grafico-rotulo')].map((t) => t.textContent);
+            if (rotulos().some((t) => t.includes('O('))) throw new Error('antes de responder no se dice el orden: ' + rotulos());
+            g.conOrdenes();
+            if (rotulos().join('|') !== 'lineal · O(e)|rápida · O(log e)') throw new Error('despues de responder cada curva lleva su orden: ' + rotulos());
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
+        // Regla "memoria" con "llamadas": la invocacion pedida tiene que ser recursiva y no pasarse de un maximo de llamadas.
+        {
+          const titulo = 'motor: llamadas de la regla memoria';
+          try {
+            const programa = (cuerpo) =>
+              '#include <stdio.h>\n#include <assert.h>\n\nint pot(int b, int e) {\n' + cuerpo + '}\n\nint main(void) {\n  assert(pot(2, 3) == 8);\n  assert(pot(2, 30) == 1073741824);\n  printf("ok\\n");\n  return 0;\n}\n';
+            const regla = { casos: [{ salida: 'ok' }], llamadas: { funcion: 'pot', llamada: 'pot(2, 30)', maximo: 8 } };
+            const rapida = programa('  if (e == 0) {\n    return 1;\n  }\n  int m = pot(b, e / 2);\n  int r = m * m;\n  if (e % 2 == 1) {\n    r = r * b;\n  }\n  return r;\n');
+            const doble = programa('  if (e == 0) {\n    return 1;\n  }\n  int r = pot(b, e / 2) * pot(b, e / 2);\n  if (e % 2 == 1) {\n    r = r * b;\n  }\n  return r;\n');
+            const ciclo = programa('  int r = 1;\n  for (int i = 0; i < e; i++) {\n    r = r * b;\n  }\n  return r;\n');
+            const codigos = (f) => corregirMemoria(analizador, f, f, regla).diagnosticos.map((d) => d.codigo).join(',');
+            if (codigos(rapida) !== '') throw new Error('la rapida no tiene que dar diagnosticos: ' + codigos(rapida));
+            const d = corregirMemoria(analizador, doble, doble, regla).diagnosticos;
+            if (d[0]?.codigo !== 'LLAMADAS_DE_MAS' || !d[0].mensaje.includes('63 llamadas')) throw new Error('la mitad dos veces tiene que dar LLAMADAS_DE_MAS con 63: ' + JSON.stringify(d));
+            if (codigos(ciclo) !== 'NO_RECURSIVA') throw new Error('con un ciclo tiene que dar NO_RECURSIVA: ' + codigos(ciclo));
             anotar(true, titulo);
           } catch (e) {
             anotar(false, titulo, e.stack);
