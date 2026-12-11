@@ -1384,7 +1384,9 @@ class Interprete {
       case 'pointer_expression': {
         if (n.children[0].text !== '*') break;
         const { rv: p, origen } = this.evaluarConOrigen(n.childForFieldName('argument'));
-        if (p.t.k !== 'ptr') throw new ErrorDelMotor('SIN_VERIFICAR', 'un * sobre algo que no es un puntero');
+        if (p.t.k !== 'ptr') {
+          throw new ErrorDelMotor('ASTERISCO_SIN_PUNTERO', 'un * sobre algo que no es un puntero', n.startPosition.row + 1, { texto: n.childForFieldName('argument').text });
+        }
         if (p.t.a.k === 'void') throw new ErrorDelMotor('SIN_VERIFICAR', 'un * sobre un puntero void');
         const d = this.deref(p.v);
         this.acceso(origen, d);
@@ -1409,11 +1411,23 @@ class Interprete {
         if (flecha) {
           const { rv: p, origen: o } = this.evaluarConOrigen(n.childForFieldName('argument'));
           origen = o;
-          if (p.t.k !== 'ptr' || p.t.a.k !== 'struct') throw new ErrorDelMotor('SIN_VERIFICAR', 'una flecha sobre algo que no apunta a una estructura');
+          if (p.t.k !== 'ptr' || p.t.a.k !== 'struct') {
+            let arg = n.childForFieldName('argument');
+            while (arg.type === 'parenthesized_expression') arg = arg.namedChildren[0];
+            throw new ErrorDelMotor('FLECHA_SIN_PUNTERO', 'una flecha sobre algo que no apunta a una estructura', n.startPosition.row + 1, {
+              texto: arg.text,
+              estructura: p.t.k === 'struct',
+            });
+          }
           sobre = this.deref(p.v);
         } else {
           sobre = this.lvalor(n.childForFieldName('argument'));
-          if (sobre.st.t.k !== 'struct') throw new ErrorDelMotor('SIN_VERIFICAR', 'un punto sobre algo que no es una estructura');
+          if (sobre.st.t.k !== 'struct') {
+            throw new ErrorDelMotor('PUNTO_SIN_ESTRUCTURA', 'un punto sobre algo que no es una estructura', n.startPosition.row + 1, {
+              texto: n.childForFieldName('argument').text,
+              puntero: sobre.st.t.k === 'ptr' && sobre.st.t.a.k === 'struct',
+            });
+          }
         }
         const campo = sobre.st.campos.get(nombre);
         if (!campo) throw new ErrorDelMotor('CAMPO_DESCONOCIDO', `la estructura no tiene un campo ${nombre}`, n.startPosition.row + 1, { campo: nombre });
@@ -1636,13 +1650,25 @@ class Interprete {
     const a = this.evaluar(n.childForFieldName('left'));
     const b = this.evaluar(n.childForFieldName('right'));
     if (!this.enMacro) this.fila = n.startPosition.row + 1;
+    if (a.t.k === 'struct') throw this.operacionConEstructura(op, n.childForFieldName('left'), a.t);
+    if (b.t.k === 'struct') throw this.operacionConEstructura(op, n.childForFieldName('right'), b.t);
     return this.operar(op, a, b);
+  }
+
+  // Una estructura en una comparacion o una cuenta: gcc no lo compila. Si la
+  // estructura sale de un * sobre un puntero, el mensaje nombra ese puntero.
+  operacionConEstructura(op, nodo, t) {
+    let e = nodo;
+    while (e.type === 'parenthesized_expression') e = e.namedChildren[0];
+    const datos = { op, texto: e.text, tipo: t.alias || (t.nombre ? `struct ${t.nombre}` : null) };
+    if (e.type === 'pointer_expression' && e.children[0].text === '*') datos.puntero = e.childForFieldName('argument').text;
+    return new ErrorDelMotor('OPERACION_CON_ESTRUCTURA', `el operador ${op} con una estructura`, nodo.startPosition.row + 1, datos);
   }
 
   operar(op, a, b) {
     this.usable(a);
     this.usable(b);
-    if (a.t.k === 'struct' || b.t.k === 'struct') throw new ErrorDelMotor('SIN_VERIFICAR', `el operador ${op} con una estructura`);
+    if (a.t.k === 'struct' || b.t.k === 'struct') throw new ErrorDelMotor('OPERACION_CON_ESTRUCTURA', `el operador ${op} con una estructura`, null, { op });
     if (a.t.k === 'ptr' || b.t.k === 'ptr') return this.operarPunteros(op, a, b);
     const comparacion = { '==': (x, y) => x === y, '!=': (x, y) => x !== y, '<': (x, y) => x < y, '>': (x, y) => x > y, '<=': (x, y) => x <= y, '>=': (x, y) => x >= y }[op];
     if (comparacion) return { t: INT, v: comparacion(a.v, b.v) ? 1 : 0 };

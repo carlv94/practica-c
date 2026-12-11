@@ -133,7 +133,7 @@
         {
           "texto": "En `fact`, en la vuelta; en `factCola`, en la ida",
           "correcta": true,
-          "explicacion": "En `fact` cada llamada espera el valor de la de abajo para multiplicar, así que el producto se hace al volver. En `factCola` cada llamada multiplica antes de llamar, en el acumulador, y la vuelta solo devuelve lo que recibe. Por eso, en una recursión de cola, los marcos que quedan en la pila ya no hacen falta."
+          "explicacion": "En `fact` cada llamada espera el valor que le devuelve la que hizo para multiplicar, así que el producto se hace al volver. En `factCola` cada llamada multiplica antes de llamar, en el acumulador, y la vuelta solo devuelve lo que recibe. Por eso, en una recursión de cola, los marcos que quedan en la pila ya no hacen falta."
         },
         {
           "texto": "En las dos, en la vuelta",

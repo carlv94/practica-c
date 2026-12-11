@@ -30,6 +30,10 @@ export const CODIGOS = {
   NOMBRE_DESCONOCIDO: 'Se usa un nombre que no esta declarado.',
   CAMPO_DESCONOCIDO: 'Se usa un campo que la estructura no tiene.',
   ASIGNACION_INVALIDA: 'Se asigna a algo que no se puede asignar.',
+  OPERACION_CON_ESTRUCTURA: 'Se compara una estructura o se la usa en una cuenta.',
+  ASTERISCO_SIN_PUNTERO: 'Se aplica * a algo que no es un puntero.',
+  FLECHA_SIN_PUNTERO: 'Se usa -> con algo que no es un puntero a una estructura.',
+  PUNTO_SIN_ESTRUCTURA: 'Se usa . con algo que no es una estructura.',
   TIPOS_INCOMPATIBLES: 'Se guarda un numero en un puntero, o una direccion en un numero, sin una conversion explicita.',
   // Lo que el motor todavia no sigue
   SIN_VERIFICAR: 'Una construccion que el motor todavia no sabe seguir.',

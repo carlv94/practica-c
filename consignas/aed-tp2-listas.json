@@ -15,7 +15,7 @@
       "en": "archivo",
       "descarga": "longitud.c",
       "enunciado": "`longitud` devuelve la cantidad de nodos de la lista. El caso base ya está escrito. Complete el caso recursivo.\n\nEl `main` ya trae las pruebas.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(Nodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  «/* El caso recursivo */»\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(longitud(lista) == 4);\n  assert(longitud(lista->sig->sig) == 2);\n  assert(longitud(NULL) == 0);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  «/* El caso recursivo */»\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(longitud(lista) == 4);\n  assert(longitud(lista->sig->sig) == 2);\n  assert(longitud(NULL) == 0);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
         "return 1 + longitud(lista->sig);"
       ],
@@ -39,8 +39,8 @@
       "titulo": "Sumar los datos",
       "en": "archivo",
       "descarga": "sumar.c",
-      "enunciado": "`sumar` devuelve la suma de los datos de todos los nodos; con la lista vacía, `0`. Escriba el caso base y el caso recursivo.\n\nEl `main` ya trae las pruebas.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint sumar(Nodo *lista) {\n  «/* El caso base */»\n  «/* El caso recursivo */»\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(sumar(lista) == 43);\n  assert(sumar(lista->sig->sig->sig) == 16);\n  assert(sumar(NULL) == 0);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "`sumar` calcula la suma de los datos de todos los nodos; con la lista vacía devuelve `0`. Escriba el caso base y el caso recursivo.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint sumar(TNodo *lista) {\n  «/* El caso base */»\n  «/* El caso recursivo */»\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(sumar(lista) == 43);\n  assert(sumar(lista->sig->sig->sig) == 16);\n  assert(sumar(NULL) == 0);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
         "if (lista == NULL) {\n  return 0;\n}",
         "return lista->dato + sumar(lista->sig);"
@@ -66,19 +66,19 @@
       "enunciado": "Ahora hay que escribir `pertenece(lista, x)`, que dice si `x` está en la lista. ¿Cuántos casos base hacen falta?",
       "opciones": [
         {
-          "texto": "Dos: la lista vacía, donde `x` no está, y un primer nodo con `x`, donde sí está",
-          "correcta": true,
-          "explicacion": "Hay dos formas de dejar de buscar: no quedan nodos (la respuesta es no) o el primero tiene `x` (la respuesta es sí, sin mirar el resto). Si no se da ninguna de las dos, se busca en el resto de la lista."
-        },
-        {
           "texto": "Uno: la lista vacía",
           "codigo": "OPCION_UNO",
-          "explicacion": "Con un solo caso base, la función seguiría buscando aunque el primer nodo tenga `x`. ¿Qué devolvería al llegar a `NULL`?"
+          "explicacion": "Si así fuera, ¿qué devolvería la función cuando el primer nodo tiene `x`? ¿Y al llegar a `NULL`?"
         },
         {
-          "texto": "Tres: la lista vacía, un primer nodo con `x` y el último nodo",
-          "codigo": "OPCION_EL_ULTIMO",
-          "explicacion": "El último nodo no necesita un caso aparte: después de él viene `NULL`, que ya es un caso base."
+          "texto": "Dos: la lista vacía y el primer nodo tiene el dato `x`",
+          "correcta": true,
+          "explicacion": "Hay dos formas de dejar de buscar: no quedan nodos (la respuesta es no) o se encontró un nodo con el dato `x` (la respuesta es sí, sin mirar el resto). Si no se da ninguna de las dos, se continúa buscando en el resto de la lista."
+        },
+        {
+          "texto": "Tres: la lista vacía, la lista tiene un solo nodo y el primer nodo tiene el dato `x`",
+          "codigo": "OPCION_UN_NODO",
+          "explicacion": "Si así fuera, ¿qué pasa con una lista de un solo nodo si no se trata aparte? ¿Qué hay después de ese nodo?"
         }
       ]
     },
@@ -87,10 +87,10 @@
       "titulo": "¿Está en la lista?",
       "en": "archivo",
       "descarga": "pertenece.c",
-      "enunciado": "Escriba la función completa `TBool pertenece(Nodo *lista, int x)`, que devuelve `VERDADERO` si `x` está en la lista y `FALSO` si no está. `TBool` ya está declarado.\n\nEl `main` ya trae las pruebas.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef enum { FALSO, VERDADERO } TBool;\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función pertenece */»\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(pertenece(lista, 15) == VERDADERO);\n  assert(pertenece(lista, 4) == VERDADERO);\n  assert(pertenece(lista, 16) == VERDADERO);\n  assert(pertenece(lista, 5) == FALSO);\n  assert(pertenece(NULL, 4) == FALSO);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "Escriba la función completa `TBool pertenece(TNodo *lista, int x)`, que devuelve `VERDADERO` si `x` está en la lista y `FALSO` si no está. `TBool` ya está declarado.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef enum { FALSO, VERDADERO } TBool;\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función pertenece */»\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(pertenece(lista, 15) == VERDADERO);\n  assert(pertenece(lista, 4) == VERDADERO);\n  assert(pertenece(lista, 16) == VERDADERO);\n  assert(pertenece(lista, 5) == FALSO);\n  assert(pertenece(NULL, 4) == FALSO);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
-        "TBool pertenece(Nodo *lista, int x) {\n  if (lista == NULL) {\n    return FALSO;\n  }\n  if (lista->dato == x) {\n    return VERDADERO;\n  }\n  return pertenece(lista->sig, x);\n}"
+        "TBool pertenece(TNodo *lista, int x) {\n  if (lista == NULL) {\n    return FALSO;\n  }\n  if (lista->dato == x) {\n    return VERDADERO;\n  }\n  return pertenece(lista->sig, x);\n}"
       ],
       "requiere": [
         {
@@ -110,28 +110,28 @@
     {
       "id": "aed2-lst-pila",
       "titulo": "Cuánta pila ocupa",
-      "programa": "int longitud(Nodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}",
-      "enunciado": "Con una lista de `n` nodos, ¿cuántas llamadas a `longitud` llegan a estar en la pila al mismo tiempo?",
+      "programa": "TBool pertenece(TNodo *lista, int x) {\n  if (lista == NULL) {\n    return FALSO;\n  }\n  if (lista->dato == x) {\n    return VERDADERO;\n  }\n  return pertenece(lista->sig, x);\n}",
+      "enunciado": "Con una lista de `n` nodos, en el peor de los casos, ¿cuántas llamadas a `pertenece` llegan a estar en la pila al mismo tiempo?",
       "opciones": [
         {
-          "texto": "`n + 1`: una por nodo, más la de `NULL`",
+          "texto": "`n - 1`",
+          "codigo": "OPCION_N_MENOS_UNO",
+          "explicacion": "Si así fuera, ¿cuántas llamadas haría `pertenece` con una lista de un solo nodo que no tiene `x`?"
+        },
+        {
+          "texto": "`n`",
+          "codigo": "OPCION_N",
+          "explicacion": "Si así fuera, la última llamada de la pila sería la del último nodo. Si ese nodo no tiene `x`, ¿esa llamada responde sola o llama a otra?"
+        },
+        {
+          "texto": "`n + 1`",
           "correcta": true,
-          "explicacion": "Ninguna llamada termina hasta que termina la de abajo, así que cuando se llega a `NULL` están todas en la pila: una por nodo y la del caso base. La versión recursiva ocupa memoria proporcional a `n`, `O(n)`, mientras que un ciclo usa siempre las mismas variables, `O(1)`. Con una lista muy larga, la pila se agota."
-        },
-        {
-          "texto": "1, porque cada llamada termina antes de la siguiente",
-          "codigo": "OPCION_UNA",
-          "explicacion": "Si así fuera, ¿con qué valor haría `1 + ...` cada llamada?"
-        },
-        {
-          "texto": "Unas `log₂ n`, como la potencia rápida",
-          "codigo": "OPCION_LOGARITMO",
-          "explicacion": "La potencia rápida dividía su problema por dos. ¿Cuánto más chica es la lista que recibe cada llamada?"
+          "explicacion": "El peor de los casos es que `x` no esté: se mira cada nodo hasta llegar a `NULL`. Cada llamada queda esperando a la que hizo, así que al llegar a `NULL` están todas en la pila: una por nodo y la del caso base. En cambio, si `x` está en el primer nodo, alcanza con una sola llamada. Cuanto más larga es la lista, más llamadas se apilan: con una lista muy larga, la pila se agota."
         }
       ],
       "pasoAPaso": {
-        "codigo": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nvoid insertarInicio(Nodo **lista, int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(Nodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  int largo = longitud(lista);\n  \n  printf(\"%d\\n\", largo);\n  liberarLista(&lista);\n  return 0;\n}",
-        "guia": "Avance hasta la llamada con `NULL` y cuente las cajas de `longitud` en la pila.",
+        "codigo": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef enum { FALSO, VERDADERO } TBool;\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nTBool pertenece(TNodo *lista, int x) {\n  if (lista == NULL) {\n    return FALSO;\n  }\n  if (lista->dato == x) {\n    return VERDADERO;\n  }\n  return pertenece(lista->sig, x);\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  TBool esta = pertenece(lista, 5);\n  \n  printf(\"%d\\n\", esta);\n  liberarLista(&lista);\n  return 0;\n}",
+        "guia": "Avance hasta la llamada con `NULL` y cuente las cajas de `pertenece` en la pila.",
         "cabezas": [
           "lista"
         ]

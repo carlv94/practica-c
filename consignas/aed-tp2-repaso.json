@@ -169,7 +169,7 @@
       "titulo": "La pila de sumaDigitos",
       "archivo": "int sumaDigitos(int n) {\n  if (n < 10) {\n    return n;\n  }\n  return n % 10 + sumaDigitos(n / 10);\n}",
       "codigo": "printf(\"%d\\n\", sumaDigitos(472));",
-      "enunciado": "`sumaDigitos` suma las cifras de un número. `main` la llama con `472`. Complete la tabla de la siguiente manera:\n- en Llamada: la llamada de esa fila, con sus argumentos ya calculados;\n- en Ida: el `return` de cada llamada con las cuentas ya hechas y la llamada que queda esperando;\n- en Vuelta: la cuenta con el valor que devolvió la llamada de abajo.\n\nEn `main`, la vuelta es el valor que recibe. Agregue una fila por cada llamada.",
+      "enunciado": "`sumaDigitos` suma las cifras de un número. `main` la llama con `472`. Complete la tabla de la siguiente manera:\n- en Llamada: la llamada de esa fila, con sus argumentos ya calculados;\n- en Ida: el `return` de cada llamada con las cuentas ya hechas y la llamada que queda esperando;\n- en Vuelta: la cuenta con el valor que devolvió la llamada de abajo (la de la fila siguiente).\n\nEn `main`, la vuelta es el valor que recibe. Agregue una fila por cada llamada.",
       "pila": {
         "columnas": [
           {
@@ -218,7 +218,7 @@
           "vuelta": "Es la cuenta de la ida, con el valor que devolvió la llamada de abajo en lugar de la llamada. Se empieza por la última fila."
         }
       },
-      "explicacion": "En la ida cada llamada separa la última cifra y le pide el resto a la de abajo, hasta `sumaDigitos(4)`, que ya tiene una sola cifra. En la vuelta se suman: `4`, después `7 + 4 = 11` y por último `2 + 11 = 13`, que recibe `main`."
+      "explicacion": "En la ida cada llamada separa la última cifra y le pide el resto a la llamada que hace, hasta `sumaDigitos(4)`, que ya tiene una sola cifra. En la vuelta se suman: `4`, después `7 + 4 = 11` y por último `2 + 11 = 13`, que recibe `main`."
     },
     {
       "id": "aed2-rep-marcos",
@@ -263,7 +263,7 @@
         {
           "texto": "En la vuelta",
           "correcta": true,
-          "explicacion": "En la ida, cada llamada calcula `n % 10` pero no puede sumarlo: le falta lo que devuelve la de abajo. Las sumas quedan pendientes en la pila y se hacen al volver, de la llamada más profunda hacia afuera."
+          "explicacion": "En la ida, cada llamada calcula `n % 10` pero no puede sumarlo: le falta lo que devuelve la llamada que hizo. Las sumas quedan pendientes en la pila y se hacen al volver, de la llamada más profunda hacia afuera."
         },
         {
           "texto": "En la ida",

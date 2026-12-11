@@ -23,9 +23,9 @@
       "en": "archivo",
       "descarga": "insertar_final_hueco.c",
       "enunciado": "La función ya resuelve la lista vacía. Complete lo que falta para una lista con nodos: recorrerla hasta el último, el que tiene `sig` en `NULL`, y enlazar ahí el nodo nuevo.\n\nEl `main` ya trae las pruebas.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarFinal(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  «/* Recorra hasta el último nodo y enlace el nuevo después de él */»\n}\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarFinal(&lista, 3);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  insertarFinal(&lista, 5);\n  insertarFinal(&lista, 8);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 8);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nTNodo *crearNodo(int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid insertarFinal(TNodo **lista, int valor) {\n  TNodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  «/* Recorra hasta el último nodo y enlace el nuevo después de él */»\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarFinal(&lista, 3);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  insertarFinal(&lista, 5);\n  insertarFinal(&lista, 8);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 8);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
-        "Nodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;"
+        "TNodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;"
       ],
       "requiere": [
         {
@@ -49,10 +49,10 @@
       "titulo": "Escribir insertarFinal",
       "en": "archivo",
       "descarga": "insertar_final.c",
-      "enunciado": "Escriba la función completa: `void insertarFinal(Nodo **lista, int valor)`, que agrega un nodo con `valor` al final de la lista, haya los nodos que haya.\n\nEl `main` ya trae las pruebas.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct Nodo {\n  int dato;\n  struct Nodo *sig;\n} Nodo;\n\nNodo *crearNodo(int valor) {\n  Nodo *nuevo = malloc(sizeof(Nodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(Nodo **lista) {\n  while (*lista != NULL) {\n    Nodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función insertarFinal */»\n\nint main(void) {\n  Nodo *lista = NULL;\n\n  insertarFinal(&lista, 3);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  insertarFinal(&lista, 5);\n  insertarFinal(&lista, 8);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 8);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "Escriba la función completa: `void insertarFinal(TNodo **lista, int valor)`, que agrega un nodo con `valor` al final de la lista, haya los nodos que haya.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nTNodo *crearNodo(int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = NULL;\n  return nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función insertarFinal */»\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarFinal(&lista, 3);\n  assert(lista->dato == 3);\n  assert(lista->sig == NULL);\n  insertarFinal(&lista, 5);\n  insertarFinal(&lista, 8);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 5);\n  assert(lista->sig->sig->dato == 8);\n  assert(lista->sig->sig->sig == NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
-        "void insertarFinal(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  Nodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;\n}"
+        "void insertarFinal(TNodo **lista, int valor) {\n  TNodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  TNodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;\n}"
       ],
       "requiere": [
         {
@@ -74,7 +74,7 @@
     {
       "id": "aed5-final-recorre",
       "titulo": "Cuánto recorre insertarFinal",
-      "programa": "void insertarFinal(Nodo **lista, int valor) {\n  Nodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  Nodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;\n}",
+      "programa": "void insertarFinal(TNodo **lista, int valor) {\n  TNodo *nuevo = crearNodo(valor);\n\n  if (*lista == NULL) {\n    *lista = nuevo;\n    return;\n  }\n  TNodo *actual = *lista;\n\n  while (actual->sig != NULL) {\n    actual = actual->sig;\n  }\n  actual->sig = nuevo;\n}",
       "enunciado": "En una lista de `n` nodos, ¿cuántos nodos recorre `insertarFinal` para insertar? Compárelo con `insertarInicio`, de la [[aed-tp5-error#aed5-error-recorre]].",
       "opciones": [
         {

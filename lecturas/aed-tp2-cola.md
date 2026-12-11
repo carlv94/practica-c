@@ -10,7 +10,7 @@ int fact(int n) {
 }
 ```
 
-En `fact`, cada llamada tiene que esperar a que vuelva la de abajo para multiplicar: el producto se calcula **en la vuelta**. En `primeraCifra`, que devuelve la primera cifra de un número, la llamada es lo último y no queda nada pendiente:
+En `fact`, cada llamada tiene que esperar a que vuelva la que hizo para multiplicar: el producto se calcula **en la vuelta**. En `primeraCifra`, que devuelve la primera cifra de un número, la llamada es lo último y no queda nada pendiente:
 
 ```
 /* De cola: lo que devuelve la llamada se devuelve tal cual */

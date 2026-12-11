@@ -11,7 +11,7 @@
     {
       "id": "aed5-seguir-1",
       "titulo": "Insertar el 5 al inicio",
-      "enunciado": "La lista empieza vacía:\n> `Nodo *lista = NULL;`\n\nDeje los nodos como quedan después de ejecutar la línea de abajo. Toque un nodo disponible para traerlo.",
+      "enunciado": "La lista empieza vacía:\n> `TNodo *lista = NULL;`\n\nDeje los nodos como quedan después de ejecutar la línea de abajo. Toque un nodo disponible para traerlo.",
       "enlazar": {
         "linea": "insertarInicio(&lista, 5);",
         "antes": [],

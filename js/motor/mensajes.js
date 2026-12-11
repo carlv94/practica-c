@@ -114,6 +114,32 @@ const MENSAJES = {
         ? `el programa guarda un ${BT}${d.de}${BT} en algo de tipo ${BT}${d.a}${BT}. Un puntero guarda direcciones, no números: para escribir un número en el lugar al que apunta hay que llegar hasta él con el asterisco.`
         : `el programa guarda una dirección (${BT}${d.de}${BT}) en algo de tipo ${BT}${d.a}${BT}. Una variable de ese tipo guarda números, no direcciones: para guardar una dirección hace falta un puntero.`
     ),
+  OPERACION_CON_ESTRUCTURA: (con, d) => {
+    const compara = ['==', '!=', '<', '>', '<=', '>='].includes(d.op);
+    const tipo = d.tipo ? ` (un ${BT}${d.tipo}${BT})` : '';
+    const no = compara ? `no se puede comparar con ${BT}${d.op}${BT}` : `no se puede usar en una cuenta con ${BT}${d.op}${BT}`;
+    if (d.puntero) {
+      return frase(con, `${BT}${d.puntero}${BT} es un puntero, por lo tanto ${BT}${d.texto}${BT} es a lo que apunta, es decir, una estructura${tipo}. Una estructura ${no}.`);
+    }
+    const campos = compara ? 'hay que comparar sus campos' : 'hay que hacer la cuenta con sus campos';
+    if (d.texto) return frase(con, `${BT}${d.texto}${BT} es una estructura${tipo}, y una estructura ${no}: ${campos}.`);
+    return frase(con, `una estructura ${no}: ${campos}.`);
+  },
+  ASTERISCO_SIN_PUNTERO: (con, d) => frase(con, `${BT}${d.texto}${BT} no es un puntero, así que no se le puede aplicar ${BT}*${BT}.`),
+  FLECHA_SIN_PUNTERO: (con, d) =>
+    frase(
+      con,
+      d.estructura
+        ? `${BT}${d.texto}${BT} es una estructura, no un puntero: la flecha ${BT}->${BT} se usa con un puntero a una estructura.`
+        : `${BT}${d.texto}${BT} no es un puntero a una estructura: la flecha ${BT}->${BT} se usa con un puntero a una estructura.`
+    ),
+  PUNTO_SIN_ESTRUCTURA: (con, d) =>
+    frase(
+      con,
+      d.puntero
+        ? `${BT}${d.texto}${BT} es un puntero, no una estructura: el punto ${BT}.${BT} se usa con una estructura.`
+        : `${BT}${d.texto}${BT} no es una estructura: el punto ${BT}.${BT} se usa con una estructura.`
+    ),
   ASIGNACION_INVALIDA: (con) => frase(con, `el programa asigna algo que no se puede asignar (por ejemplo, un arreglo entero con ${BT}=${BT}).`),
 };
 

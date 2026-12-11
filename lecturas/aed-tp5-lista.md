@@ -1,16 +1,16 @@
 Cada elemento está en un **nodo**, que guarda su dato y la dirección del nodo siguiente.
 
 ```c
-typedef struct Nodo {
+typedef struct nodo {
   int dato;
-  struct Nodo *sig;
-} Nodo;
+  struct nodo *sig;
+} TNodo;
 ```
 
 La lista es un puntero al primer nodo. El `sig` del último vale `NULL`, y una lista vacía es `lista` en `NULL`.
 
 ```c
-Nodo *lista = NULL;
+TNodo *lista = NULL;
 ```
 
 ## Las funciones que la modifican
