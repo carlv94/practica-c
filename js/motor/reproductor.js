@@ -183,6 +183,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   const etiquetaVelocidad = nodo('label', 'rep-velocidad');
   etiquetaVelocidad.append(nodo('span', 'rep-velocidad-rotulo', 'Velocidad'));
   const velocidad = document.createElement('select');
+  velocidad.className = 'desplegable';
   velocidad.setAttribute('aria-label', 'Velocidad de reproducción');
   VELOCIDADES.forEach((v, i) => velocidad.append(new Option(v.nombre, String(i))));
   velocidad.value = String(leerVelocidad());
@@ -736,7 +737,10 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   }
   const nivelBase = registros.length ? Math.min(...registros.map((r) => r.nivel)) : 0;
   // Con dos llamadas en el mismo return (un arbol) la sangria ayuda a ver que cuelga de que; si no, todo va a la izquierda.
-  const ramifica = registros.some((r) => r.ida && r.ida.texto.split(r.funcion + '(').length > 2);
+  // (una llamada que hace mas de una llamada de la recursion: fib, o la anidada, ack(m - 1, ack(m, n - 1)))
+  const hijosPorPadre = new Map();
+  for (const r of registros) if (r.padre != null) hijosPorPadre.set(r.padre, (hijosPorPadre.get(r.padre) || 0) + 1);
+  const ramifica = [...hijosPorPadre.values()].some((v) => v > 1) || registros.some((r) => r.ida && r.ida.texto.split(r.funcion + '(').length > 2);
   const trazado = nodo('div', 'rep-trazado');
   trazado.hidden = true;
   const expandidas = new Set(); // las filas cuyas preguntas el alumno amplio (con el texto a la vista)

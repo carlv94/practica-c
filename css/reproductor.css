@@ -330,23 +330,9 @@
   font-size: 0.85rem;
   color: var(--suave);
 }
-/* como los botones (y como el desplegable del informe): borde, esquinas, fondo y colores de la aplicacion */
+/* el aspecto es el de todos los desplegables (.desplegable, en estilo.css) */
 .rep-velocidad select {
   margin: 0; /* la regla general de select le agrega un margen abajo */
-  font: inherit;
-  /* el alto de un boton: la linea (1,55 de la letra) mas el relleno y el borde; un select no usa la altura de linea heredada */
-  min-height: calc(1.55em + 10px);
-  min-width: 0;
-  max-width: 100%;
-  padding: 4px 6px;
-  color: var(--texto);
-  background: var(--fondo);
-  border: 1px solid var(--borde);
-  border-radius: 6px;
-  cursor: pointer;
-}
-.rep-velocidad select:hover {
-  border-color: var(--acento);
 }
 .rep-estado-error {
   color: var(--error);
@@ -1450,8 +1436,7 @@
   }
 }
 @media (pointer: coarse) {
-  .rep-boton,
-  .rep-velocidad select {
+  .rep-boton {
     min-height: 42px;
   }
   .rep-boton {

@@ -1826,12 +1826,45 @@ class Interprete {
   // devolvio cada una (23 * 10 + 3); cada uno con el lugar de la traza desde el que se conoce ("paso"), y la vuelta con el
   // valor que devuelve. Una llamada sin return (void, o sin valor) no tiene ida ni vuelta.
 
+  // Recursiva: se llama a si misma, directamente o a traves de otras (recursion indirecta o mutua: esPar llama a esImpar y esImpar a
+  // esPar). Las funciones de un mismo ciclo de llamadas forman un grupo: la llamada de una a otra del grupo es parte de la recursion.
   esRecursiva(f) {
-    if (f.recursiva === undefined) {
-      const busca = (n) => (n.type === 'call_expression' && n.childForFieldName('function').text === f.nombre) || n.namedChildren.some(busca);
-      f.recursiva = Boolean(f.cuerpo) && busca(f.cuerpo);
-    }
+    if (f.recursiva === undefined) f.recursiva = this.alcanzables(f.nombre).has(f.nombre);
     return f.recursiva;
+  }
+
+  // Las funciones propias que llama una, directamente o a traves de otras.
+  alcanzables(nombre) {
+    if (!this.alcanceDe) this.alcanceDe = new Map();
+    if (this.alcanceDe.has(nombre)) return this.alcanceDe.get(nombre);
+    const directas = (fn) => {
+      const f = this.funciones.get(fn);
+      const salida = new Set();
+      const busca = (n) => {
+        if (n.type === 'call_expression') {
+          const nombreLlamado = n.childForFieldName('function').text;
+          if (this.funciones.has(nombreLlamado)) salida.add(nombreLlamado);
+        }
+        n.namedChildren.forEach(busca);
+      };
+      if (f && f.cuerpo) busca(f.cuerpo);
+      return salida;
+    };
+    const vistas = new Set();
+    const pendientes = [...directas(nombre)];
+    while (pendientes.length) {
+      const g = pendientes.pop();
+      if (vistas.has(g)) continue;
+      vistas.add(g);
+      pendientes.push(...directas(g));
+    }
+    this.alcanceDe.set(nombre, vistas);
+    return vistas;
+  }
+
+  // Dos funciones de la misma recursion: la misma, o cada una llama (directa o indirectamente) a la otra.
+  mismaRecursion(a, b) {
+    return a === b || (this.alcanzables(a).has(b) && this.alcanzables(b).has(a));
   }
 
   // La llamada escrita con lo que valen sus argumentos: quitar(213, 1).
@@ -1849,7 +1882,7 @@ class Interprete {
     const registro = {
       id: this.registroLlamadas.length,
       preguntas: [], // lo que pregunto la llamada (ver anotarPregunta)
-      llamador: llamador !== f.nombre ? this.cadenaDeLlamadores() : null,
+      llamador: !this.mismaRecursion(llamador, f.nombre) ? this.cadenaDeLlamadores() : null,
       // la llamada recursiva que la hizo (su id), o null: para el arbol de llamadas (ver arbol.js)
       padre: this.marcos[this.marcos.length - 1].registro ? this.marcos[this.marcos.length - 1].registro.id : null,
       base: null, // la fotografia donde esta llamada llega a su caso base (no hace otra llamada a la funcion), o null

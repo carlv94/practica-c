@@ -157,11 +157,11 @@ export function curvas(op) {
   const estado = nodo('p', 'comparar-nota');
   const resultado = nodo('div', 'grafico-resultado');
   const mando = nodo('div', 'comparar-mando');
-  const selRango = nodo('select');
+  const selRango = nodo('select', 'desplegable');
   for (const [v, t] of op.rangos) selRango.appendChild(Object.assign(nodo('option', null, t), { value: String(v) }));
-  const selEscala = nodo('select');
+  const selEscala = nodo('select', 'desplegable');
   for (const [v, t] of [['lineal', 'Escala lineal'], ['log', 'Escala logarítmica (los dos ejes)']]) selEscala.appendChild(Object.assign(nodo('option', null, t), { value: v }));
-  const selMedida = nodo('select');
+  const selMedida = nodo('select', 'desplegable');
   for (const m of medidas || []) selMedida.appendChild(Object.assign(nodo('option', null, m.titulo), { value: m.id }));
   for (const [t, s] of [...(medidas ? [['Medida ', selMedida]] : []), ['Rango ', selRango], ['Escala ', selEscala]]) {
     const et = nodo('label', 'grafico-selector');

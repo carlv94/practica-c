@@ -136,6 +136,101 @@
           "lista"
         ]
       }
+    },
+    {
+      "id": "aed2-lst-alreves",
+      "titulo": "Mostrar la lista al revés",
+      "en": "archivo",
+      "descarga": "alreves.c",
+      "enunciado": "`imprimirAlReves` muestra los datos de la lista desde el último nodo hasta el primero, uno por línea, sin usar otra estructura. El caso base ya está escrito. Complete el caso recursivo: son dos líneas.\n\nEl `main` ya trae la lista y la llamada.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid imprimirAlReves(TNodo *lista) {\n  if (lista == NULL) {\n    return;\n  }\n  «/* El caso recursivo */»\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  imprimirAlReves(lista);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "imprimirAlReves(lista->sig);\nprintf(\"%d\\n\", lista->dato);"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "16\n15\n8\n4\nTodas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true
+          }
+        }
+      ],
+      "celdas": true
+    },
+    {
+      "id": "aed2-lst-alreves-invertir",
+      "titulo": "Las dos líneas al revés",
+      "programa": "void imprimirAlReves(TNodo *lista) {\n  if (lista == NULL) {\n    return;\n  }\n  printf(\"%d\\n\", lista->dato);\n  imprimirAlReves(lista->sig);\n}",
+      "enunciado": "Si en `imprimirAlReves` se invierte el orden de las dos líneas del caso recursivo, queda la función de abajo. Con la lista 4 → 8 → 15 → 16, ¿qué muestra?",
+      "opciones": [
+        {
+          "texto": "4, 8, 15 y 16, en ese orden",
+          "correcta": true,
+          "explicacion": "Ahora cada llamada muestra su dato antes de hacer la siguiente: se imprime en la fase de ida, a medida que se avanza por la lista, y la lista sale en su orden. En la versión original el `printf` estaba después de la llamada, así que cada dato esperaba a que volviera la llamada que hizo: se imprimía en la fase de vuelta, del último al primero."
+        },
+        {
+          "texto": "16, 15, 8 y 4, en ese orden",
+          "codigo": "OPCION_IGUAL",
+          "explicacion": "Si así fuera, cambiar el orden de las líneas no cambiaría nada. ¿Qué hace ahora cada llamada antes de hacer la siguiente?"
+        },
+        {
+          "texto": "Solo el primer dato",
+          "codigo": "OPCION_SOLO_PRIMERO",
+          "explicacion": "Si así fuera, la función terminaría después del primer `printf`. ¿Qué viene después?"
+        },
+        {
+          "texto": "Nada: llega a `NULL` antes de mostrar",
+          "codigo": "OPCION_NADA",
+          "explicacion": "Si así fuera, el `printf` estaría después de la llamada. ¿Dónde está ahora?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid imprimirAlReves(TNodo *lista) {\n  if (lista == NULL) {\n    return;\n  }\n  printf(\"%d\\n\", lista->dato);\n  imprimirAlReves(lista->sig);\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  imprimirAlReves(lista);\n  liberarLista(&lista);\n  return 0;\n}",
+        "guia": "Avance y fíjese cuándo aparece cada número en la consola: mientras se apilan las llamadas o mientras vuelven.",
+        "cabezas": [
+          "lista"
+        ]
+      }
+    },
+    {
+      "id": "aed2-lst-alreves-recuerda",
+      "titulo": "Quién recuerda los nodos",
+      "programa": "void imprimirAlReves(TNodo *lista) {\n  if (lista == NULL) {\n    return;\n  }\n  imprimirAlReves(lista->sig);\n  printf(\"%d\\n\", lista->dato);\n}",
+      "enunciado": "En la versión original, la que muestra la lista al revés, el primer dato se imprime recién después de llegar a `NULL`. Mientras tanto, ¿dónde quedan guardados los nodos que falta imprimir?",
+      "opciones": [
+        {
+          "texto": "En la pila de llamadas: cada llamada que espera tiene su propio `lista`, que apunta a un nodo",
+          "correcta": true,
+          "explicacion": "No hace falta otra estructura porque la pila de llamadas ya lo es: cada marco guarda su parámetro `lista`, y los marcos se desapilan del último al primero. Cuando vuelve una llamada, la que la hizo todavía tiene su nodo y lo imprime."
+        },
+        {
+          "texto": "En la misma lista, que se da vuelta mientras se recorre",
+          "codigo": "OPCION_LISTA",
+          "explicacion": "Si así fuera, la función tendría que cambiar algún `sig`. ¿Hay alguna asignación en la función?"
+        },
+        {
+          "texto": "En ningún lado: al volver se recorre la lista otra vez",
+          "codigo": "OPCION_RECORRE",
+          "explicacion": "Si así fuera, haría falta otro ciclo o llamada para volver a recorrerla. ¿Qué tiene cada llamada cuando le vuelve el control?"
+        },
+        {
+          "texto": "En una variable que va guardando el último nodo visto",
+          "codigo": "OPCION_VARIABLE",
+          "explicacion": "Si así fuera, habría una sola variable para todos los nodos. ¿Cuántos `lista` existen a la vez cuando se llega a `NULL`?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nvoid imprimirAlReves(TNodo *lista) {\n  if (lista == NULL) {\n    return;\n  }\n  imprimirAlReves(lista->sig);\n  printf(\"%d\\n\", lista->dato);\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  imprimirAlReves(lista);\n  liberarLista(&lista);\n  return 0;\n}",
+        "guia": "Avance hasta la llamada con `NULL` y mire la pila: cada caja tiene su `lista`, y cada una señala un nodo distinto.",
+        "cabezas": [
+          "lista"
+        ]
+      }
     }
   ]
 }

@@ -1,0 +1,16 @@
+/* Clasificar (js/clasificar.js): una tarjeta por elemento, con su codigo y un selector por criterio. En una pantalla ancha, dos
+   tarjetas por fila; en el telefono, una. */
+#clasificar { margin-bottom: 12px; }
+.clasificar-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 12px; }
+.clasificar-tarjeta { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; background: var(--panel); min-width: 0; }
+.clasificar-titulo { margin: 0 0 6px; font-family: var(--letra-codigo, ui-monospace, Consolas, monospace); font-size: 0.95rem; }
+.clasificar-texto { margin: 0 0 8px; }
+.clasificar-codigo { margin: 0 0 8px; font-size: 0.82rem; overflow-x: auto; }
+.clasificar-criterios { display: grid; gap: 6px; }
+.clasificar-criterio { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 4px 8px; border-radius: 6px; padding: 2px 4px; }
+.clasificar-criterio select { min-width: 0; }
+.clasificar-nombre { font-size: 0.88rem; opacity: 0.85; }
+.clasificar-pista { grid-column: 1 / -1; font-size: 0.85rem; }
+.clasificar-mal { background: color-mix(in srgb, var(--error, #d9534f) 16%, transparent); }
+.clasificar-falta { background: color-mix(in srgb, var(--incierto) 18%, transparent); }
+.clasificar-bien select { border-color: var(--bien); }

@@ -1717,6 +1717,34 @@ table.pila .vivo {
   margin: 0 0 10px;
 }
 
+/* Un desplegable con el aspecto de la aplicacion (el de la velocidad del reproductor): borde, esquinas, fondo y colores
+   propios, el alto de un boton y, en pantallas tactiles, uno comodo para el dedo. Lo usan el reproductor, el grafico de las
+   consignas y la pagina de comparar, y la tabla de clasificar. */
+.desplegable {
+  font: inherit;
+  /* el alto de un boton: la linea (1,55 de la letra) mas el relleno y el borde; un select no usa la altura de linea heredada */
+  min-height: calc(1.55em + 10px);
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 6px;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.desplegable:hover:not(:disabled) {
+  border-color: var(--acento);
+}
+.desplegable:disabled {
+  cursor: default;
+}
+@media (pointer: coarse) {
+  .desplegable {
+    min-height: 42px;
+  }
+}
+
 .ajustes-perfil select {
   font: inherit;
   padding: 4px 6px;

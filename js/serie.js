@@ -34,6 +34,7 @@ import { corregir, corregirOpcion } from './corrector.js';
 import { sustituir } from './enunciado.js';
 import { corregirPila, respuestaModelo } from './pila.js';
 import { corregirEnlazar, respuestaEnlazar } from './enlazar.js';
+import { corregirClasificar, respuestaClasificar } from './clasificar.js';
 import { armarPrograma, soloLoEscrito } from './plantilla.js';
 
 const unir = (...partes) => partes.filter((p) => p && p.trim()).join('\n\n');
@@ -252,6 +253,8 @@ export function corregirPaso(analizador, serie, indice, avance, respuesta) {
   }
   // Los nodos que quedan despues de una linea.
   if (consigna.enlazar) return corregirEnlazar(consigna, respuesta);
+  // Tarjetas que se clasifican con un selector por criterio.
+  if (consigna.clasificar) return corregirClasificar(consigna, respuesta);
   const { archivo, main } = partesPrevias(serie, indice, avance);
   return corregir(analizador, consigna, {
     archivo,
@@ -287,6 +290,8 @@ export const respuestaDeReferencia = (consigna, capturas = {}) =>
       ? respuestaModelo(consigna.pila)
       : consigna.enlazar
       ? respuestaEnlazar(consigna.enlazar)
+      : consigna.clasificar
+      ? respuestaClasificar(consigna.clasificar)
       : consigna.plantilla
         ? // La referencia de una plantilla es lo que va en cada hueco.
           armarPrograma(consigna.plantilla, consigna.referencia)
@@ -331,7 +336,7 @@ function despuesDeBase(serie, indice, avance, respuesta, resultado) {
       capturas: capturasPrevias(serie, indice, avance),
     },
   };
-  if (consigna.opciones || consigna.pila || consigna.enlazar || consigna.lectura) {
+  if (consigna.opciones || consigna.pila || consigna.enlazar || consigna.clasificar || consigna.lectura) {
     if (!consigna.queda) return { ...avance, vistos };
     const capturas = capturasPrevias(serie, indice, avance);
     return {

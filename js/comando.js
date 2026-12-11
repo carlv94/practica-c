@@ -58,8 +58,10 @@ export function bloqueComando(comando) {
   return caja;
 }
 
-// Los comandos para compilar y ejecutar lo que descarga una consigna ("descarga": "x.c", y "valgrind": true si se pide).
-export function comandosPara({ descarga, valgrind }) {
+// Los comandos para compilar y ejecutar lo que descarga una consigna ("descarga": "x.c", y "valgrind": true si se pide). Una consigna
+// que necesita otros (compilar con distintas opciones, por ejemplo) los trae en "comandos"; ahi "{archivo}" es el nombre descargado.
+export function comandosPara({ descarga, valgrind, comandos }) {
+  if (comandos) return comandos.map((c) => c.replaceAll('{archivo}', descarga));
   return [
     `gcc -g -Wall -std=c99 ${descarga} -o programa`,
     './programa',

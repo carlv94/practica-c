@@ -212,7 +212,9 @@
         "aed-tp2-potencia.json",
         "aed-tp2-listas.json",
         "aed-tp2-cola.json",
-        "aed-tp2-fib.json"
+        "aed-tp2-fib.json",
+        "aed-tp2-tipos.json",
+        "aed-tp2-decidir.json"
       ],
       "agrupar": true
     },

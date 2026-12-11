@@ -1,0 +1,227 @@
+{
+  "id": "aed-tp2-decidir",
+  "titulo": "¿Recursiva o iterativa?",
+  "descripcion": "El límite de la pila con listas grandes, cuándo conviene cada versión y qué hace el compilador con la recursión de cola.",
+  "cabecera": "#include <stdio.h>\n#include <stdlib.h>",
+  "consignas": [
+    {
+      "id": "aed2-dec-limite",
+      "titulo": "El límite de la pila",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos, iterativa: %d\\n\", tamanios[t], longitudIterativa(lista));\n    printf(\"%d nodos, recursiva: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
+      "enunciado": "Este programa arma listas de mil, cien mil y un millón de nodos, y calcula la longitud de cada una con la versión iterativa y con la recursiva de la serie de listas. ¿Qué pasa con la recursiva en la lista de un millón?\n\nDespués de contestar, compruébelo en su computadora (los comandos están más abajo).",
+      "opciones": [
+        {
+          "texto": "El programa se detiene con un error antes de mostrar la longitud",
+          "correcta": true,
+          "explicacion": "Cada nodo agrega un marco a la pila, y al llegar a `NULL` están todos a la vez: un millón de marcos. La pila tiene un tamaño fijo, de unos 8 MB en Linux y de 1 MB en Windows, y se agota antes: el sistema detiene el programa (en Linux, con `Segmentation fault`). Con cien mil nodos, en Linux alcanza; en Windows puede fallar antes. Pruebe en qué tamaño falla en su computadora."
+        },
+        {
+          "texto": "Muestra la longitud, pero tarda mucho más que la iterativa",
+          "codigo": "OPCION_TARDA",
+          "explicacion": "Si así fuera, el único problema sería el tiempo. ¿Cuántas llamadas están en la pila al mismo tiempo al llegar al final de la lista?"
+        },
+        {
+          "texto": "Muestra un número menor que un millón",
+          "codigo": "OPCION_MENOR",
+          "explicacion": "Si así fuera, la función se equivocaría al contar. Con mil nodos cuenta bien: ¿qué cambia con un millón, además de la cantidad?"
+        },
+        {
+          "texto": "Muestra la longitud correcta, como la iterativa",
+          "codigo": "OPCION_BIEN",
+          "explicacion": "Si así fuera, la cantidad de nodos no importaría. ¿Dónde se guarda cada llamada que espera, y cuánto lugar hay?"
+        }
+      ],
+      "descarga": "limite.c"
+    },
+    {
+      "id": "aed2-dec-limite-arreglar",
+      "titulo": "Para que funcione con un millón",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos, iterativa: %d\\n\", tamanios[t], longitudIterativa(lista));\n    printf(\"%d nodos, recursiva: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
+      "enunciado": "¿Qué conviene hacer para calcular la longitud de una lista de un millón de nodos?",
+      "opciones": [
+        {
+          "texto": "Usar la versión con el ciclo",
+          "correcta": true,
+          "explicacion": "La versión con el ciclo usa una sola variable para recorrer, sin importar el largo de la lista: no apila nada. La recursiva necesita un marco por nodo, y eso no se arregla cambiando la función."
+        },
+        {
+          "texto": "Agregar un caso base para la lista de un solo nodo",
+          "codigo": "OPCION_CASO_BASE",
+          "explicacion": "Si así fuera, se ahorraría una llamada de un millón. ¿Cuántos marcos quedarían?"
+        },
+        {
+          "texto": "Devolver un `long` en lugar de un `int`",
+          "codigo": "OPCION_LONG",
+          "explicacion": "Si así fuera, el problema sería el tamaño del número. Un millón entra en un `int`: ¿qué es lo que se agota?"
+        },
+        {
+          "texto": "Liberar cada nodo mientras se cuenta",
+          "codigo": "OPCION_LIBERAR",
+          "explicacion": "Si así fuera, se ahorraría memoria de los nodos, que están en otra zona. ¿Qué es lo que crece con cada llamada?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-dec-elegir",
+      "titulo": "Cuál conviene",
+      "enunciado": "Para cada situación, decida si conviene la versión recursiva, la iterativa o si da lo mismo. Piense en la profundidad de la pila y en si la recursión es la forma natural del problema.",
+      "clasificar": {
+        "criterios": [
+          {
+            "id": "conviene",
+            "titulo": "Conviene",
+            "opciones": [
+              "Recursiva",
+              "Iterativa",
+              "Cualquiera"
+            ],
+            "pista": "Piense cuántas llamadas llegarían a estar en la pila al mismo tiempo, y si el problema se ramifica."
+          }
+        ],
+        "elementos": [
+          {
+            "id": "clientes",
+            "titulo": "Clientes",
+            "texto": "Recorrer una lista enlazada de un millón de clientes.",
+            "respuestas": {
+              "conviene": "Iterativa"
+            },
+            "pistas": {
+              "conviene": "Con la versión recursiva, ¿cuántas llamadas quedarían en la pila al llegar al último cliente?"
+            }
+          },
+          {
+            "id": "carpetas",
+            "titulo": "Carpetas",
+            "texto": "Listar todos los archivos de una carpeta, incluidos los de sus subcarpetas, que a su vez pueden tener subcarpetas.",
+            "respuestas": {
+              "conviene": "Recursiva"
+            },
+            "pistas": {
+              "conviene": "Una carpeta puede contener varias carpetas, y cada una, otras. ¿Cuántas, una dentro de otra, suele haber? Y con un ciclo, ¿cómo se recuerdan las carpetas que faltan recorrer?"
+            }
+          },
+          {
+            "id": "potencia",
+            "titulo": "Potencia",
+            "texto": "Calcular `b` elevado a `e` con la versión rápida, con `e` de tipo `int`.",
+            "respuestas": {
+              "conviene": "Cualquiera"
+            },
+            "pistas": {
+              "conviene": "Si el exponente se divide por dos en cada llamada, ¿cuántas llamadas hay como mucho con el `int` más grande?"
+            }
+          },
+          {
+            "id": "arreglo",
+            "titulo": "Arreglo",
+            "texto": "Sumar los elementos de un arreglo de un millón de números: la suma del arreglo es el primero más la suma del resto.",
+            "respuestas": {
+              "conviene": "Iterativa"
+            },
+            "pistas": {
+              "conviene": "Si cada llamada se ocupa de un elemento, ¿cuántas llamadas llegan a estar en la pila al mismo tiempo?"
+            }
+          },
+          {
+            "id": "indice",
+            "titulo": "Índice",
+            "texto": "Mostrar el índice de un apunte: cada sección tiene un título y puede tener subsecciones, que a su vez pueden tener las suyas, sin un límite fijo.",
+            "respuestas": {
+              "conviene": "Recursiva"
+            },
+            "pistas": {
+              "conviene": "Una sección contiene secciones: ¿cuántas, una dentro de otra, puede haber en un apunte? Y con un ciclo, ¿cuántos ciclos anidados haría falta escribir si no hay un límite fijo?"
+            }
+          },
+          {
+            "id": "palabra",
+            "titulo": "Palabra",
+            "texto": "Decidir si una palabra es un palíndromo, comparando el primer carácter con el último y siguiendo con el resto.",
+            "respuestas": {
+              "conviene": "Cualquiera"
+            },
+            "pistas": {
+              "conviene": "Cada llamada se ocupa de dos caracteres. ¿Cuántas llamadas hay como mucho con una palabra, aun una muy larga?"
+            }
+          },
+          {
+            "id": "menu",
+            "titulo": "Menú",
+            "texto": "Un menú que, después de cada opción que elige el usuario, se vuelve a mostrar, hasta que elige salir.",
+            "respuestas": {
+              "conviene": "Iterativa"
+            },
+            "pistas": {
+              "conviene": "Si cada vez que se vuelve a mostrar el menú fuera una llamada, ¿cuántas quedarían en la pila después de que el usuario lo use mucho tiempo?"
+            }
+          }
+        ],
+        "explicacion": "La recursión es la forma natural de trabajar con lo que se define en términos de sí mismo y se ramifica, como las carpetas o las secciones de un apunte: cada una puede contener varias, y la recursión recuerda en la pila por dónde iba. Ahí conviene, porque la profundidad es chica: casi nunca hay más de unas decenas de niveles. Cuando la cantidad de llamadas a la vez crece con el tamaño de los datos, como con un millón de clientes o de números, o no tiene límite, como con el menú, la pila se agota: conviene el ciclo. Con la potencia rápida (unas 32 llamadas como mucho) o con una palabra (la mitad de sus letras), la pila no es problema y sirve cualquiera de las dos."
+      }
+    },
+    {
+      "id": "aed2-dec-optimizar",
+      "titulo": "La recursión de cola y el compilador",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n/* De cola: numera cada nodo con su posicion desde el inicio. */\nvoid numerarDesdeInicio(TNodo *lista, int pos) {\n  if (lista == NULL) {\n    return;\n  }\n  lista->dato = pos;\n  numerarDesdeInicio(lista->sig, pos + 1);\n}\n\n/* No de cola: numera cada nodo con su distancia al final. */\nint numerarDesdeFinal(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  int r = numerarDesdeFinal(lista->sig);\n\n  lista->dato = r;\n  return r + 1;\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n  int cual;\n\n  for (int i = 0; i < 1000000; i++) {\n    insertarInicio(&lista, 0);\n  }\n  printf(\"1: de cola, 2: no de cola: \");\n  scanf(\"%d\", &cual);\n  if (cual == 1) {\n    numerarDesdeInicio(lista, 0);\n  } else {\n    numerarDesdeFinal(lista);\n  }\n  printf(\"Termino bien\\n\");\n  liberarLista(&lista);\n  return 0;\n}",
+      "enunciado": "Las dos funciones numeran los nodos de una lista de un millón: la primera es de cola y la segunda no. Compile el programa sin optimizar (`-O0`) y con optimización (`-O2`), y ejecute cada uno dos veces: una con la de cola y otra con la que no lo es (los comandos están más abajo). De las cuatro combinaciones, ¿cuáles terminan bien?",
+      "opciones": [
+        {
+          "texto": "Solo la de cola compilada con `-O2`",
+          "correcta": true,
+          "explicacion": "Sin optimizar, las dos apilan un marco por nodo y agotan la pila. Con `-O2`, el compilador ve que en la de cola no queda nada por hacer después de la llamada, y la reemplaza por un salto al comienzo de la función: reusa el mismo marco, como un ciclo. En la otra queda trabajo después de la llamada, así que cada marco se necesita."
+        },
+        {
+          "texto": "Las dos compiladas con `-O2`",
+          "codigo": "OPCION_LAS_DOS",
+          "explicacion": "Si así fuera, la optimización podría ahorrar el marco aunque quede trabajo pendiente. ¿Qué hace `numerarDesdeFinal` con `r` después de que vuelve la llamada?"
+        },
+        {
+          "texto": "La de cola, con las dos compilaciones",
+          "codigo": "OPCION_COLA_SIEMPRE",
+          "explicacion": "Si así fuera, una llamada de cola nunca apilaría un marco. Sin optimizar, ¿qué hace el programa en cada llamada?"
+        },
+        {
+          "texto": "Ninguna",
+          "codigo": "OPCION_NINGUNA",
+          "explicacion": "Si así fuera, compilar con `-O2` no cambiaría nada. Compárelo con lo que vio al ejecutarlo."
+        }
+      ],
+      "descarga": "numerar.c",
+      "comandos": [
+        "gcc -g -Wall -std=c99 -O0 {archivo} -o sin_optimizar",
+        "gcc -g -Wall -std=c99 -O2 {archivo} -o optimizado",
+        "./sin_optimizar",
+        "./optimizado"
+      ]
+    },
+    {
+      "id": "aed2-dec-confiar",
+      "titulo": "¿Confiar en el compilador?",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n/* De cola: numera cada nodo con su posicion desde el inicio. */\nvoid numerarDesdeInicio(TNodo *lista, int pos) {\n  if (lista == NULL) {\n    return;\n  }\n  lista->dato = pos;\n  numerarDesdeInicio(lista->sig, pos + 1);\n}\n\n/* No de cola: numera cada nodo con su distancia al final. */\nint numerarDesdeFinal(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  int r = numerarDesdeFinal(lista->sig);\n\n  lista->dato = r;\n  return r + 1;\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n  int cual;\n\n  for (int i = 0; i < 1000000; i++) {\n    insertarInicio(&lista, 0);\n  }\n  printf(\"1: de cola, 2: no de cola: \");\n  scanf(\"%d\", &cual);\n  if (cual == 1) {\n    numerarDesdeInicio(lista, 0);\n  } else {\n    numerarDesdeFinal(lista);\n  }\n  printf(\"Termino bien\\n\");\n  liberarLista(&lista);\n  return 0;\n}",
+      "enunciado": "El estándar de C no obliga al compilador a reemplazar una llamada de cola por un salto. Para recorrer una lista de un millón de nodos, ¿qué conviene?",
+      "opciones": [
+        {
+          "texto": "Escribir directamente un ciclo",
+          "correcta": true,
+          "explicacion": "Que funcione depende del compilador y de cómo se compile: el mismo código anda con `-O2` y falla con `-O0`, o con otro compilador. Un ciclo no depende de nada de eso. La recursión de cola sigue siendo útil como paso intermedio: se pasa a ciclo con una regla fija."
+        },
+        {
+          "texto": "Escribirlo de cola y compilar siempre con `-O2`",
+          "codigo": "OPCION_O2",
+          "explicacion": "Si así fuera, el programa funcionaría solo mientras alguien se acuerde de compilarlo así, y con un compilador que haga esa optimización. ¿Qué pasa si se compila para depurar?"
+        },
+        {
+          "texto": "Agrandar la pila del sistema",
+          "codigo": "OPCION_PILA",
+          "explicacion": "Si así fuera, el problema volvería con una lista más larga. ¿Cuánto tendría que medir la pila?"
+        },
+        {
+          "texto": "Escribirlo no de cola",
+          "codigo": "OPCION_NO_COLA",
+          "explicacion": "Si así fuera, se perdería la única versión que la optimización puede salvar. ¿Cuál de las dos terminó bien con `-O2`?"
+        }
+      ]
+    }
+  ]
+}

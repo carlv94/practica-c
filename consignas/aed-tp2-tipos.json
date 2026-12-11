@@ -1,0 +1,351 @@
+{
+  "id": "aed-tp2-tipos",
+  "titulo": "Tipos de recursión",
+  "descripcion": "La recursión indirecta y la anidada, una función con dos casos base y clasificar por los cuatro criterios.",
+  "cabecera": "#include <stdio.h>",
+  "consignas": [
+    {
+      "id": "aed2-tipos-lectura",
+      "titulo": "Cuatro criterios",
+      "lectura": "lecturas/aed-tp2-tipos.md"
+    },
+    {
+      "id": "aed2-tipos-mutua",
+      "titulo": "Dos funciones que se llaman entre sí",
+      "programa": "int esImpar(int n);\n\nint esPar(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return esImpar(n - 1);\n}\n\nint esImpar(int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return esPar(n - 1);\n}",
+      "enunciado": "`esPar` y `esImpar` se llaman una a la otra: es una recursión indirecta. La primera línea es el prototipo de `esImpar`, porque `esPar` la usa antes de que esté escrita. ¿Qué llamadas se hacen durante `esPar(3)` y qué devuelve?",
+      "opciones": [
+        {
+          "texto": "`esPar(3)`, `esImpar(2)`, `esPar(1)`, `esImpar(0)`; devuelve `0`",
+          "correcta": true,
+          "explicacion": "Cada función le pasa `n - 1` a la otra, así que se van alternando hasta que una recibe `0`. Esa es `esImpar(0)`, que devuelve `0`, y cada llamada devuelve tal cual lo que recibió: `esPar(3)` devuelve `0`, porque 3 no es par."
+        },
+        {
+          "texto": "`esPar(3)`, `esPar(2)`, `esPar(1)`, `esPar(0)`; devuelve `1`",
+          "codigo": "OPCION_DIRECTA",
+          "explicacion": "Si así fuera, `esPar` se llamaría a sí misma. ¿A cuál llama en su `return`?"
+        },
+        {
+          "texto": "`esPar(3)`, `esImpar(2)`, `esPar(1)`, `esImpar(0)`; devuelve `1`",
+          "codigo": "OPCION_VALOR",
+          "explicacion": "Las llamadas están bien. Mire qué devuelve la última, la que tiene `n` en `0`, y qué hace cada una con eso."
+        },
+        {
+          "texto": "`esPar(3)`, `esImpar(3)`, `esPar(2)`, `esImpar(2)`, …; devuelve `0`",
+          "codigo": "OPCION_MISMO_N",
+          "explicacion": "Si así fuera, `esPar` le pasaría a `esImpar` el mismo `n`. ¿Qué argumento le pasa?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint esImpar(int n);\n\nint esPar(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return esImpar(n - 1);\n}\n\nint esImpar(int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return esPar(n - 1);\n}\n\nint main(void) {\n  int r = esPar(3);\n\n  printf(\"%d\\n\", r);\n  return 0;\n}",
+        "guia": "Avance y fíjese, en cada caja que se apila, de qué función es y con qué valor de `n`.",
+        "figura": true
+      }
+    },
+    {
+      "id": "aed2-tipos-mutua-base",
+      "titulo": "El caso base con dos funciones",
+      "programa": "int esImpar(int n);\n\nint esPar(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return esImpar(n - 1);\n}\n\nint esImpar(int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return esPar(n - 1);\n}",
+      "enunciado": "En esta recursión indirecta, ¿qué función tiene el caso base?",
+      "opciones": [
+        {
+          "texto": "Solo `esPar`",
+          "codigo": "OPCION_SOLO_PAR",
+          "explicacion": "Mire `esImpar`: ¿hay algún caso en el que devuelva sin llamar a otra función?"
+        },
+        {
+          "texto": "Solo `esImpar`",
+          "codigo": "OPCION_SOLO_IMPAR",
+          "explicacion": "Mire `esPar`: ¿hay algún caso en el que devuelva sin llamar a otra función?"
+        },
+        {
+          "texto": "Las dos",
+          "correcta": true,
+          "explicacion": "Cada una tiene el suyo, con `n` en `0`: `esPar(0)` devuelve `1` y `esImpar(0)` devuelve `0`. Hacen falta los dos, porque la cadena de llamadas puede terminar en cualquiera de las funciones según `n` sea par o impar: con `esPar(3)` termina en `esImpar(0)`, y con `esPar(4)`, en `esPar(0)`."
+        },
+        {
+          "texto": "Ninguna: se resuelven una a la otra",
+          "codigo": "OPCION_NINGUNA",
+          "explicacion": "Si así fuera, las llamadas no terminarían nunca. ¿Qué hace cada función cuando `n` vale `0`?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-tipos-mutua-converge",
+      "titulo": "La convergencia con dos funciones",
+      "programa": "int esImpar(int n);\n\nint esPar(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return esImpar(n - 1);\n}\n\nint esImpar(int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return esPar(n - 1);\n}",
+      "enunciado": "¿Cómo se sabe que `esPar(n)` termina para todo `n ≥ 0`?",
+      "opciones": [
+        {
+          "texto": "Porque `n` baja de a uno en cada llamada, la haga `esPar` o `esImpar`, y las dos se detienen con `n` en `0`",
+          "correcta": true,
+          "explicacion": "Con dos funciones se mira el argumento a lo largo de toda la cadena, sin importar de qué función es cada llamada: `n` se achica en uno cada vez, así que llega a `0`, y ahí la función que toque, sea cual sea, tiene su caso base."
+        },
+        {
+          "texto": "Porque `esPar` tiene caso base: con eso alcanza",
+          "codigo": "OPCION_UNA_BASE",
+          "explicacion": "Si así fuera, nada impediría que la cadena llegara a `0` en `esImpar` y siguiera. ¿Qué pasaría si `esImpar` no tuviera caso base?"
+        },
+        {
+          "texto": "Porque cada función llama a la otra, y la otra termina",
+          "codigo": "OPCION_CIRCULAR",
+          "explicacion": "Así se razona en círculo: cada una termina si la otra termina. ¿Qué es lo que cambia de una llamada a la siguiente?"
+        },
+        {
+          "texto": "Porque `n` se reduce a la mitad en cada llamada",
+          "codigo": "OPCION_MITAD",
+          "explicacion": "Si así fuera, el argumento sería `n / 2`. ¿Qué se le pasa a la otra función?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-tipos-anidada",
+      "titulo": "Una llamada dentro de otra",
+      "programa": "int ack(int m, int n) {\n  if (m == 0) {\n    return n + 1;\n  }\n  if (n == 0) {\n    return ack(m - 1, 1);\n  }\n  return ack(m - 1, ack(m, n - 1));\n}",
+      "enunciado": "Esta es la función de Ackermann. En su último `return`, uno de los argumentos de la llamada es otra llamada a `ack`: es una recursión anidada. ¿Cuánto vale `ack(1, 2)`?",
+      "opciones": [
+        {
+          "texto": "3",
+          "codigo": "OPCION_3",
+          "explicacion": "Si así fuera, se habría cortado antes de tiempo. Calcule primero `ack(1, 1)`, que es el argumento de la llamada de afuera."
+        },
+        {
+          "texto": "4",
+          "correcta": true,
+          "explicacion": "`ack(1, 2)` llama a `ack(0, ack(1, 2 - 1))`: primero hay que calcular `ack(1, 1)`, que da `3` (por el mismo camino: `ack(1, 0)` da `2` y `ack(0, 2)` da `3`). Con eso, la de afuera es `ack(0, 3)`, que devuelve `3 + 1 = 4`."
+        },
+        {
+          "texto": "5",
+          "codigo": "OPCION_5",
+          "explicacion": "Revise `ack(0, 3)`: con `m` en `0`, ¿qué devuelve?"
+        },
+        {
+          "texto": "2",
+          "codigo": "OPCION_2",
+          "explicacion": "Si así fuera, no se habría sumado nada en ninguna llamada. ¿Qué hace el caso base?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint ack(int m, int n) {\n  if (m == 0) {\n    return n + 1;\n  }\n  if (n == 0) {\n    return ack(m - 1, 1);\n  }\n  return ack(m - 1, ack(m, n - 1));\n}\n\nint main(void) {\n  int r = ack(1, 2);\n\n  printf(\"%d\\n\", r);\n  return 0;\n}",
+        "guia": "Avance y mire el árbol: cada llamada cuelga de la que la hizo. Fíjese en qué orden aparecen las dos llamadas del último `return`.",
+        "arbol": true
+      }
+    },
+    {
+      "id": "aed2-tipos-anidada-orden",
+      "titulo": "Cuál se ejecuta primero",
+      "programa": "int ack(int m, int n) {\n  if (m == 0) {\n    return n + 1;\n  }\n  if (n == 0) {\n    return ack(m - 1, 1);\n  }\n  return ack(m - 1, ack(m, n - 1));\n}",
+      "enunciado": "En `return ack(m - 1, ack(m, n - 1));` hay dos llamadas. ¿Cuál se ejecuta primero?",
+      "opciones": [
+        {
+          "texto": "La de adentro, `ack(m, n - 1)`",
+          "correcta": true,
+          "explicacion": "Antes de llamar a una función hay que tener el valor de sus argumentos. Uno de los argumentos de la llamada de afuera es la llamada de adentro, así que esa se ejecuta y vuelve primero; recién con su resultado se hace la de afuera."
+        },
+        {
+          "texto": "La de afuera, `ack(m - 1, ...)`",
+          "codigo": "OPCION_AFUERA",
+          "explicacion": "Si así fuera, la función empezaría sin saber el valor de su segundo parámetro. ¿Qué tiene que pasar antes de llamar a una función?"
+        },
+        {
+          "texto": "Las dos a la vez",
+          "codigo": "OPCION_A_LA_VEZ",
+          "explicacion": "Un programa en C ejecuta una cosa por vez. ¿Cuál de las dos necesita el resultado de la otra?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-tipos-palindromo",
+      "titulo": "Palíndromos",
+      "en": "archivo",
+      "descarga": "palindromo.c",
+      "enunciado": "Un palíndromo se lee igual en los dos sentidos, como \"reconocer\". Escriba `TBool esPalindromo(const char s[], int i, int j)`, que devuelve `VERDADERO` si la cadena entre las posiciones `i` y `j` es un palíndromo. La primera llamada es con `i` en `0` y `j` en `strlen(s) - 1`. Hacen falta dos casos base: uno en el que la respuesta es sí y otro en el que es no.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\ntypedef enum { FALSO, VERDADERO } TBool;\n\n«/* Escriba aquí la función esPalindromo */»\n\nint main(void) {\n  assert(esPalindromo(\"reconocer\", 0, 8) == VERDADERO);\n  assert(esPalindromo(\"casa\", 0, 3) == FALSO);\n  assert(esPalindromo(\"a\", 0, 0) == VERDADERO);\n  assert(esPalindromo(\"\", 0, -1) == VERDADERO);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "TBool esPalindromo(const char s[], int i, int j) {\n  if (i >= j) {\n    return VERDADERO;\n  }\n  if (s[i] != s[j]) {\n    return FALSO;\n  }\n  return esPalindromo(s, i + 1, j - 1);\n}"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "llamadas": {
+              "funcion": "esPalindromo",
+              "llamada": "esPalindromo(\"reconocer\", 0, 8)",
+              "maximo": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "aed2-tipos-palindromo-vacia",
+      "titulo": "La cadena vacía",
+      "programa": "TBool esPalindromo(const char s[], int i, int j) {\n  if (i >= j) {\n    return VERDADERO;\n  }\n  if (s[i] != s[j]) {\n    return FALSO;\n  }\n  return esPalindromo(s, i + 1, j - 1);\n}",
+      "enunciado": "Con la cadena vacía, la primera llamada es `esPalindromo(\"\", 0, -1)`. ¿Qué pasa?",
+      "opciones": [
+        {
+          "texto": "Devuelve `VERDADERO` sin hacer otra llamada",
+          "correcta": true,
+          "explicacion": "Con `i` en `0` y `j` en `-1`, `i >= j` se cumple de entrada: no queda ningún par de caracteres por comparar. Por eso el caso base es `i >= j` y no `i == j`: con `i == j` sirve para las cadenas de largo impar, pero con la vacía (y con cualquiera de largo par, al cruzarse `i` y `j`) nunca se cumpliría."
+        },
+        {
+          "texto": "Compara `s[0]` con `s[-1]`",
+          "codigo": "OPCION_COMPARA",
+          "explicacion": "Si así fuera, se leería fuera de la cadena. ¿Qué se pregunta antes de comparar caracteres?"
+        },
+        {
+          "texto": "No termina: `i` y `j` se alejan",
+          "codigo": "OPCION_NO_TERMINA",
+          "explicacion": "Si así fuera, nunca se cumpliría ningún caso base. ¿Qué dice `i >= j` con `i` en `0` y `j` en `-1`?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-tipos-clasificar",
+      "titulo": "Clasificar",
+      "enunciado": "Clasifique cada función según los cuatro criterios. Las de `esPar` y `esImpar` van juntas, porque se clasifican como recursión: ninguna de las dos es recursiva por sí sola. En `ack`, el criterio \"qué se hace después\" no se pide: la llamada de afuera es lo último que se hace, pero la de adentro no.",
+      "clasificar": {
+        "criterios": [
+          {
+            "id": "quien",
+            "titulo": "Quién llama",
+            "opciones": [
+              "Directa",
+              "Indirecta"
+            ],
+            "pista": "¿La función se llama a sí misma, o llama a otra que después la llama a ella?"
+          },
+          {
+            "id": "cuantas",
+            "titulo": "Cuántas llamadas",
+            "opciones": [
+              "Lineal",
+              "Múltiple"
+            ],
+            "pista": "¿Cuántas llamadas recursivas hay en el caso recursivo? Cuéntelas en el código."
+          },
+          {
+            "id": "despues",
+            "titulo": "Qué se hace después",
+            "opciones": [
+              "De cola",
+              "No de cola"
+            ],
+            "pista": "Cuando vuelve la llamada recursiva, ¿queda algo por hacer con lo que devolvió antes de terminar?"
+          },
+          {
+            "id": "argumentos",
+            "titulo": "Argumentos",
+            "opciones": [
+              "Anidada",
+              "No anidada"
+            ],
+            "pista": "¿Alguno de los argumentos de la llamada recursiva es, a su vez, otra llamada a la función?"
+          }
+        ],
+        "elementos": [
+          {
+            "id": "sumaDigitos",
+            "titulo": "sumaDigitos",
+            "codigo": "int sumaDigitos(int n) {\n  if (n < 10) {\n    return n;\n  }\n  return n % 10 + sumaDigitos(n / 10);\n}",
+            "respuestas": {
+              "quien": "Directa",
+              "cuantas": "Lineal",
+              "despues": "No de cola",
+              "argumentos": "No anidada"
+            }
+          },
+          {
+            "id": "longitud",
+            "titulo": "longitud",
+            "codigo": "int longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}",
+            "respuestas": {
+              "quien": "Directa",
+              "cuantas": "Lineal",
+              "despues": "No de cola",
+              "argumentos": "No anidada"
+            }
+          },
+          {
+            "id": "potenciaRapida",
+            "titulo": "potenciaRapida",
+            "codigo": "int potenciaRapida(int b, int e) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2);\n  int r = mitad * mitad;\n\n  if (e % 2 == 1) {\n    r = r * b;\n  }\n  return r;\n}",
+            "respuestas": {
+              "quien": "Directa",
+              "cuantas": "Lineal",
+              "despues": "No de cola",
+              "argumentos": "No anidada"
+            },
+            "pistas": {
+              "cuantas": "Cuente cuántas veces aparece la llamada en el código, no cuántas veces se usa lo que devuelve.",
+              "despues": "Cuando vuelve `potenciaRapida(b, e / 2)`, ¿se termina la función o queda trabajo con `mitad`?"
+            }
+          },
+          {
+            "id": "factCola",
+            "titulo": "factCola",
+            "codigo": "int factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}",
+            "respuestas": {
+              "quien": "Directa",
+              "cuantas": "Lineal",
+              "despues": "De cola",
+              "argumentos": "No anidada"
+            }
+          },
+          {
+            "id": "fib",
+            "titulo": "fib",
+            "codigo": "int fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}",
+            "respuestas": {
+              "quien": "Directa",
+              "cuantas": "Múltiple",
+              "despues": "No de cola",
+              "argumentos": "No anidada"
+            }
+          },
+          {
+            "id": "esPalindromo",
+            "titulo": "esPalindromo",
+            "codigo": "TBool esPalindromo(const char s[], int i, int j) {\n  if (i >= j) {\n    return VERDADERO;\n  }\n  if (s[i] != s[j]) {\n    return FALSO;\n  }\n  return esPalindromo(s, i + 1, j - 1);\n}",
+            "respuestas": {
+              "quien": "Directa",
+              "cuantas": "Lineal",
+              "despues": "De cola",
+              "argumentos": "No anidada"
+            }
+          },
+          {
+            "id": "esPar-esImpar",
+            "titulo": "esPar y esImpar",
+            "codigo": "int esPar(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return esImpar(n - 1);\n}\n\nint esImpar(int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return esPar(n - 1);\n}",
+            "respuestas": {
+              "quien": "Indirecta",
+              "cuantas": "Lineal",
+              "despues": "De cola",
+              "argumentos": "No anidada"
+            }
+          },
+          {
+            "id": "ack",
+            "titulo": "ack",
+            "codigo": "int ack(int m, int n) {\n  if (m == 0) {\n    return n + 1;\n  }\n  if (n == 0) {\n    return ack(m - 1, 1);\n  }\n  return ack(m - 1, ack(m, n - 1));\n}",
+            "respuestas": {
+              "quien": "Directa",
+              "cuantas": "Múltiple",
+              "argumentos": "Anidada"
+            },
+            "pistas": {
+              "cuantas": "Cuente las llamadas a `ack` que hace una invocación en el último `return`, contando la que está adentro de otra."
+            }
+          }
+        ],
+        "explicacion": "Cada función tiene un tipo por criterio. Algunas cosas para mirar: `potenciaRapida` es lineal, aunque use dos veces lo que devuelve, porque llama una sola vez y guarda el resultado en `mitad`; `esPalindromo` es de cola sin acumulador, porque cuando vuelve la llamada no queda nada por hacer; y `ack` es múltiple además de anidada, porque cada invocación del último `return` hace dos llamadas."
+      }
+    }
+  ]
+}

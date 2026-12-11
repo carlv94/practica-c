@@ -178,6 +178,36 @@ import { corregir } from '../js/corrector.js';
               return;
             }
 
+            // Tarjetas para clasificar: lo modelo pasa, cada respuesta es una de las opciones de su criterio, cada criterio tiene su
+            // pista, nada elegido pide elegir y una casilla cambiada se marca (y sola esa).
+            if (consigna.clasificar) {
+              const datos = consigna.clasificar;
+              const r = corregirPaso(analizador, s, i, previo, respuestaDeReferencia(consigna));
+              anotar(r.correcto, `respuesta correcta de ${consigna.id}`, r.diagnosticos.map((d) => d.mensaje).join('\n'));
+              const problemas = [];
+              for (const e of datos.elementos) {
+                for (const [c, v] of Object.entries(e.respuestas)) {
+                  const criterio = datos.criterios.find((x) => x.id === c);
+                  if (!criterio) problemas.push(`${e.id}: el criterio ${c} no existe`);
+                  else if (!criterio.opciones.includes(v)) problemas.push(`${e.id}: "${v}" no es una opcion de ${c}`);
+                }
+                if (!e.codigo && !e.texto) problemas.push(`${e.id}: sin codigo ni texto`);
+              }
+              for (const c of datos.criterios) if (!c.pista) problemas.push(`el criterio ${c.id} no tiene pista`);
+              anotar(!problemas.length, `tarjetas de ${consigna.id}`, problemas.join('\n'));
+              const vacia = corregirPaso(analizador, s, i, previo, '{}');
+              anotar(!vacia.correcto && vacia.diagnosticos[0].codigo === 'CASILLA_SIN_ELEGIR', `sin elegir en ${consigna.id}`, JSON.stringify(vacia.diagnosticos));
+              const modelo = JSON.parse(respuestaDeReferencia(consigna));
+              const e0 = datos.elementos[0];
+              const c0 = Object.keys(e0.respuestas)[0];
+              const otra = datos.criterios.find((x) => x.id === c0).opciones.find((o) => o !== e0.respuestas[c0]);
+              modelo[e0.id][c0] = otra;
+              const cambiada = corregirPaso(analizador, s, i, previo, JSON.stringify(modelo));
+              const marcadas = cambiada.diagnosticos.flatMap((d) => d.casillas || []);
+              anotar(!cambiada.correcto && marcadas.length === 1 && marcadas[0].elemento === e0.id && marcadas[0].criterio === c0, `una casilla cambiada en ${consigna.id}`, JSON.stringify(cambiada.diagnosticos));
+              return;
+            }
+
             // Una consigna con tabla de llamadas: la tabla modelo pasa, los textos estan bien
             // escritos y lo que dice la tabla es lo que hace el programa.
             if (consigna.pila) {
