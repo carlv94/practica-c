@@ -15,6 +15,8 @@
 // propio medirDesde, si no empiezan en la misma linea.) El grafico cuenta accesos a la memoria, no segundos: el efecto de la memoria cache
 // depende de la computadora y no se simula.
 
+import { iconoSvg } from './motor/iconos.js';
+
 const MAX_REAL = 1000;
 const MAX_PROYECCION = 1000000;
 // los n que se miden para dibujar la curva (con los mil se tardaria varios segundos; entre punto y punto la linea es recta)
@@ -115,6 +117,9 @@ export function curvas(op) {
     et.append(t, s);
     mando.appendChild(et);
   }
+  const ampliarBoton = nodo('button', 'grafico-ampliar');
+  ampliarBoton.type = 'button';
+  mando.appendChild(ampliarBoton);
   const dibujo = nodo('div', 'grafico-dibujo');
   const barra = nodo('div', 'grafico-barra');
   const deslizador = nodo('input');
@@ -165,11 +170,12 @@ export function curvas(op) {
     // (lineal: el tope es el multiplo de un paso "redondo" que deja un poco de aire arriba; logaritmica: la potencia de 10 que sigue)
     const paso = nice(Math.max(5, ymaxDatos * 1.02) / 5);
     const yTope = log ? 10 ** Math.ceil(Math.log10(ymaxDatos)) : Math.ceil((ymaxDatos * 1.02) / paso) * paso;
-    const w = ANCHO - M.izq - M.der;
-    const h = ALTO - M.arriba - M.abajo;
+    const { ancho: anchoTotal, alto } = medidaDelDibujo();
+    const w = anchoTotal - M.izq - M.der;
+    const h = alto - M.arriba - M.abajo;
     const px = (x) => M.izq + (log ? Math.log10(Math.max(1, x)) / Math.log10(xmax) : x / xmax) * w;
     const py = (y) => M.arriba + h - (log ? Math.log10(Math.max(1, y)) / Math.log10(yTope) : y / yTope) * h;
-    const s = svg('svg', { viewBox: `0 0 ${ANCHO} ${ALTO}`, class: 'grafico-svg', role: 'img', 'aria-label': op.aria });
+    const s = svg('svg', { viewBox: `0 0 ${anchoTotal} ${alto}`, class: 'grafico-svg', role: 'img', 'aria-label': op.aria });
     // ejes y marcas (en el eje horizontal lineal, un paso "redondo" que entre unas cinco veces)
     const pasoX = nice(xmax / 5);
     const xs = log ? Array.from({ length: Math.floor(Math.log10(xmax)) + 1 }, (_, i) => 10 ** i) : Array.from({ length: Math.floor(xmax / pasoX + 1e-9) + 1 }, (_, i) => pasoX * i);
@@ -183,7 +189,7 @@ export function curvas(op) {
       s.appendChild(svg('text', { x: px(x), y: M.arriba + h + 16, class: 'grafico-marca', 'text-anchor': 'middle' }, miles(x)));
     }
     s.appendChild(svg('rect', { x: M.izq, y: M.arriba, width: w, height: h, class: 'grafico-marco' }));
-    s.appendChild(svg('text', { x: M.izq + w / 2, y: ALTO - 6, class: 'grafico-eje', 'text-anchor': 'middle' }, op.ejeX));
+    s.appendChild(svg('text', { x: M.izq + w / 2, y: alto - 6, class: 'grafico-eje', 'text-anchor': 'middle' }, op.ejeX));
     s.appendChild(svg('text', { x: 14, y: M.arriba + h / 2, class: 'grafico-eje', 'text-anchor': 'middle', transform: `rotate(-90 14 ${M.arriba + h / 2})` }, op.ejeY));
     // las curvas
     for (const c of claves) {
@@ -228,6 +234,84 @@ export function curvas(op) {
     dibujar();
   }
   const redibujar = () => listo && medidos && ajuste && dibujar();
+
+  // ---- toda la pantalla, como el reproductor: la del navegador donde se puede y, si no (el iPhone), una capa sobre la pagina. Entran los
+  // selectores, el dibujo, el deslizador y lo que se lee en el; las notas quedan afuera, para dejarle el lugar al dibujo, que ocupa el alto
+  // libre sin deformarse (el svg conserva sus proporciones). En un telefono, apaisado donde el navegador lo permite.
+  let ampliado = false;
+  let usoPantallaCompleta = false;
+  // Ampliado, el dibujo toma la proporcion del lugar libre: asi lo llena y las letras crecen con el ancho. El ancho del dibujo (en sus
+  // unidades) es el de siempre, salvo en una pantalla angosta (un telefono vertical), donde baja hasta 420 para que las letras no se
+  // achiquen tanto. En la pagina, la medida de siempre.
+  function medidaDelDibujo() {
+    if (!ampliado) return { ancho: ANCHO, alto: ALTO };
+    const estilo = getComputedStyle(dibujo);
+    const libreX = dibujo.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+    const libreY = dibujo.clientHeight - parseFloat(estilo.paddingTop) - parseFloat(estilo.paddingBottom);
+    if (libreX <= 0 || libreY <= 0) return { ancho: ANCHO, alto: ALTO };
+    const ancho = Math.round(Math.min(ANCHO, Math.max(420, libreX)));
+    return { ancho, alto: Math.max(220, Math.round((ancho * libreY) / libreX)) };
+  }
+  // despues de que el navegador acomoda la capa (o la pantalla completa), con su tamaño nuevo
+  const redibujarAlAcomodar = () => requestAnimationFrame(() => requestAnimationFrame(redibujar));
+  const rotularAmpliar = () => {
+    const icono = nodo('span', 'grafico-ampliar-icono');
+    icono.innerHTML = iconoSvg(ampliado ? 'cerrar' : 'ampliar');
+    icono.setAttribute('aria-hidden', 'true');
+    ampliarBoton.replaceChildren(icono, ampliado ? 'Cerrar' : 'Ampliar');
+    const ayuda = ampliado ? 'Salir de la pantalla completa (Esc)' : 'Ver el gráfico en toda la pantalla';
+    ampliarBoton.title = ayuda;
+    ampliarBoton.setAttribute('aria-label', ayuda);
+  };
+  rotularAmpliar();
+  function ampliar(si) {
+    if (si === ampliado) return;
+    ampliado = si;
+    cuerpo.classList.toggle('grafico-ampliado', si);
+    document.documentElement.classList.toggle('grafico-sin-scroll', si);
+    rotularAmpliar();
+    redibujarAlAcomodar();
+    if (si) {
+      if (cuerpo.requestFullscreen) {
+        cuerpo
+          .requestFullscreen()
+          .then(() => {
+            usoPantallaCompleta = true;
+            if (window.innerWidth < 900 && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+          })
+          .catch(() => {});
+      }
+    } else {
+      if (usoPantallaCompleta && document.fullscreenElement === cuerpo) document.exitFullscreen().catch(() => {});
+      usoPantallaCompleta = false;
+      try {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      } catch (e) {
+        // sin control de orientacion
+      }
+    }
+    ampliarBoton.focus();
+  }
+  ampliarBoton.addEventListener('click', () => ampliar(!ampliado));
+  // Esc: el navegador sale de su pantalla completa solo (y avisa con fullscreenchange); la capa se cierra aca
+  cuerpo.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && ampliado) ampliar(false);
+  });
+  const alCambiarPantallaCompleta = () => {
+    if (!cuerpo.isConnected) {
+      document.removeEventListener('fullscreenchange', alCambiarPantallaCompleta);
+      return;
+    }
+    if (ampliado && usoPantallaCompleta && !document.fullscreenElement) {
+      usoPantallaCompleta = false;
+      ampliar(false);
+    } else if (ampliado) redibujarAlAcomodar();
+  };
+  document.addEventListener('fullscreenchange', alCambiarPantallaCompleta);
+  window.addEventListener('resize', () => {
+    if (ampliado && cuerpo.isConnected) redibujarAlAcomodar();
+  });
+
   selRango.addEventListener('change', redibujar);
   selEscala.addEventListener('change', redibujar);
   let espera = null;
@@ -238,6 +322,7 @@ export function curvas(op) {
   return {
     cuerpo,
     resultado,
+    ampliar,
     activar,
     ajuste: () => ajuste,
     rotular(textos) {
