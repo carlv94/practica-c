@@ -1,4 +1,4 @@
-Hasta ahora, cada invocación hacía una sola llamada recursiva: `sumaDigitos`, `potencia`, `longitud`. Con una sola llamada, las llamadas forman una fila: cada una espera a la que hizo.
+Hasta ahora, cada invocación hacía una sola llamada recursiva: `sumaDigitos`, `fact`, `factCola`. Con una sola llamada, las llamadas forman una fila: cada una espera a la que hizo.
 
 La sucesión de Fibonacci empieza con `0` y `1`, y cada término es la suma de los dos anteriores: `0, 1, 1, 2, 3, 5, 8, 13, ...`. Escrita tal cual en C:
 

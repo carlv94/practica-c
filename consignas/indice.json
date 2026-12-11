@@ -209,12 +209,22 @@
       "descripcion": "Verificar las propiedades de una función recursiva, seguirla en la pila, contar su costo y pasar de la recursión de cola a un ciclo y evitar cálculos repetidos con memoización.",
       "series": [
         "aed-tp2-repaso.json",
-        "aed-tp2-potencia.json",
-        "aed-tp2-listas.json",
         "aed-tp2-cola.json",
         "aed-tp2-fib.json",
         "aed-tp2-tipos.json",
         "aed-tp2-decidir.json"
+      ],
+      "agrupar": true
+    },
+    {
+      "id": "aed-tp2-aparte",
+      "materia": "aed",
+      "oculto": true,
+      "titulo": "Recursividad: potencia y listas",
+      "descripcion": "Series sacadas del TP2 para verlas con sus temas: la potencia rápida (dividir el problema a la mitad) y la recursión sobre listas.",
+      "series": [
+        "aed-tp2-potencia.json",
+        "aed-tp2-listas.json"
       ],
       "agrupar": true
     },

@@ -310,32 +310,6 @@
             }
           },
           {
-            "id": "longitud",
-            "titulo": "longitud",
-            "codigo": "int longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}",
-            "respuestas": {
-              "quien": "Directa",
-              "cuantas": "Lineal",
-              "despues": "No de cola",
-              "argumentos": "No anidada"
-            }
-          },
-          {
-            "id": "potenciaRapida",
-            "titulo": "potenciaRapida",
-            "codigo": "int potenciaRapida(int b, int e) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2);\n  int r = mitad * mitad;\n\n  if (e % 2 == 1) {\n    r = r * b;\n  }\n  return r;\n}",
-            "respuestas": {
-              "quien": "Directa",
-              "cuantas": "Lineal",
-              "despues": "No de cola",
-              "argumentos": "No anidada"
-            },
-            "pistas": {
-              "cuantas": "Cuente cuántas veces aparece la llamada en el código, no cuántas veces se usa lo que devuelve.",
-              "despues": "Cuando vuelve `potenciaRapida(b, e / 2)`, ¿se termina la función o queda trabajo con `mitad`?"
-            }
-          },
-          {
             "id": "factCola",
             "titulo": "factCola",
             "codigo": "int factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}",
@@ -393,7 +367,7 @@
             }
           }
         ],
-        "explicacion": "Cada función tiene un tipo por criterio. Algunas cosas para mirar: `potenciaRapida` es lineal, aunque use dos veces lo que devuelve, porque llama una sola vez y guarda el resultado en `mitad`; `esPalindromo` es de cola sin acumulador, porque cuando vuelve la llamada no queda nada por hacer; y `ack` es múltiple además de anidada, porque cada invocación del último `return` hace dos llamadas."
+        "explicacion": "Cada función tiene un tipo por criterio. Algunas cosas para mirar: `esPalindromo` es de cola sin acumulador, porque cuando vuelve la llamada no queda nada por hacer, y `ack` es múltiple además de anidada, porque cada invocación del último `return` hace dos llamadas."
       }
     }
   ]

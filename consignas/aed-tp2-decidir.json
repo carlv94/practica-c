@@ -1,34 +1,34 @@
 {
   "id": "aed-tp2-decidir",
   "titulo": "¿Recursiva o iterativa?",
-  "descripcion": "El límite de la pila con listas grandes, cuándo conviene cada versión y qué hace el compilador con la recursión de cola.",
+  "descripcion": "El límite de la pila con arreglos grandes, cuándo conviene cada versión y qué hace el compilador con la recursión de cola.",
   "cabecera": "#include <stdio.h>\n#include <stdlib.h>",
   "consignas": [
     {
       "id": "aed2-dec-limite",
       "titulo": "El límite de la pila",
-      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
-      "enunciado": "Este programa arma listas de mil, cien mil y un millón de nodos, y calcula la longitud de cada una con la versión recursiva de la serie de listas. ¿Qué pasa con la lista de un millón?\n\nDespués de contestar, compruébelo en su computadora (los comandos están más abajo).",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\nint sumar(const int a[], int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return sumar(a, n - 1) + a[n - 1];\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    int *a = malloc(tamanios[t] * sizeof(int));\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      a[i] = 1;\n    }\n    printf(\"%d numeros: %d\\n\", tamanios[t], sumar(a, tamanios[t]));\n    free(a);\n  }\n  return 0;\n}",
+      "enunciado": "Este programa arma arreglos de mil, cien mil y un millón de números, y los suma con una función recursiva: la suma de los `n` primeros es la de los `n - 1` primeros más el último. ¿Qué pasa con el arreglo de un millón?\n\nDespués de contestar, compruébelo en su computadora (los comandos están más abajo).",
       "opciones": [
         {
-          "texto": "El programa se detiene con un error antes de mostrar la longitud",
+          "texto": "El programa se detiene con un error antes de mostrar la suma",
           "correcta": true,
-          "explicacion": "Cada nodo agrega un marco a la pila, y al llegar a `NULL` están todos a la vez: un millón de marcos. La pila tiene un tamaño fijo, de unos 8 MB en Linux y de 1 MB en Windows, y se agota antes: el sistema detiene el programa (en Linux, con `Segmentation fault`). Con cien mil nodos, en Linux alcanza; en Windows puede fallar antes. Pruebe en qué tamaño falla en su computadora."
+          "explicacion": "Cada elemento agrega un marco a la pila, y al llegar a `n` en `0` están todos a la vez: un millón de marcos. La pila tiene un tamaño fijo, de unos 8 MB en Linux y de 1 MB en Windows, y se agota antes: el sistema detiene el programa (en Linux, con `Segmentation fault`). Con cien mil números, en Linux alcanza; en Windows puede fallar antes. Pruebe en qué tamaño falla en su computadora."
         },
         {
-          "texto": "Muestra la longitud, pero tarda mucho más que con mil nodos",
+          "texto": "Muestra la suma, pero tarda mucho más que con mil números",
           "codigo": "OPCION_TARDA",
-          "explicacion": "Si así fuera, el único problema sería el tiempo. ¿Cuántas llamadas están en la pila al mismo tiempo al llegar al final de la lista?"
+          "explicacion": "Si así fuera, el único problema sería el tiempo. ¿Cuántas llamadas están en la pila al mismo tiempo al llegar a `n` en `0`?"
         },
         {
           "texto": "Muestra un número menor que un millón",
           "codigo": "OPCION_MENOR",
-          "explicacion": "Si así fuera, la función se equivocaría al contar. Con mil nodos cuenta bien: ¿qué cambia con un millón, además de la cantidad?"
+          "explicacion": "Si así fuera, la función se equivocaría al sumar. Con mil números suma bien: ¿qué cambia con un millón, además de la cantidad?"
         },
         {
-          "texto": "Muestra un millón, como con las otras listas",
+          "texto": "Muestra un millón, como con los otros arreglos",
           "codigo": "OPCION_BIEN",
-          "explicacion": "Si así fuera, la cantidad de nodos no importaría. ¿Dónde se guarda cada llamada que espera, y cuánto lugar hay?"
+          "explicacion": "Si así fuera, la cantidad de números no importaría. ¿Dónde se guarda cada llamada que espera, y cuánto lugar hay?"
         }
       ],
       "descarga": "limite.c"
@@ -36,40 +36,40 @@
     {
       "id": "aed2-dec-limite-arreglar",
       "titulo": "Para que funcione con un millón",
-      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
-      "enunciado": "¿Qué conviene hacer para calcular la longitud de una lista de un millón de nodos?",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\nint sumar(const int a[], int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return sumar(a, n - 1) + a[n - 1];\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    int *a = malloc(tamanios[t] * sizeof(int));\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      a[i] = 1;\n    }\n    printf(\"%d numeros: %d\\n\", tamanios[t], sumar(a, tamanios[t]));\n    free(a);\n  }\n  return 0;\n}",
+      "enunciado": "¿Qué conviene hacer para sumar un arreglo de un millón de números?",
       "opciones": [
         {
           "texto": "Escribir una versión con un ciclo",
           "correcta": true,
-          "explicacion": "Un ciclo usa una sola variable para recorrer, sin importar el largo de la lista: no apila nada. La recursiva necesita un marco por nodo, y eso no se arregla cambiando la función."
+          "explicacion": "Un ciclo usa una sola variable para recorrer, sin importar el tamaño del arreglo: no apila nada. La recursiva necesita un marco por elemento, y eso no se arregla cambiando la función."
         },
         {
-          "texto": "Agregar un caso base para la lista de un solo nodo",
+          "texto": "Agregar un caso base para el arreglo de un solo elemento",
           "codigo": "OPCION_CASO_BASE",
           "explicacion": "Si así fuera, se ahorraría una llamada de un millón. ¿Cuántos marcos quedarían?"
         },
         {
           "texto": "Devolver un `long` en lugar de un `int`",
           "codigo": "OPCION_LONG",
-          "explicacion": "Si así fuera, el problema sería el tamaño del número. Un millón entra en un `int`: ¿qué es lo que se agota?"
+          "explicacion": "Si así fuera, el problema sería el tamaño del número. La suma es un millón, que entra en un `int`: ¿qué es lo que se agota?"
         },
         {
-          "texto": "Liberar cada nodo mientras se cuenta",
-          "codigo": "OPCION_LIBERAR",
-          "explicacion": "Si así fuera, se ahorraría memoria de los nodos, que están en otra zona. ¿Qué es lo que crece con cada llamada?"
+          "texto": "Declarar el arreglo como variable global",
+          "codigo": "OPCION_GLOBAL",
+          "explicacion": "Si así fuera, el problema sería dónde está el arreglo, que ya está en otra zona: se pidió con `malloc`. ¿Qué es lo que crece con cada llamada?"
         }
       ]
     },
     {
       "id": "aed2-dec-iterativa",
-      "titulo": "La longitud con un ciclo",
+      "titulo": "La suma con un ciclo",
       "en": "archivo",
-      "descarga": "longitud.c",
-      "enunciado": "Escriba `int longitudIterativa(TNodo *lista)`, que devuelve la cantidad de nodos de la lista con un ciclo, sin recursión.\n\nEl `main` ya trae las pruebas. El archivo que descarga trae otro `main`, con las listas de mil, cien mil y un millón de nodos y las dos versiones: ejecútelo en su computadora y compare.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función longitudIterativa */»\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(longitudIterativa(lista) == 4);\n  assert(longitudIterativa(lista->sig->sig) == 2);\n  assert(longitudIterativa(NULL) == 0);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "descarga": "sumar.c",
+      "enunciado": "Escriba `int sumarIterativa(const int a[], int n)`, que devuelve la suma de los `n` elementos del arreglo con un ciclo, sin recursión.\n\nEl `main` ya trae las pruebas. El archivo que descarga trae otro `main`, con los arreglos de mil, cien mil y un millón de números y las dos versiones: ejecútelo en su computadora y compare.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\n«/* Escriba aquí la función sumarIterativa */»\n\nint main(void) {\n  int a[] = {4, 8, 15, 16};\n\n  assert(sumarIterativa(a, 4) == 43);\n  assert(sumarIterativa(a, 2) == 12);\n  assert(sumarIterativa(a, 0) == 0);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
-        "int longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}"
+        "int sumarIterativa(const int a[], int n) {\n  int s = 0;\n\n  for (int i = 0; i < n; i++) {\n    s = s + a[i];\n  }\n  return s;\n}"
       ],
       "requiere": [
         {
@@ -82,24 +82,24 @@
             ],
             "sinFugas": true,
             "llamadas": {
-              "funcion": "longitudIterativa",
-              "llamada": "longitudIterativa(lista)",
+              "funcion": "sumarIterativa",
+              "llamada": "sumarIterativa(a, 4)",
               "maximo": 1
             }
           }
         }
       ],
-      "descargaMain": "int longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nTNodo *crearLista(int n) {\n  TNodo *lista = NULL;\n\n  for (int i = 0; i < n; i++) {\n    insertarInicio(&lista, i);\n  }\n  return lista;\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  /* Primero con el ciclo, despues con la recursiva: si la recursiva se detiene, ya se vio que el ciclo anda. */\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = crearLista(tamanios[t]);\n\n    printf(\"%d nodos, con el ciclo: %d\\n\", tamanios[t], longitudIterativa(lista));\n    liberarLista(&lista);\n  }\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = crearLista(tamanios[t]);\n\n    printf(\"%d nodos, recursiva: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}"
+      "descargaMain": "int sumar(const int a[], int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return sumar(a, n - 1) + a[n - 1];\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  /* Primero con el ciclo, despues con la recursiva: si la recursiva se detiene, ya se vio que el ciclo anda. */\n  for (int k = 0; k < 2; k++) {\n    for (int t = 0; t < 3; t++) {\n      int *a = malloc(tamanios[t] * sizeof(int));\n\n      for (int i = 0; i < tamanios[t]; i++) {\n        a[i] = 1;\n      }\n      if (k == 0) {\n        printf(\"%d numeros, con el ciclo: %d\\n\", tamanios[t], sumarIterativa(a, tamanios[t]));\n      } else {\n        printf(\"%d numeros, recursiva: %d\\n\", tamanios[t], sumar(a, tamanios[t]));\n      }\n      free(a);\n    }\n  }\n  return 0;\n}"
     },
     {
       "id": "aed2-dec-comparar",
       "titulo": "Probar una versión contra la otra",
       "en": "archivo",
       "descarga": "comparar.c",
-      "enunciado": "Para probar `longitudIterativa` no hace falta calcular a mano cada resultado: `longitud` ya está probada, así que alcanza con comprobar que las dos devuelvan lo mismo. En `main`, escriba pruebas con `assert` que comparen las dos versiones con listas de distintos largos. Libere cada lista que arme.\n\nQue pasen no alcanza: el sitio también las prueba contra versiones de la función con un error, y con cada una alguna prueba tiene que fallar.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}\n\nint main(void) {\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "Para probar `sumarIterativa` no hace falta calcular a mano cada resultado: `sumar` ya está probada, así que alcanza con comprobar que las dos devuelvan lo mismo. En `main`, escriba pruebas con `assert` que comparen las dos versiones con arreglos de distintos tamaños y valores.\n\nQue pasen no alcanza: el sitio también las prueba contra versiones de la función con un error, y con cada una alguna prueba tiene que fallar.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\nint sumar(const int a[], int n) {\n  if (n == 0) {\n    return 0;\n  }\n  return sumar(a, n - 1) + a[n - 1];\n}\n\nint sumarIterativa(const int a[], int n) {\n  int s = 0;\n\n  for (int i = 0; i < n; i++) {\n    s = s + a[i];\n  }\n  return s;\n}\n\nint main(void) {\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
-        "for (int largo = 0; largo <= 5; largo++) {\n  TNodo *lista = NULL;\n\n  for (int i = 0; i < largo; i++) {\n    insertarInicio(&lista, i);\n  }\n  assert(longitudIterativa(lista) == longitud(lista));\n  liberarLista(&lista);\n}"
+        "int a[] = {4, 8, 15, 16, 23, 42};\n\nfor (int n = 0; n <= 6; n++) {\n  assert(sumarIterativa(a, n) == sumar(a, n));\n}"
       ],
       "requiere": [
         {
@@ -116,24 +116,24 @@
             "mutantes": [
               {
                 "cambia": [
-                  "  int n = 0;\n\n  while (lista != NULL) {",
-                  "  int n = 1;\n\n  while (lista->sig != NULL) {"
+                  "for (int i = 0; i < n; i++)",
+                  "for (int i = 1; i < n; i++)"
                 ],
-                "falta": "una versión que funciona con cualquier lista menos con la vacía."
+                "falta": "una versión que se saltea el primer elemento."
               },
               {
                 "cambia": [
-                  "    n++;\n    lista = lista->sig;",
-                  "    n += 2;\n    lista = lista->sig;\n    if (lista != NULL) {\n      lista = lista->sig;\n    }"
+                  "for (int i = 0; i < n; i++)",
+                  "for (int i = 0; i < n - 1; i++)"
                 ],
-                "falta": "una versión que cuenta bien las listas de largo par y mal las de largo impar."
+                "falta": "una versión que se saltea el último elemento."
               },
               {
                 "cambia": [
-                  "while (lista != NULL) {",
-                  "while (lista != NULL && n < 3) {"
+                  "for (int i = 0; i < n; i++)",
+                  "for (int i = 0; i < n && i < 3; i++)"
                 ],
-                "falta": "una versión que deja de contar en el tercer nodo."
+                "falta": "una versión que deja de sumar en el tercer elemento."
               }
             ],
             "sinFugas": true
@@ -162,12 +162,12 @@
           {
             "id": "clientes",
             "titulo": "Clientes",
-            "texto": "Recorrer una lista enlazada de un millón de clientes.",
+            "texto": "Buscar un cliente por su DNI en un arreglo desordenado de un millón de clientes, mirando uno por uno.",
             "respuestas": {
               "conviene": "Iterativa"
             },
             "pistas": {
-              "conviene": "Con la versión recursiva, ¿cuántas llamadas quedarían en la pila al llegar al último cliente?"
+              "conviene": "Si cada llamada mira un cliente, ¿cuántas llamadas quedarían en la pila al llegar al último?"
             }
           },
           {
@@ -182,25 +182,25 @@
             }
           },
           {
-            "id": "potencia",
-            "titulo": "Potencia",
-            "texto": "Calcular `b` elevado a `e` con la versión rápida, con `e` de tipo `int`.",
+            "id": "cifras",
+            "titulo": "Cifras",
+            "texto": "Contar las cifras de un número de tipo `int`: una llamada por cifra.",
             "respuestas": {
               "conviene": "Cualquiera"
             },
             "pistas": {
-              "conviene": "Si el exponente se divide por dos en cada llamada, ¿cuántas llamadas hay como mucho con el `int` más grande?"
+              "conviene": "¿Cuántas cifras tiene como mucho un `int`? ¿Cuántas llamadas hay entonces en la pila a la vez?"
             }
           },
           {
-            "id": "arreglo",
-            "titulo": "Arreglo",
-            "texto": "Sumar los elementos de un arreglo de un millón de números: la suma del arreglo es el primero más la suma del resto.",
+            "id": "sumaN",
+            "titulo": "Suma hasta n",
+            "texto": "Sumar los números de `1` a `n`, con `n` de hasta un millón: la suma hasta `n` es `n` más la suma hasta `n - 1`.",
             "respuestas": {
               "conviene": "Iterativa"
             },
             "pistas": {
-              "conviene": "Si cada llamada se ocupa de un elemento, ¿cuántas llamadas llegan a estar en la pila al mismo tiempo?"
+              "conviene": "Si cada llamada se ocupa de un número, ¿cuántas llamadas llegan a estar en la pila al mismo tiempo?"
             }
           },
           {
@@ -237,24 +237,24 @@
             }
           }
         ],
-        "explicacion": "La recursión es la forma natural de trabajar con lo que se define en términos de sí mismo y se ramifica, como las carpetas o las secciones de un apunte: cada una puede contener varias, y la recursión recuerda en la pila por dónde iba. Ahí conviene, porque la profundidad es chica: casi nunca hay más de unas decenas de niveles. Cuando la cantidad de llamadas a la vez crece con el tamaño de los datos, como con un millón de clientes o de números, o no tiene límite, como con el menú, la pila se agota: conviene el ciclo. Con la potencia rápida (unas 32 llamadas como mucho) o con una palabra (la mitad de sus letras), la pila no es problema y sirve cualquiera de las dos."
+        "explicacion": "La recursión es la forma natural de trabajar con lo que se define en términos de sí mismo y se ramifica, como las carpetas o las secciones de un apunte: cada una puede contener varias, y la recursión recuerda en la pila por dónde iba. Ahí conviene, porque la profundidad es chica: casi nunca hay más de unas decenas de niveles. Cuando la cantidad de llamadas a la vez crece con el tamaño de los datos, como con un millón de clientes o de números, o no tiene límite, como con el menú, la pila se agota: conviene el ciclo. Con las cifras de un `int` (10 llamadas como mucho) o con una palabra (la mitad de sus letras), la pila no es problema y sirve cualquiera de las dos."
       }
     },
     {
       "id": "aed2-dec-optimizar",
       "titulo": "La recursión de cola y el compilador",
-      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n/* De cola: numera cada nodo con su posicion desde el inicio. */\nvoid numerarDesdeInicio(TNodo *lista, int pos) {\n  if (lista == NULL) {\n    return;\n  }\n  lista->dato = pos;\n  numerarDesdeInicio(lista->sig, pos + 1);\n}\n\n/* No de cola: numera cada nodo con su distancia al final. */\nint numerarDesdeFinal(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  int r = numerarDesdeFinal(lista->sig);\n\n  lista->dato = r;\n  return r + 1;\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n  int cual;\n\n  for (int i = 0; i < 1000000; i++) {\n    insertarInicio(&lista, 0);\n  }\n  printf(\"1: de cola, 2: no de cola: \");\n  scanf(\"%d\", &cual);\n  if (cual == 1) {\n    numerarDesdeInicio(lista, 0);\n  } else {\n    numerarDesdeFinal(lista);\n  }\n  printf(\"Termino bien\\n\");\n  liberarLista(&lista);\n  return 0;\n}",
-      "enunciado": "Las dos funciones numeran los nodos de una lista de un millón: la primera es de cola y la segunda no. Compile el programa sin optimizar (`-O0`) y con optimización (`-O2`), y ejecute cada uno dos veces: una con la de cola y otra con la que no lo es (los comandos están más abajo). De las cuatro combinaciones, ¿cuáles terminan bien?",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\n/* De cola: cada posicion queda con la suma desde el inicio hasta ella. */\nvoid acumularDesdeInicio(int a[], int i, int n, int acum) {\n  if (i == n) {\n    return;\n  }\n  acum = acum + a[i];\n  a[i] = acum;\n  acumularDesdeInicio(a, i + 1, n, acum);\n}\n\n/* No de cola: cada posicion queda con la suma desde ella hasta el final. */\nint acumularDesdeFinal(int a[], int i, int n) {\n  if (i == n) {\n    return 0;\n  }\n  int r = acumularDesdeFinal(a, i + 1, n);\n\n  a[i] = a[i] + r;\n  return a[i];\n}\n\nint main(void) {\n  int n = 1000000;\n  int *a = malloc(n * sizeof(int));\n  int cual;\n\n  for (int i = 0; i < n; i++) {\n    a[i] = 1;\n  }\n  printf(\"1: de cola, 2: no de cola: \");\n  scanf(\"%d\", &cual);\n  if (cual == 1) {\n    acumularDesdeInicio(a, 0, n, 0);\n  } else {\n    acumularDesdeFinal(a, 0, n);\n  }\n  printf(\"Termino bien\\n\");\n  free(a);\n  return 0;\n}",
+      "enunciado": "Las dos funciones recorren un arreglo de un millón de números y dejan en cada posición una suma acumulada: la primera es de cola y la segunda no. Compile el programa sin optimizar (`-O0`) y con optimización (`-O2`), y ejecute cada uno dos veces: una con la de cola y otra con la que no lo es (los comandos están más abajo). De las cuatro combinaciones, ¿cuáles terminan bien?",
       "opciones": [
         {
           "texto": "Solo la de cola compilada con `-O2`",
           "correcta": true,
-          "explicacion": "Sin optimizar, las dos apilan un marco por nodo y agotan la pila. Con `-O2`, el compilador ve que en la de cola no queda nada por hacer después de la llamada, y la reemplaza por un salto al comienzo de la función: reusa el mismo marco, como un ciclo. En la otra queda trabajo después de la llamada, así que cada marco se necesita."
+          "explicacion": "Sin optimizar, las dos apilan un marco por elemento y agotan la pila. Con `-O2`, el compilador ve que en la de cola no queda nada por hacer después de la llamada, y la reemplaza por un salto al comienzo de la función: reusa el mismo marco, como un ciclo. En la otra queda trabajo después de la llamada, así que cada marco se necesita."
         },
         {
           "texto": "Las dos compiladas con `-O2`",
           "codigo": "OPCION_LAS_DOS",
-          "explicacion": "Si así fuera, la optimización podría ahorrar el marco aunque quede trabajo pendiente. ¿Qué hace `numerarDesdeFinal` con `r` después de que vuelve la llamada?"
+          "explicacion": "Si así fuera, la optimización podría ahorrar el marco aunque quede trabajo pendiente. ¿Qué hace `acumularDesdeFinal` con `r` después de que vuelve la llamada?"
         },
         {
           "texto": "La de cola, con las dos compilaciones",
@@ -267,7 +267,7 @@
           "explicacion": "Si así fuera, compilar con `-O2` no cambiaría nada. Compárelo con lo que vio al ejecutarlo."
         }
       ],
-      "descarga": "numerar.c",
+      "descarga": "acumular.c",
       "comandos": [
         "gcc -g -Wall -std=c99 -O0 {archivo} -o sin_optimizar",
         "gcc -g -Wall -std=c99 -O2 {archivo} -o optimizado",
@@ -278,8 +278,8 @@
     {
       "id": "aed2-dec-confiar",
       "titulo": "¿Confiar en el compilador?",
-      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n/* De cola: numera cada nodo con su posicion desde el inicio. */\nvoid numerarDesdeInicio(TNodo *lista, int pos) {\n  if (lista == NULL) {\n    return;\n  }\n  lista->dato = pos;\n  numerarDesdeInicio(lista->sig, pos + 1);\n}\n\n/* No de cola: numera cada nodo con su distancia al final. */\nint numerarDesdeFinal(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  int r = numerarDesdeFinal(lista->sig);\n\n  lista->dato = r;\n  return r + 1;\n}\n\nint main(void) {\n  TNodo *lista = NULL;\n  int cual;\n\n  for (int i = 0; i < 1000000; i++) {\n    insertarInicio(&lista, 0);\n  }\n  printf(\"1: de cola, 2: no de cola: \");\n  scanf(\"%d\", &cual);\n  if (cual == 1) {\n    numerarDesdeInicio(lista, 0);\n  } else {\n    numerarDesdeFinal(lista);\n  }\n  printf(\"Termino bien\\n\");\n  liberarLista(&lista);\n  return 0;\n}",
-      "enunciado": "El estándar de C no obliga al compilador a reemplazar una llamada de cola por un salto. Para recorrer una lista de un millón de nodos, ¿qué conviene?",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\n/* De cola: cada posicion queda con la suma desde el inicio hasta ella. */\nvoid acumularDesdeInicio(int a[], int i, int n, int acum) {\n  if (i == n) {\n    return;\n  }\n  acum = acum + a[i];\n  a[i] = acum;\n  acumularDesdeInicio(a, i + 1, n, acum);\n}\n\n/* No de cola: cada posicion queda con la suma desde ella hasta el final. */\nint acumularDesdeFinal(int a[], int i, int n) {\n  if (i == n) {\n    return 0;\n  }\n  int r = acumularDesdeFinal(a, i + 1, n);\n\n  a[i] = a[i] + r;\n  return a[i];\n}\n\nint main(void) {\n  int n = 1000000;\n  int *a = malloc(n * sizeof(int));\n  int cual;\n\n  for (int i = 0; i < n; i++) {\n    a[i] = 1;\n  }\n  printf(\"1: de cola, 2: no de cola: \");\n  scanf(\"%d\", &cual);\n  if (cual == 1) {\n    acumularDesdeInicio(a, 0, n, 0);\n  } else {\n    acumularDesdeFinal(a, 0, n);\n  }\n  printf(\"Termino bien\\n\");\n  free(a);\n  return 0;\n}",
+      "enunciado": "El estándar de C no obliga al compilador a reemplazar una llamada de cola por un salto. Para recorrer un arreglo de un millón de números, ¿qué conviene?",
       "opciones": [
         {
           "texto": "Escribir directamente un ciclo",
@@ -294,7 +294,7 @@
         {
           "texto": "Agrandar la pila del sistema",
           "codigo": "OPCION_PILA",
-          "explicacion": "Si así fuera, el problema volvería con una lista más larga. ¿Cuánto tendría que medir la pila?"
+          "explicacion": "Si así fuera, el problema volvería con un arreglo más grande. ¿Cuánto tendría que medir la pila?"
         },
         {
           "texto": "Escribirlo no de cola",
@@ -306,23 +306,23 @@
     {
       "id": "aed2-dec-regla",
       "titulo": "Cuando la regla no sirve",
-      "programa": "/* De cola: numera cada nodo con su posicion desde el inicio. */\nvoid numerarDesdeInicio(TNodo *lista, int pos) {\n  if (lista == NULL) {\n    return;\n  }\n  lista->dato = pos;\n  numerarDesdeInicio(lista->sig, pos + 1);\n}\n\n/* No de cola: numera cada nodo con su distancia al final. */\nint numerarDesdeFinal(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  int r = numerarDesdeFinal(lista->sig);\n\n  lista->dato = r;\n  return r + 1;\n}",
-      "enunciado": "En la [[aed-tp2-cola#aed2-cola-lectura-ciclo]], una función de cola se pasó a un ciclo con una regla fija: los parámetros pasan a ser variables y el caso base, la condición de salida. Con `numerarDesdeInicio` funciona. ¿Por qué no sirve para `numerarDesdeFinal`?",
+      "programa": "/* De cola: cada posicion queda con la suma desde el inicio hasta ella. */\nvoid acumularDesdeInicio(int a[], int i, int n, int acum) {\n  if (i == n) {\n    return;\n  }\n  acum = acum + a[i];\n  a[i] = acum;\n  acumularDesdeInicio(a, i + 1, n, acum);\n}\n\n/* No de cola: cada posicion queda con la suma desde ella hasta el final. */\nint acumularDesdeFinal(int a[], int i, int n) {\n  if (i == n) {\n    return 0;\n  }\n  int r = acumularDesdeFinal(a, i + 1, n);\n\n  a[i] = a[i] + r;\n  return a[i];\n}",
+      "enunciado": "En la [[aed-tp2-cola#aed2-cola-lectura-ciclo]], una función de cola se pasó a un ciclo con una regla fija: los parámetros pasan a ser variables y el caso base, la condición de salida. Con `acumularDesdeInicio` funciona. ¿Por qué no sirve para `acumularDesdeFinal`?",
       "opciones": [
         {
-          "texto": "Porque no es de cola: cuando vuelve la llamada, todavía hay que guardar `r` en el nodo y devolver `r + 1`",
+          "texto": "Porque no es de cola: cuando vuelve la llamada, todavía hay que sumar `r` a `a[i]` y devolver el resultado",
           "correcta": true,
-          "explicacion": "La regla funciona porque en una función de cola no queda nada por hacer al volver: cada vuelta del ciclo reemplaza a una llamada. Acá cada nodo necesita un dato que se conoce recién al volver: cuántos nodos hay después de él. Con un ciclo, ese dato hay que conseguirlo de otra forma."
+          "explicacion": "La regla funciona porque en una función de cola no queda nada por hacer al volver: cada vuelta del ciclo reemplaza a una llamada. Acá cada posición necesita un dato que se conoce recién al volver: la suma de todo lo que hay después de ella. Con un ciclo, ese dato hay que conseguirlo de otra forma."
         },
         {
           "texto": "Porque devuelve un `int`, y la regla es para funciones `void`",
           "codigo": "OPCION_INT",
-          "explicacion": "Si así fuera, `factCola`, que devuelve un `int`, tampoco se podría pasar a un ciclo. ¿Qué tiene de distinto `numerarDesdeFinal`?"
+          "explicacion": "Si así fuera, `factCola`, que devuelve un `int`, tampoco se podría pasar a un ciclo. ¿Qué tiene de distinto `acumularDesdeFinal`?"
         },
         {
-          "texto": "Porque recorre una lista, y la regla es para números",
-          "codigo": "OPCION_LISTA",
-          "explicacion": "Si así fuera, tampoco serviría para `numerarDesdeInicio`, que también recorre la lista. ¿Qué pasa en cada una después de que vuelve la llamada?"
+          "texto": "Porque tiene tres parámetros, y la regla es para funciones con un acumulador",
+          "codigo": "OPCION_PARAMETROS",
+          "explicacion": "Si así fuera, bastaría con agregarle un parámetro. `acumularDesdeInicio` tiene uno más: ¿qué pasa en cada una después de que vuelve la llamada?"
         },
         {
           "texto": "Porque tiene dos casos base",
@@ -332,14 +332,14 @@
       ]
     },
     {
-      "id": "aed2-dec-numerar",
-      "titulo": "Numerar desde el final con un ciclo",
+      "id": "aed2-dec-acumular",
+      "titulo": "Acumular desde el final con un ciclo",
       "en": "archivo",
-      "descarga": "numerar_ciclo.c",
-      "enunciado": "Escriba `void numerarDesdeFinalCiclo(TNodo *lista)`, que hace lo mismo que `numerarDesdeFinal` de la [[aed-tp2-decidir#aed2-dec-optimizar]] (cada nodo queda con su distancia al final: el último con `0`), con ciclos y sin recursión.\n\nEl `main` ya trae las pruebas. El archivo que descarga trae otro `main`, con una lista de un millón de nodos: ejecútelo en su computadora, compilado sin optimizar.",
-      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función numerarDesdeFinalCiclo */»\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  numerarDesdeFinalCiclo(lista);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 2);\n  assert(lista->sig->sig->dato == 1);\n  assert(lista->sig->sig->sig->dato == 0);\n  numerarDesdeFinalCiclo(NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "descarga": "acumular_ciclo.c",
+      "enunciado": "Escriba `void acumularDesdeFinalCiclo(int a[], int n)`, que hace lo mismo que `acumularDesdeFinal` de la [[aed-tp2-decidir#aed2-dec-optimizar]] (cada posición queda con la suma desde ella hasta el final), con un ciclo y sin recursión.\n\nEl `main` ya trae las pruebas. El archivo que descarga trae otro `main`, con un arreglo de un millón de números: ejecútelo en su computadora, compilado sin optimizar.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\n«/* Escriba aquí la función acumularDesdeFinalCiclo */»\n\nint main(void) {\n  int a[] = {4, 8, 15, 16};\n  int b[] = {7};\n\n  acumularDesdeFinalCiclo(a, 4);\n  assert(a[0] == 43);\n  assert(a[1] == 39);\n  assert(a[2] == 31);\n  assert(a[3] == 16);\n  acumularDesdeFinalCiclo(b, 0);\n  assert(b[0] == 7);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
-        "void numerarDesdeFinalCiclo(TNodo *lista) {\n  int n = 0;\n  TNodo *p = lista;\n\n  while (p != NULL) {\n    n++;\n    p = p->sig;\n  }\n  while (lista != NULL) {\n    n--;\n    lista->dato = n;\n    lista = lista->sig;\n  }\n}"
+        "void acumularDesdeFinalCiclo(int a[], int n) {\n  for (int i = n - 2; i >= 0; i--) {\n    a[i] = a[i] + a[i + 1];\n  }\n}"
       ],
       "requiere": [
         {
@@ -352,14 +352,14 @@
             ],
             "sinFugas": true,
             "llamadas": {
-              "funcion": "numerarDesdeFinalCiclo",
-              "llamada": "numerarDesdeFinalCiclo(lista)",
+              "funcion": "acumularDesdeFinalCiclo",
+              "llamada": "acumularDesdeFinalCiclo(a, 4)",
               "maximo": 1
             }
           }
         }
       ],
-      "descargaMain": "int main(void) {\n  TNodo *lista = NULL;\n\n  for (int i = 0; i < 1000000; i++) {\n    insertarInicio(&lista, 0);\n  }\n  numerarDesdeFinalCiclo(lista);\n  printf(\"El primero quedo con %d\\n\", lista->dato);\n  liberarLista(&lista);\n  return 0;\n}"
+      "descargaMain": "int main(void) {\n  int n = 1000000;\n  int *a = malloc(n * sizeof(int));\n\n  for (int i = 0; i < n; i++) {\n    a[i] = 1;\n  }\n  acumularDesdeFinalCiclo(a, n);\n  printf(\"El primero quedo con %d\\n\", a[0]);\n  free(a);\n  return 0;\n}"
     }
   ]
 }
