@@ -37,34 +37,6 @@
       }
     },
     {
-      "id": "aed2-pot-lineal-1024",
-      "titulo": "La lineal con un exponente grande",
-      "programa": "int potencia(int b, int e) {\n  if (e == 0) {\n    return 1;\n  }\n  return b * potencia(b, e - 1);\n}",
-      "enunciado": "Con `e = 1024` el resultado no entra en ningún entero de C, pero las llamadas se pueden contar igual. ¿Cuántas llamadas a `potencia` hace `potencia(2, 1024)`, contando la primera?",
-      "opciones": [
-        {
-          "texto": "1025",
-          "correcta": true,
-          "explicacion": "Como con `16`, son `e + 1` llamadas: una por cada valor de `e`, de `1024` a `0`. Más de mil llamadas para una sola potencia."
-        },
-        {
-          "texto": "1024",
-          "codigo": "OPCION_SIN_CASO_BASE",
-          "explicacion": "¿Contó la llamada en la que `e` vale `0`? También es una llamada, aunque no se llame a sí misma."
-        },
-        {
-          "texto": "17",
-          "codigo": "OPCION_OTRO_E",
-          "explicacion": "Esas son las de `e = 16`. ¿Cuántos valores toma `e` ahora, hasta llegar al caso base?"
-        },
-        {
-          "texto": "2048",
-          "codigo": "OPCION_DOS_LLAMADAS",
-          "explicacion": "Si así fuera, habría dos llamadas por cada valor de `e`. ¿Cuántas veces aparece `potencia` dentro de la función?"
-        }
-      ]
-    },
-    {
       "id": "aed2-pot-lectura",
       "titulo": "Una potencia con menos llamadas",
       "lectura": "lecturas/aed-tp2-potencia.md"
@@ -93,6 +65,48 @@
               "llamada": "potenciaRapida(2, 30)",
               "maximo": 8
             }
+          }
+        }
+      ]
+    },
+    {
+      "id": "aed2-pot-pruebas",
+      "titulo": "Las pruebas de la potencia rápida",
+      "en": "archivo",
+      "descarga": "pruebas_potencia.c",
+      "enunciado": "Ahora la función viene escrita, y las pruebas las escribe usted. En `main`, escriba pruebas con `assert` para `potenciaRapida`. Elija los casos pensando en los caminos distintos que puede tomar la función.\n\nQue pasen no alcanza: el sitio también las prueba contra versiones de la función con un error, y con cada una alguna prueba tiene que fallar.",
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint potenciaRapida(int b, int e) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2);\n  int r = mitad * mitad;\n\n  if (e % 2 == 1) {\n    r = r * b;\n  }\n  return r;\n}\n\nint main(void) {\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "assert(potenciaRapida(2, 10) == 1024);\nassert(potenciaRapida(3, 0) == 1);\nassert(potenciaRapida(5, 1) == 5);"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "usa": [
+              "assert"
+            ],
+            "mutantes": [
+              {
+                "cambia": [
+                  "if (e % 2 == 1) {",
+                  "if (e % 2 == 1 && e == 1) {"
+                ],
+                "falta": "una versión que acierta cuando el exponente es 0, 1, 2, 4, 8 o 16, y se equivoca con 3, 5, 6, 10 y los demás."
+              },
+              {
+                "cambia": [
+                  "  if (e == 0) {\n    return 1;",
+                  "  if (e == 1) {\n    return b;"
+                ],
+                "falta": "una versión con otro caso base, que no sirve para todos los exponentes."
+              }
+            ]
           }
         }
       ]
@@ -161,7 +175,7 @@
       "id": "aed2-pot-1024",
       "titulo": "La rápida con un exponente grande",
       "programa": "int potenciaRapida(int b, int e) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2);\n  int r = mitad * mitad;\n\n  if (e % 2 == 1) {\n    r = r * b;\n  }\n  return r;\n}",
-      "enunciado": "¿Cuántas llamadas a `potenciaRapida` hace `potenciaRapida(2, 1024)`, contando la primera? Compárelo con la [[aed-tp2-potencia#aed2-pot-lineal-1024]].",
+      "enunciado": "¿Cuántas llamadas a `potenciaRapida` hace `potenciaRapida(2, 1024)`, contando la primera? La lineal haría una por cada valor de `e`, de `1024` a `0`.",
       "opciones": [
         {
           "texto": "12",

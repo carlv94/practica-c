@@ -183,6 +183,55 @@
       ]
     },
     {
+      "id": "aed2-tipos-palindromo-pruebas",
+      "titulo": "Las pruebas del palíndromo",
+      "en": "archivo",
+      "descarga": "pruebas_palindromo.c",
+      "enunciado": "Ahora la función viene escrita, y las pruebas las escribe usted. En `main`, escriba pruebas con `assert` para `esPalindromo`. Elija las palabras pensando en qué casos distintos tiene que resolver la función; si quiere, use `strlen` para calcular `j`.\n\nQue pasen no alcanza: el sitio también las prueba contra versiones de la función con un error, y con cada una alguna prueba tiene que fallar.",
+      "plantilla": "#include <stdio.h>\n#include <string.h>\n#include <assert.h>\n\ntypedef enum { FALSO, VERDADERO } TBool;\n\nTBool esPalindromo(const char s[], int i, int j) {\n  if (i >= j) {\n    return VERDADERO;\n  }\n  if (s[i] != s[j]) {\n    return FALSO;\n  }\n  return esPalindromo(s, i + 1, j - 1);\n}\n\nint main(void) {\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "assert(esPalindromo(\"reconocer\", 0, 8) == VERDADERO);\nassert(esPalindromo(\"casa\", 0, 3) == FALSO);\nassert(esPalindromo(\"abba\", 0, 3) == VERDADERO);"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "usa": [
+              "assert"
+            ],
+            "mutantes": [
+              {
+                "cambia": [
+                  "  if (s[i] != s[j]) {\n    return FALSO;\n  }\n",
+                  ""
+                ],
+                "falta": "una versión que dice que todas las palabras son palíndromos."
+              },
+              {
+                "cambia": [
+                  "if (i >= j)",
+                  "if (i == j)"
+                ],
+                "falta": "una versión que se detiene solo cuando `i` y `j` llegan al mismo carácter."
+              },
+              {
+                "cambia": [
+                  "esPalindromo(s, i + 1, j - 1)",
+                  "esPalindromo(s, i + 1, j)"
+                ],
+                "falta": "una versión que avanza `i` pero no retrocede `j`."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "aed2-tipos-palindromo-vacia",
       "titulo": "La cadena vacía",
       "programa": "TBool esPalindromo(const char s[], int i, int j) {\n  if (i >= j) {\n    return VERDADERO;\n  }\n  if (s[i] != s[j]) {\n    return FALSO;\n  }\n  return esPalindromo(s, i + 1, j - 1);\n}",

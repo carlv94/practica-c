@@ -576,6 +576,10 @@ import { corregir } from '../js/corrector.js';
             if (!a.diagnosticos.length || a.diagnosticos[0].codigo !== 'PRUEBA_INSUFICIENTE') throw new Error('unas pruebas flojas tienen que dar PRUEBA_INSUFICIENTE: ' + JSON.stringify(a.diagnosticos));
             const b = corregirMemoria(analizador, fuerte, fuerte, regla);
             if (b.diagnosticos.length) throw new Error('unas pruebas que detectan el error no dan ningun diagnostico: ' + JSON.stringify(b.diagnosticos));
+            // Un mutante que se detiene con un error de ejecucion (aca, dividir por cero) tambien queda detectado.
+            const reglaQueCae = { casos: [{}], mutantes: [{ cambia: ['x * 2', 'x * 2 + 1 / x - 1 / x'], falta: 'una version que divide por cero.' }] };
+            const c = corregirMemoria(analizador, fuerte, fuerte, reglaQueCae);
+            if (c.diagnosticos.length) throw new Error('un mutante que se detiene con un error tiene que quedar detectado: ' + JSON.stringify(c.diagnosticos));
             anotar(true, titulo);
           } catch (e) {
             anotar(false, titulo, e.stack);

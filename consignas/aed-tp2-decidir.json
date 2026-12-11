@@ -7,8 +7,8 @@
     {
       "id": "aed2-dec-limite",
       "titulo": "El límite de la pila",
-      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos, iterativa: %d\\n\", tamanios[t], longitudIterativa(lista));\n    printf(\"%d nodos, recursiva: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
-      "enunciado": "Este programa arma listas de mil, cien mil y un millón de nodos, y calcula la longitud de cada una con la versión iterativa y con la recursiva de la serie de listas. ¿Qué pasa con la recursiva en la lista de un millón?\n\nDespués de contestar, compruébelo en su computadora (los comandos están más abajo).",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
+      "enunciado": "Este programa arma listas de mil, cien mil y un millón de nodos, y calcula la longitud de cada una con la versión recursiva de la serie de listas. ¿Qué pasa con la lista de un millón?\n\nDespués de contestar, compruébelo en su computadora (los comandos están más abajo).",
       "opciones": [
         {
           "texto": "El programa se detiene con un error antes de mostrar la longitud",
@@ -16,7 +16,7 @@
           "explicacion": "Cada nodo agrega un marco a la pila, y al llegar a `NULL` están todos a la vez: un millón de marcos. La pila tiene un tamaño fijo, de unos 8 MB en Linux y de 1 MB en Windows, y se agota antes: el sistema detiene el programa (en Linux, con `Segmentation fault`). Con cien mil nodos, en Linux alcanza; en Windows puede fallar antes. Pruebe en qué tamaño falla en su computadora."
         },
         {
-          "texto": "Muestra la longitud, pero tarda mucho más que la iterativa",
+          "texto": "Muestra la longitud, pero tarda mucho más que con mil nodos",
           "codigo": "OPCION_TARDA",
           "explicacion": "Si así fuera, el único problema sería el tiempo. ¿Cuántas llamadas están en la pila al mismo tiempo al llegar al final de la lista?"
         },
@@ -26,7 +26,7 @@
           "explicacion": "Si así fuera, la función se equivocaría al contar. Con mil nodos cuenta bien: ¿qué cambia con un millón, además de la cantidad?"
         },
         {
-          "texto": "Muestra la longitud correcta, como la iterativa",
+          "texto": "Muestra un millón, como con las otras listas",
           "codigo": "OPCION_BIEN",
           "explicacion": "Si así fuera, la cantidad de nodos no importaría. ¿Dónde se guarda cada llamada que espera, y cuánto lugar hay?"
         }
@@ -36,13 +36,13 @@
     {
       "id": "aed2-dec-limite-arreglar",
       "titulo": "Para que funcione con un millón",
-      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos, iterativa: %d\\n\", tamanios[t], longitudIterativa(lista));\n    printf(\"%d nodos, recursiva: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
+      "programa": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = NULL;\n\n    for (int i = 0; i < tamanios[t]; i++) {\n      insertarInicio(&lista, i);\n    }\n    printf(\"%d nodos: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}",
       "enunciado": "¿Qué conviene hacer para calcular la longitud de una lista de un millón de nodos?",
       "opciones": [
         {
-          "texto": "Usar la versión con el ciclo",
+          "texto": "Escribir una versión con un ciclo",
           "correcta": true,
-          "explicacion": "La versión con el ciclo usa una sola variable para recorrer, sin importar el largo de la lista: no apila nada. La recursiva necesita un marco por nodo, y eso no se arregla cambiando la función."
+          "explicacion": "Un ciclo usa una sola variable para recorrer, sin importar el largo de la lista: no apila nada. La recursiva necesita un marco por nodo, y eso no se arregla cambiando la función."
         },
         {
           "texto": "Agregar un caso base para la lista de un solo nodo",
@@ -58,6 +58,86 @@
           "texto": "Liberar cada nodo mientras se cuenta",
           "codigo": "OPCION_LIBERAR",
           "explicacion": "Si así fuera, se ahorraría memoria de los nodos, que están en otra zona. ¿Qué es lo que crece con cada llamada?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-dec-iterativa",
+      "titulo": "La longitud con un ciclo",
+      "en": "archivo",
+      "descarga": "longitud.c",
+      "enunciado": "Escriba `int longitudIterativa(TNodo *lista)`, que devuelve la cantidad de nodos de la lista con un ciclo, sin recursión.\n\nEl `main` ya trae las pruebas. El archivo que descarga trae otro `main`, con las listas de mil, cien mil y un millón de nodos y las dos versiones: ejecútelo en su computadora y compare.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función longitudIterativa */»\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  assert(longitudIterativa(lista) == 4);\n  assert(longitudIterativa(lista->sig->sig) == 2);\n  assert(longitudIterativa(NULL) == 0);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "int longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true,
+            "llamadas": {
+              "funcion": "longitudIterativa",
+              "llamada": "longitudIterativa(lista)",
+              "maximo": 1
+            }
+          }
+        }
+      ],
+      "descargaMain": "int longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nTNodo *crearLista(int n) {\n  TNodo *lista = NULL;\n\n  for (int i = 0; i < n; i++) {\n    insertarInicio(&lista, i);\n  }\n  return lista;\n}\n\nint main(void) {\n  int tamanios[] = {1000, 100000, 1000000};\n\n  /* Primero con el ciclo, despues con la recursiva: si la recursiva se detiene, ya se vio que el ciclo anda. */\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = crearLista(tamanios[t]);\n\n    printf(\"%d nodos, con el ciclo: %d\\n\", tamanios[t], longitudIterativa(lista));\n    liberarLista(&lista);\n  }\n  for (int t = 0; t < 3; t++) {\n    TNodo *lista = crearLista(tamanios[t]);\n\n    printf(\"%d nodos, recursiva: %d\\n\", tamanios[t], longitud(lista));\n    liberarLista(&lista);\n  }\n  return 0;\n}"
+    },
+    {
+      "id": "aed2-dec-comparar",
+      "titulo": "Probar una versión contra la otra",
+      "en": "archivo",
+      "descarga": "comparar.c",
+      "enunciado": "Para probar `longitudIterativa` no hace falta calcular a mano cada resultado: `longitud` ya está probada, así que alcanza con comprobar que las dos devuelvan lo mismo. En `main`, escriba pruebas con `assert` que comparen las dos versiones con listas de distintos largos. Libere cada lista que arme.\n\nQue pasen no alcanza: el sitio también las prueba contra versiones de la función con un error, y con cada una alguna prueba tiene que fallar.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\nint longitud(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  return 1 + longitud(lista->sig);\n}\n\nint longitudIterativa(TNodo *lista) {\n  int n = 0;\n\n  while (lista != NULL) {\n    n++;\n    lista = lista->sig;\n  }\n  return n;\n}\n\nint main(void) {\n  «/* sus pruebas */»\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "for (int largo = 0; largo <= 5; largo++) {\n  TNodo *lista = NULL;\n\n  for (int i = 0; i < largo; i++) {\n    insertarInicio(&lista, i);\n  }\n  assert(longitudIterativa(lista) == longitud(lista));\n  liberarLista(&lista);\n}"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "usa": [
+              "assert"
+            ],
+            "mutantes": [
+              {
+                "cambia": [
+                  "  int n = 0;\n\n  while (lista != NULL) {",
+                  "  int n = 1;\n\n  while (lista->sig != NULL) {"
+                ],
+                "falta": "una versión que funciona con cualquier lista menos con la vacía."
+              },
+              {
+                "cambia": [
+                  "    n++;\n    lista = lista->sig;",
+                  "    n += 2;\n    lista = lista->sig;\n    if (lista != NULL) {\n      lista = lista->sig;\n    }"
+                ],
+                "falta": "una versión que cuenta bien las listas de largo par y mal las de largo impar."
+              },
+              {
+                "cambia": [
+                  "while (lista != NULL) {",
+                  "while (lista != NULL && n < 3) {"
+                ],
+                "falta": "una versión que deja de contar en el tercer nodo."
+              }
+            ],
+            "sinFugas": true
+          }
         }
       ]
     },
@@ -222,6 +302,64 @@
           "explicacion": "Si así fuera, se perdería la única versión que la optimización puede salvar. ¿Cuál de las dos terminó bien con `-O2`?"
         }
       ]
+    },
+    {
+      "id": "aed2-dec-regla",
+      "titulo": "Cuando la regla no sirve",
+      "programa": "/* De cola: numera cada nodo con su posicion desde el inicio. */\nvoid numerarDesdeInicio(TNodo *lista, int pos) {\n  if (lista == NULL) {\n    return;\n  }\n  lista->dato = pos;\n  numerarDesdeInicio(lista->sig, pos + 1);\n}\n\n/* No de cola: numera cada nodo con su distancia al final. */\nint numerarDesdeFinal(TNodo *lista) {\n  if (lista == NULL) {\n    return 0;\n  }\n  int r = numerarDesdeFinal(lista->sig);\n\n  lista->dato = r;\n  return r + 1;\n}",
+      "enunciado": "En la [[aed-tp2-cola#aed2-cola-lectura-ciclo]], una función de cola se pasó a un ciclo con una regla fija: los parámetros pasan a ser variables y el caso base, la condición de salida. Con `numerarDesdeInicio` funciona. ¿Por qué no sirve para `numerarDesdeFinal`?",
+      "opciones": [
+        {
+          "texto": "Porque no es de cola: cuando vuelve la llamada, todavía hay que guardar `r` en el nodo y devolver `r + 1`",
+          "correcta": true,
+          "explicacion": "La regla funciona porque en una función de cola no queda nada por hacer al volver: cada vuelta del ciclo reemplaza a una llamada. Acá cada nodo necesita un dato que se conoce recién al volver: cuántos nodos hay después de él. Con un ciclo, ese dato hay que conseguirlo de otra forma."
+        },
+        {
+          "texto": "Porque devuelve un `int`, y la regla es para funciones `void`",
+          "codigo": "OPCION_INT",
+          "explicacion": "Si así fuera, `factCola`, que devuelve un `int`, tampoco se podría pasar a un ciclo. ¿Qué tiene de distinto `numerarDesdeFinal`?"
+        },
+        {
+          "texto": "Porque recorre una lista, y la regla es para números",
+          "codigo": "OPCION_LISTA",
+          "explicacion": "Si así fuera, tampoco serviría para `numerarDesdeInicio`, que también recorre la lista. ¿Qué pasa en cada una después de que vuelve la llamada?"
+        },
+        {
+          "texto": "Porque tiene dos casos base",
+          "codigo": "OPCION_DOS_BASES",
+          "explicacion": "Cuente los `if` que devuelven sin llamarse: ¿cuántos hay? Mire qué pasa después de la llamada."
+        }
+      ]
+    },
+    {
+      "id": "aed2-dec-numerar",
+      "titulo": "Numerar desde el final con un ciclo",
+      "en": "archivo",
+      "descarga": "numerar_ciclo.c",
+      "enunciado": "Escriba `void numerarDesdeFinalCiclo(TNodo *lista)`, que hace lo mismo que `numerarDesdeFinal` de la [[aed-tp2-decidir#aed2-dec-optimizar]] (cada nodo queda con su distancia al final: el último con `0`), con ciclos y sin recursión.\n\nEl `main` ya trae las pruebas. El archivo que descarga trae otro `main`, con una lista de un millón de nodos: ejecútelo en su computadora, compilado sin optimizar.",
+      "plantilla": "#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n\ntypedef struct nodo {\n  int dato;\n  struct nodo *sig;\n} TNodo;\n\nvoid insertarInicio(TNodo **lista, int valor) {\n  TNodo *nuevo = malloc(sizeof(TNodo));\n\n  nuevo->dato = valor;\n  nuevo->sig = *lista;\n  *lista = nuevo;\n}\n\nvoid liberarLista(TNodo **lista) {\n  while (*lista != NULL) {\n    TNodo *sig = (*lista)->sig;\n\n    free(*lista);\n    *lista = sig;\n  }\n}\n\n«/* Escriba aquí la función numerarDesdeFinalCiclo */»\n\nint main(void) {\n  TNodo *lista = NULL;\n\n  insertarInicio(&lista, 16);\n  insertarInicio(&lista, 15);\n  insertarInicio(&lista, 8);\n  insertarInicio(&lista, 4);\n  numerarDesdeFinalCiclo(lista);\n  assert(lista->dato == 3);\n  assert(lista->sig->dato == 2);\n  assert(lista->sig->sig->dato == 1);\n  assert(lista->sig->sig->sig->dato == 0);\n  numerarDesdeFinalCiclo(NULL);\n  liberarLista(&lista);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "void numerarDesdeFinalCiclo(TNodo *lista) {\n  int n = 0;\n  TNodo *p = lista;\n\n  while (p != NULL) {\n    n++;\n    p = p->sig;\n  }\n  while (lista != NULL) {\n    n--;\n    lista->dato = n;\n    lista = lista->sig;\n  }\n}"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "sinFugas": true,
+            "llamadas": {
+              "funcion": "numerarDesdeFinalCiclo",
+              "llamada": "numerarDesdeFinalCiclo(lista)",
+              "maximo": 1
+            }
+          }
+        }
+      ],
+      "descargaMain": "int main(void) {\n  TNodo *lista = NULL;\n\n  for (int i = 0; i < 1000000; i++) {\n    insertarInicio(&lista, 0);\n  }\n  numerarDesdeFinalCiclo(lista);\n  printf(\"El primero quedo con %d\\n\", lista->dato);\n  liberarLista(&lista);\n  return 0;\n}"
     }
   ]
 }

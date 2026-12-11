@@ -20,8 +20,11 @@
 //             { "desde": "a", "datos": [5, 8, 2], "campo": "sig", "dato": "dato" } (los dos ultimos, si se llaman asi, se omiten):
 //             CADENA_DISTINTA.
 //   mutantes  versiones con un error puesto a proposito: [{ "cambia": ["texto", "reemplazo"], "falta": "lo que la prueba tiene que detectar" }].
-//             El programa (con las pruebas assert del alumno) se corre con cada una y tiene que fallar con ASERCION_FALLIDA:
-//             si no falla, sus pruebas no detectan ese error (PRUEBA_INSUFICIENTE). Se evaluan despues de los casos.
+//             El programa (con las pruebas assert del alumno) se corre con cada una y tiene que fallar: con ASERCION_FALLIDA o
+//             con cualquier error de ejecucion (una desreferencia de NULL, una recursion sin fin, leer fuera de una cadena), que
+//             en la computadora tambien detendria las pruebas. Si termina bien, sus pruebas no detectan ese error
+//             (PRUEBA_INSUFICIENTE). Un mutante que el motor no sabe ejecutar (SIN_VERIFICAR, INTERNO) no se cuenta. Se evaluan
+//             despues de los casos.
 //   llamadas  cuantas llamadas hace una invocacion de una funcion recursiva (la del main, con esos argumentos):
 //             { "funcion": "potenciaRapida", "llamada": "potenciaRapida(2, 30)", "maximo": 8 }. Si hace una sola no es
 //             recursiva (NO_RECURSIVA); si hace mas que "maximo", LLAMADAS_DE_MAS. Se mira despues de lo que muestra, asi las
@@ -37,6 +40,9 @@
 // fallo, si alguno fallo; si no, el primero), para mostrarlo en el reproductor.
 
 import { ejecutar } from './interprete.js';
+
+// Errores que no dicen nada del programa sino del motor: con ellos no se sabe si las pruebas detectan al mutante.
+const NO_SE_SABE = new Set(['SIN_VERIFICAR', 'INTERNO']);
 import { mensajeDeError, mensajeDeFugas, mensajeDeFuncionFalta, mensajeDeNuloSinComprobar, mensajeDeCadenaDistinta, mensajeDeCadenaVariableFalta, mensajeDePruebaInsuficiente, mensajeDeNoRecursiva, mensajeDeLlamadasDeMas, mensajeDeEsRecursiva, contextoDeEntrada } from './mensajes.js';
 
 // Preguntar si un puntero es NULL: p == NULL, p != NULL, p == 0, !p, if (p); tambien con un
@@ -181,7 +187,8 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
     const [de, a] = m.cambia;
     if (!fuente.includes(de)) continue;
     const r = ejecutar(analizador, fuente.replace(de, a), {});
-    if (!r.error || r.error.codigo !== 'ASERCION_FALLIDA') {
+    if (r.error && NO_SE_SABE.has(r.error.codigo)) continue;
+    if (!r.error) {
       diag('error', 'PRUEBA_INSUFICIENTE', mensajeDePruebaInsuficiente(m.falta));
       return resultado(true);
     }

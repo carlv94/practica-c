@@ -2247,6 +2247,15 @@ Ejecuta el programa completo (los archivos de la serie más la respuesta) y lo c
   (cuatro criterios) y "¿Recursiva o iterativa?" (uno solo) del TP2 de AED.
 - Una consigna con `descarga` puede traer sus propios `comandos` (en lugar de compilar y ejecutar una vez): `{archivo}` es el
   nombre descargado. La usa "La recursión de cola y el compilador", que compila con `-O0` y con `-O2`.
+- Una consigna de código con `descarga` puede traer `descargaMain`: el archivo descargado lleva ese `main` (y lo que se
+  escriba antes de él) en lugar del de la plantilla. Sirve para un experimento que el sitio no puede correr, como listas de un
+  millón de nodos: el sitio corrige con las pruebas chicas y el alumno ejecuta el experimento en su computadora. Lo usan
+  "La longitud con un ciclo" y "Numerar desde el final con un ciclo" (serie 7 del TP2 de AED).
+- Los mutantes de la regla `memoria` (pruebas escritas por el alumno) cuentan como detectados si las pruebas fallan con un
+  `assert` o si el programa se detiene con cualquier error de ejecución (una desreferencia de `NULL`, una recursión sin fin, leer
+  fuera de una cadena), porque en la computadora también detendría las pruebas. Un mutante que el motor no sabe ejecutar
+  (`SIN_VERIFICAR`, `INTERNO`) no se cuenta. El TP2 de AED pide pruebas propias en la potencia rápida, el palíndromo y la
+  comparación de `longitudIterativa` contra `longitud`.
   `comparaConNulo` también acepta `*p == NULL`, `!*p` e `if (*p)` (un puntero recibido por su dirección).
 - El botón "Ver paso a paso" de un cuestionario queda fijo al pie de la ventana mientras se ven los mensajes (`#resultado > .paso-a-paso`, `position: sticky`).
 - Los botones del reproductor llevan un símbolo y un texto (`rotular` en `reproductor.js`: ⏮ Inicio, ◀ Anterior, ⏩ Reproducir / ⏸ Pausa, Siguiente ▶, Final ⏭, ⤢ Ampliar). En el teléfono en vertical (hasta 600 px de ancho) se ve solo el símbolo y la barra pasa a tres filas (los cinco botones; los pasos y la cuenta; la velocidad y ampliar). Cada botón lleva `aria-label`, porque sin texto el `title` no se ve en el celular. En pantallas grandes (`rep-ancho`, el reproductor de 900 px o más, fuera de la pantalla completa) la figura mide una altura fija (`clamp(300px, 46vh, 480px)`, y se desplaza adentro si no entra), lo que muestra el programa también y el estado tiene un mínimo: los controles quedan siempre a la misma altura sin importar cuánto crezca la figura. Los iconos que dependen de la tipografía del aparato (avanzar, pausa, ampliar, cerrar) son SVG (`ICONOS` en `reproductor.js`): el emoji ⏩ salía a colores y ⤢ salía diminuto en algunos celulares.

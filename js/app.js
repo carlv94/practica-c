@@ -250,7 +250,10 @@ function archivosParaBajar(consigna) {
   if (consigna?.descarga && enArchivo(consigna) && !serie.dentroDeMain && !consigna.opciones) {
     const { archivo, main } = partesPrevias(serie, serie.consignas.indexOf(consigna), avanceMostrado());
     const juntar = (t) => (t.trim() ? t.replace(/\s+$/, '') + '\n\n' : '');
-    return [{ nombre: consigna.descarga, texto: juntar(archivo) + juntar(main) + $('respuesta').value.replace(/\s+$/, '') + (consigna.despues ? '\n\n' + consigna.despues : '') + '\n' }];
+    let texto = juntar(archivo) + juntar(main) + $('respuesta').value.replace(/\s+$/, '') + (consigna.despues ? '\n\n' + consigna.despues : '') + '\n';
+    // "descargaMain": el archivo lleva otro main (un experimento que el sitio no puede correr, como una lista de un millón de nodos).
+    if (consigna.descargaMain) texto = texto.replace(/int main\(void\) \{[\s\S]*$/, consigna.descargaMain.replace(/\s+$/, '') + '\n');
+    return [{ nombre: consigna.descarga, texto }];
   }
   // Un cuestionario con "descarga": el programa que se muestra, para ejecutarlo antes de contestar.
   if (consigna?.descarga && consigna.opciones) {
