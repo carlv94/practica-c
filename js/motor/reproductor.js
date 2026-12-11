@@ -114,7 +114,7 @@ export const guardarVelocidad = (v) => {
 
 // "archivos" (opcional): un programa de varios archivos que se ejecuta unido en un solo texto, [{ nombre, desde, hasta }] con las líneas de cada
 // uno. El código se ve por pestañas, uno por archivo, con la numeración propia de cada uno; la pestaña sigue al cursor.
-export function crearReproductor({ codigo, traza, error = null, titulo = '', funciones = [], cabezas = null, entrada = '', llamadas = [], puntos = null, archivos = null, celdas = null }) {
+export function crearReproductor({ codigo, traza, error = null, titulo = '', funciones = [], cabezas = null, entrada = '', llamadas = [], puntos = null, archivos = null, celdas = null, conTrazado = true }) {
   const raiz = nodo('div', 'rep'); // (un div: un section tendría el marco y el relleno globales de estilo.css)
   raiz.tabIndex = 0;
   raiz.setAttribute('aria-label', titulo ? `Paso a paso: ${titulo}` : 'Paso a paso');
@@ -741,7 +741,8 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   const expandidas = new Set(); // las filas cuyas preguntas el alumno amplio (con el texto a la vista)
   // (la tabla solo sirve para recursiones con valores, con ida y vuelta: una recursion que no devuelve nada, como una que cambia un
   // arreglo, solo daria una lista de llamadas que la pila de la figura ya muestra)
-  const trazadoActivo = () => conValores && ajustes.valor('trazado');
+  // (conTrazado: false, la consigna pide la figura: la tabla no se ofrece aunque el ajuste este prendido)
+  const trazadoActivo = () => conTrazado && conValores && ajustes.valor('trazado');
   // Con el trazado, la tabla de llamadas ocupa el lugar de la figura mientras se ejecuta una recursion (desde que se entra a la primera
   // llamada hasta que vuelve la de mas afuera) y la figura se ve el resto del programa. Solo si el programa no usa memoria dinamica (con
   // ella se ven las dos a la vez) y si su main tiene algo que mostrar (si solo hace la llamada, la figura estaria vacia: la tabla se ve

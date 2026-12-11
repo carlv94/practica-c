@@ -1820,6 +1820,8 @@ async function reproductorDeUnCaso(datos, consigna) {
     llamadas: res.llamadas,
     puntos: puntosDeParadaDe(consigna, datos.fuente),
     celdas,
+    // "pasoAPaso.figura": la pila de la figura en vez de la tabla de las llamadas (para contar los marcos).
+    conTrazado: !datos.figura,
   });
 }
 
@@ -1859,7 +1861,7 @@ function ofrecerPasoAPaso(r, consigna) {
   if (!base) return;
   pasoDeCuestionario = {
     consigna,
-    datos: { fuente: base.codigo, entrada: p.entrada || base.entrada || '', cabezas: p.cabezas || base.cabezas || null, guia: p.guia },
+    datos: { fuente: base.codigo, entrada: p.entrada || base.entrada || '', cabezas: p.cabezas || base.cabezas || null, guia: p.guia, ...(p.figura ? { figura: true } : {}) },
   };
   if (p.probarN) Object.assign(pasoDeCuestionario.datos, casosDeN(base.codigo, p.probarN));
   boton.hidden = false;

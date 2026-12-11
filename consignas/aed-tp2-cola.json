@@ -42,8 +42,8 @@
       "titulo": "El factorial de cola",
       "en": "archivo",
       "descarga": "fact_cola.c",
-      "enunciado": "`factCola(n, acum)` calcula el factorial con un acumulador; la primera llamada es `factCola(n, 1)`. Complete el caso base y la llamada de cola: cada llamada multiplica el acumulador por su `n` y se lo pasa a la siguiente.\n\nEl `main` ya trae las pruebas.",
-      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    «/* Lo que devuelve el caso base */»\n  }\n  «/* La llamada de cola */»\n}\n\nint main(void) {\n  assert(factCola(4, 1) == 24);\n  assert(factCola(0, 1) == 1);\n  assert(factCola(1, 1) == 1);\n  assert(factCola(10, 1) == 3628800);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "`factCola(n, acum)` calcula el factorial con un acumulador; la primera llamada es `factCola(n, 1)`. Complete el caso base y la llamada de cola: cada llamada multiplica el acumulador por su `n` y se lo pasa a la siguiente. Arriba está `fact`, la versión que no es de cola, como referencia.\n\nEl `main` ya trae las pruebas: compara las dos versiones.",
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint fact(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return n * fact(n - 1);\n}\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    «/* Lo que devuelve el caso base */»\n  }\n  «/* La llamada de cola */»\n}\n\nint main(void) {\n  assert(factCola(4, 1) == fact(4));\n  assert(factCola(0, 1) == fact(0));\n  assert(factCola(1, 1) == fact(1));\n  assert(factCola(10, 1) == 3628800);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
         "return acum;",
         "return factCola(n - 1, n * acum);"
@@ -66,7 +66,7 @@
       "titulo": "La pila de factCola",
       "archivo": "int factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}",
       "codigo": "printf(\"%d\\n\", factCola(4, 1));",
-      "enunciado": "`main` llama a `factCola(4, 1)`. En la columna Ida, escriba lo que hace cada llamada: la llamada siguiente con sus argumentos ya calculados, o lo que devuelve el caso base. La vuelta ya está escrita: mírela cuando termine.",
+      "enunciado": "`main` llama a `factCola(4, 1)`. Complete la tabla de la siguiente manera:\n- en Llamada: la llamada de esa fila, con sus argumentos ya calculados;\n- en Ida: lo que hace cada llamada: la llamada siguiente con sus argumentos ya calculados, o lo que devuelve el caso base;\n- en Vuelta: lo que devuelve esa llamada.\n\nEn `main`, la vuelta es el valor que recibe. Agregue una fila por cada llamada.",
       "pila": {
         "columnas": [
           {
@@ -80,22 +80,24 @@
             "tipo": "cuenta"
           }
         ],
-        "dadas": [
-          "vuelta"
-        ],
+        "agregarFilas": true,
         "filas": [
           {
             "llamada": "main",
             "ida": "factCola(4, 1)",
             "vuelta": "24",
             "dadas": [
+              "llamada",
               "ida"
             ]
           },
           {
             "llamada": "factCola(4, 1)",
             "ida": "factCola(3, 4)",
-            "vuelta": "24"
+            "vuelta": "24",
+            "dadas": [
+              "llamada"
+            ]
           },
           {
             "llamada": "factCola(3, 4)",
@@ -119,7 +121,8 @@
           }
         ],
         "pistas": {
-          "ida": "Es la línea `return factCola(n - 1, n * acum);` con las cuentas hechas: en `factCola(4, 1)`, `n - 1` es `3` y `n * acum` es `4`. Con `n` en `0` devuelve `acum`."
+          "ida": "Es la línea `return factCola(n - 1, n * acum);` con las cuentas hechas: en `factCola(4, 1)`, `n - 1` es `3` y `n * acum` es `4`. Con `n` en `0` devuelve `acum`.",
+          "vuelta": "Es lo que devuelve el `return` de esa llamada cuando le llega el valor de la llamada que hizo. Se empieza por la última fila."
         }
       },
       "explicacion": "El producto se va armando en la ida, en el acumulador: `1`, `4`, `12`, `24`. Cuando `n` llega a `0` el resultado ya está calculado, y la vuelta solo lo pasa hacia arriba sin cambiarlo: todas las filas devuelven `24`."
@@ -128,27 +131,32 @@
       "id": "aed2-cola-fase",
       "titulo": "Dónde se calcula",
       "programa": "int fact(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return n * fact(n - 1);\n}\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}",
-      "enunciado": "Compare la tabla de `factCola(4, 1)` con la de `factorial(4)` de Programación, en la [[recursion-a-mano#rmano-factorial]]. ¿En qué fase se calcula el producto en cada una?",
+      "enunciado": "El siguiente código muestra dos implementaciones de factorial, de cola y no de cola. ¿En qué fase se calcula el producto en cada una?",
       "opciones": [
         {
-          "texto": "En `fact`, en la vuelta; en `factCola`, en la ida",
+          "texto": "`fact`: en la ida; `factCola`: en la vuelta",
+          "codigo": "OPCION_AL_REVES",
+          "explicacion": "Si así fuera, ¿con qué valor multiplicaría `4` en la ida de `fact(4)`?"
+        },
+        {
+          "texto": "Ambas en la vuelta",
+          "codigo": "OPCION_AMBAS_VUELTA",
+          "explicacion": "Si así fuera, ¿qué cuenta haría `factCola` al volver? Mire la columna Vuelta de su tabla."
+        },
+        {
+          "texto": "`fact`: en la vuelta; `factCola`: en la ida",
           "correcta": true,
           "explicacion": "En `fact` cada llamada espera el valor que le devuelve la que hizo para multiplicar, así que el producto se hace al volver. En `factCola` cada llamada multiplica antes de llamar, en el acumulador, y la vuelta solo devuelve lo que recibe. Por eso, en una recursión de cola, los marcos que quedan en la pila ya no hacen falta."
         },
         {
-          "texto": "En las dos, en la vuelta",
-          "codigo": "OPCION_LAS_DOS_VUELTA",
-          "explicacion": "Mire la columna Vuelta de `factCola`: ¿hay alguna cuenta?"
-        },
-        {
-          "texto": "En `fact`, en la ida; en `factCola`, en la vuelta",
-          "codigo": "OPCION_AL_REVES",
-          "explicacion": "En la ida de `fact`, ¿con qué valor multiplicaría `4` en `fact(4)`?"
+          "texto": "Ambas en la ida",
+          "codigo": "OPCION_AMBAS_IDA",
+          "explicacion": "Si así fuera, ¿qué valor tendría `fact(4)` para multiplicar antes de llamar?"
         }
       ],
       "pasoAPaso": {
-        "codigo": "#include <stdio.h>\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}\n\nint main(void) {\n  int f = factCola(4, 1);\n\n  printf(\"%d\\n\", f);\n  return 0;\n}",
-        "guia": "Avance y fíjese en `acum`: ¿cuándo llega a `24`, en la ida o en la vuelta?"
+        "codigo": "#include <stdio.h>\n\nint fact(int n) {\n  if (n == 0) {\n    return 1;\n  }\n  return n * fact(n - 1);\n}\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}\n\nint main(void) {\n  int a = fact(4);\n  int b = factCola(4, 1);\n\n  printf(\"%d %d\\n\", a, b);\n  return 0;\n}",
+        "guia": "Avance y fíjese, en cada versión, cuándo se hace cada multiplicación: ¿antes de llamar o después de que vuelve la llamada?"
       }
     },
     {
@@ -184,8 +192,8 @@
       "titulo": "primeraCifra con un ciclo",
       "en": "archivo",
       "descarga": "primera_cifra_ciclo.c",
-      "enunciado": "Escriba `int primeraCifraCiclo(int n)`, la versión con un ciclo de `primeraCifra`, aplicando la regla de la lectura.\n\nEl `main` ya trae las pruebas: compara las dos versiones.",
-      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint primeraCifra(int n) {\n  if (n < 10) {\n    return n;\n  }\n  return primeraCifra(n / 10);\n}\n\n«/* Escriba aquí la función primeraCifraCiclo */»\n\nint main(void) {\n  assert(primeraCifraCiclo(4172) == primeraCifra(4172));\n  assert(primeraCifraCiclo(7) == primeraCifra(7));\n  assert(primeraCifraCiclo(0) == primeraCifra(0));\n  assert(primeraCifraCiclo(90) == primeraCifra(90));\n  assert(primeraCifraCiclo(123456) == 1);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "Escriba `int primeraCifraCiclo(int n)`, la versión con un ciclo de `primeraCifra`, aplicando la regla de la lectura. Arriba está `primeraCifra` como referencia.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint primeraCifra(int n) {\n  if (n < 10) {\n    return n;\n  }\n  return primeraCifra(n / 10);\n}\n\n«/* Escriba aquí la función primeraCifraCiclo */»\n\nint main(void) {\n  assert(primeraCifraCiclo(4172) == 4);\n  assert(primeraCifraCiclo(7) == 7);\n  assert(primeraCifraCiclo(0) == 0);\n  assert(primeraCifraCiclo(90) == 9);\n  assert(primeraCifraCiclo(123456) == 1);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
         "int primeraCifraCiclo(int n) {\n  while (n >= 10) {\n    n = n / 10;\n  }\n  return n;\n}"
       ],
@@ -207,8 +215,8 @@
       "titulo": "factCola con un ciclo",
       "en": "archivo",
       "descarga": "fact_ciclo.c",
-      "enunciado": "Escriba `int factCiclo(int n)`, la versión con un ciclo de `factCola`. El acumulador pasa a ser una variable que empieza en `1`, el valor de la primera llamada.\n\nEl `main` ya trae las pruebas: compara las dos versiones.",
-      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}\n\n«/* Escriba aquí la función factCiclo */»\n\nint main(void) {\n  assert(factCiclo(4) == factCola(4, 1));\n  assert(factCiclo(0) == factCola(0, 1));\n  assert(factCiclo(1) == factCola(1, 1));\n  assert(factCiclo(10) == factCola(10, 1));\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "enunciado": "Escriba `int factCiclo(int n)`, la versión con un ciclo de `factCola`. El acumulador pasa a ser una variable que empieza en `1`, el valor de la primera llamada. Arriba está `factCola` como referencia.\n\nEl `main` ya trae las pruebas.",
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}\n\n«/* Escriba aquí la función factCiclo */»\n\nint main(void) {\n  assert(factCiclo(4) == 24);\n  assert(factCiclo(0) == 1);\n  assert(factCiclo(1) == 1);\n  assert(factCiclo(10) == 3628800);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
       "referencia": [
         "int factCiclo(int n) {\n  int acum = 1;\n\n  while (n > 0) {\n    acum = n * acum;\n    n--;\n  }\n  return acum;\n}"
       ],
@@ -224,6 +232,39 @@
           }
         }
       ]
+    },
+    {
+      "id": "aed2-cola-memoria",
+      "titulo": "Cuánta pila usa cada una",
+      "programa": "int factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}\n\nint factCiclo(int n) {\n  int acum = 1;\n\n  while (n > 0) {\n    acum = n * acum;\n    n--;\n  }\n  return acum;\n}",
+      "enunciado": "¿Cuántas llamadas a cada función llegan a estar en la pila al mismo tiempo con `factCola(n, 1)` y con `factCiclo(n)`?",
+      "opciones": [
+        {
+          "texto": "Ambas: `n + 1`",
+          "codigo": "OPCION_AMBAS_N",
+          "explicacion": "Si así fuera, ¿a quién llamaría `factCiclo` mientras da las vueltas del ciclo?"
+        },
+        {
+          "texto": "`factCola`: `1`; `factCiclo`: `n + 1`",
+          "codigo": "OPCION_AL_REVES",
+          "explicacion": "Si así fuera, ¿qué agrega una caja a la pila: una llamada o una vuelta del ciclo?"
+        },
+        {
+          "texto": "`factCola`: `n + 1`; `factCiclo`: `1`",
+          "correcta": true,
+          "explicacion": "`factCola` se llama a sí misma hasta que `n` llega a `0`: son `n + 1` llamadas, y ninguna termina antes que la que hizo, así que están todas en la pila a la vez. `factCiclo` es una sola llamada: el ciclo cambia sus variables en la misma caja. Que la recursión sea de cola no alcanza para ahorrar la pila: hay que escribir el ciclo. Algunos compiladores, al optimizar, convierten la llamada de cola en un salto, pero C no los obliga."
+        },
+        {
+          "texto": "Ambas: `1`",
+          "codigo": "OPCION_AMBAS_UNA",
+          "explicacion": "Si así fuera, ¿cuándo termina `factCola(4, 1)`: antes o después de que termine la llamada que hizo?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint factCola(int n, int acum) {\n  if (n == 0) {\n    return acum;\n  }\n  return factCola(n - 1, n * acum);\n}\n\nint factCiclo(int n) {\n  int acum = 1;\n\n  while (n > 0) {\n    acum = n * acum;\n    n--;\n  }\n  return acum;\n}\n\nint main(void) {\n  int a = factCola(4, 1);\n  int b = factCiclo(4);\n\n  printf(\"%d %d\\n\", a, b);\n  return 0;\n}",
+        "guia": "Avance y cuente las cajas de cada función en la pila: primero las de `factCola`, después las de `factCiclo`.",
+        "figura": true
+      }
     }
   ]
 }
