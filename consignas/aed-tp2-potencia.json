@@ -189,7 +189,7 @@
       "id": "aed2-pot-orden",
       "titulo": "El orden de cada una",
       "programa": "int potencia(int b, int e) {\n  if (e == 0) {\n    return 1;\n  }\n  return b * potencia(b, e - 1);\n}\n\nint potenciaRapida(int b, int e) {\n  if (e == 0) {\n    return 1;\n  }\n  int mitad = potenciaRapida(b, e / 2);\n  int r = mitad * mitad;\n\n  if (e % 2 == 1) {\n    r = r * b;\n  }\n  return r;\n}",
-      "enunciado": "El gráfico muestra cuántas llamadas hace cada versión según `e`. ¿Cuál es el orden de cada una? Si no recuerda la forma de cada orden, repase la [[aed-tp1-orden#aed1-orden-lectura-3]].",
+      "enunciado": "¿Cuál es el orden de cada versión? El gráfico de abajo muestra cuántas llamadas hace cada una. Si no recuerda la forma de cada orden, repase la [[aed-tp1-orden#aed1-orden-lectura-3]].",
       "grafico": {
         "titulo": "Las llamadas según e",
         "intro": "Cada curva cuenta las llamadas que hace una versión con cada valor de e. Mueva el deslizador para elegir e: empieza en e = 16, uno de los valores que contó antes.",

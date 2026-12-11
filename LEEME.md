@@ -1548,7 +1548,10 @@ pide un dato la haría fallar:
 En cualquier texto de una consigna (enunciado, opciones, explicaciones) se puede escribir
 `[[id-de-la-serie#id-de-la-consigna]]`, por ejemplo `[[tad-lista-ampliar#tadla-main]]`. La página
 lo muestra como un enlace con el número que tenga en ese momento ("consigna 23.3"), así que si las
-series se reordenan el texto se corrige solo. El enlace va a `#/serie/<serie>/<consigna>`:
+series se reordenan el texto se corrige solo. Si apunta a una lectura dice "lectura" ("lectura 23.1"). Si
+apunta a otro grupo va sin número, que confundiría (la serie 2 del TP1 no es la serie 2 del TP2), y con su
+serie y el nombre corto del grupo (lo de antes de los dos puntos de su título): "lectura «La escalera de
+órdenes», de la serie «De contar a la notación O grande» del TP1". El enlace va a `#/serie/<serie>/<consigna>`:
 - si el alumno ya resolvió esa consigna, la abre para repasarla (su avance no cambia);
 - si es la que le toca, queda abierta;
 - si todavía no llegó, abre la serie donde está y avisa qué consignas tiene que resolver antes;

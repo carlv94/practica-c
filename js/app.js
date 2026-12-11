@@ -142,6 +142,9 @@ function conCodigo(texto) {
 
 // Texto con [[serie#consigna]] como "consigna" y un enlace a esa consigna ("23.3 «Su título»"): el
 // numero y el titulo salen de la consigna como esta ahora. Una que no existe queda como se escribio.
+// Si es una lectura dice "lectura". Si esta en otro grupo, el numero confundiria (la serie 2 del TP1 no es
+// la serie 2 del TP2): va sin numero y con su serie y su grupo, por el nombre corto (lo de antes de los dos
+// puntos): "lectura «La escalera de órdenes», de la serie «De contar a la notación O grande» del TP1".
 // Con [[grupo:id]], "grupo «Su título»" y un enlace a la pantalla del grupo.
 function conReferencias(texto) {
   const fragmento = document.createDocumentFragment();
@@ -163,8 +166,18 @@ function conReferencias(texto) {
       enlace.append('«', conCodigo(grupo.titulo), '»');
     } else {
       enlace.href = `#/serie/${encodeURIComponent(m[1])}/${encodeURIComponent(m[2])}`;
-      fragmento.appendChild(document.createTextNode('consigna '));
-      enlace.append(`${destino.serie.numero}.${destino.indice + 1} «`, conCodigo(destino.serie.consignas[destino.indice].titulo), '»');
+      const apuntada = destino.serie.consignas[destino.indice];
+      fragmento.appendChild(document.createTextNode(apuntada.lectura ? 'lectura ' : 'consigna '));
+      const otroGrupo = serie && destino.serie.grupo && serie.grupo && destino.serie.grupo.id !== serie.grupo.id;
+      if (otroGrupo) enlace.append('«', conCodigo(apuntada.titulo), '»');
+      else enlace.append(`${destino.serie.numero}.${destino.indice + 1} «`, conCodigo(apuntada.titulo), '»');
+      if (otroGrupo) {
+        fragmento.appendChild(enlace);
+        const corto = destino.serie.grupo.titulo.split(':')[0].trim();
+        fragmento.append(', de la serie «', conCodigo(destino.serie.titulo), `» del ${corto}`);
+        hasta = m.index + m[0].length;
+        continue;
+      }
     }
     fragmento.appendChild(enlace);
     hasta = m.index + m[0].length;
