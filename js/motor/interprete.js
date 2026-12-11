@@ -217,6 +217,8 @@ class Interprete {
       ...(this.conteo ? { conteo: { accesos: this.conteo.accesos, punteros: this.conteo.punteros } } : {}),
       llamadas: this.registroLlamadas,
       ...(this.opciones.contarLlamadas ? { invocaciones: this.invocaciones } : {}),
+      // con la opcion "medirMemoria": lo mas que ocupo la pila a la vez, en bytes (ver pilaMaxima en memoria.js)
+      ...(this.opciones.medirMemoria ? { memoriaMaxima: this.memoria.pilaMaxima() } : {}),
       entrada: this.entrada.texto,
       pasos: this.pasos,
       funciones: [...this.funciones.values()].map((f) => ({ nombre: f.nombre, desde: f.desde, hasta: f.hasta })),
@@ -1848,6 +1850,8 @@ class Interprete {
       id: this.registroLlamadas.length,
       preguntas: [], // lo que pregunto la llamada (ver anotarPregunta)
       llamador: llamador !== f.nombre ? this.cadenaDeLlamadores() : null,
+      // la llamada recursiva que la hizo (su id), o null: para el arbol de llamadas (ver arbol.js)
+      padre: this.marcos[this.marcos.length - 1].registro ? this.marcos[this.marcos.length - 1].registro.id : null,
       base: null, // la fotografia donde esta llamada llega a su caso base (no hace otra llamada a la funcion), o null
       funcion: f.nombre,
       llamada: this.textoDeLlamada(f, nodos, args),
@@ -1887,6 +1891,7 @@ class Interprete {
   // Termino la llamada: se anota donde (para que la funcion que la hizo arme su ida y su vuelta) y lo que devolvio.
   cerrarRegistro(registro, n, resultado) {
     registro.hasta = this.traza.length;
+    registro.valor = textoDeValor(resultado); // (lo que devolvio, para el arbol de llamadas)
     const marco = this.marcos[this.marcos.length - 1];
     if (!marco.hechas) marco.hechas = new Map();
     marco.hechas.set(n.id, { registro, valor: textoDeValor(resultado) });

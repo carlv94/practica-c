@@ -1133,6 +1133,78 @@
 .rep-tabla-trazado td.rep-traz-nuevo {
   background: var(--aviso-fondo);
 }
+/* El arbol de llamadas (ver motor/arbol.js): ocupa el lugar de la tabla, con un alto fijo (no depende del dibujo, que se achica para
+   entrar en el; reproductor.js lo limita al alto del arbol entero) o, ampliado, todo el alto que queda. Si ni achicado entra, el
+   lienzo se desplaza; la nota queda fija abajo. */
+.rep-trazado.rep-trazado-arbol {
+  height: clamp(14rem, 62vh, 36rem);
+  overflow: hidden;
+}
+.rep-trazado-arbol:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.rep-ampliado .rep-lado > .rep-trazado-arbol {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+.rep-arbol {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.rep-arbol-lienzo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.rep-arbol svg {
+  display: block;
+  max-width: none;
+  margin: 0 auto;
+}
+.rep-arbol-rama {
+  stroke: var(--borde);
+  stroke-width: 1.5;
+}
+.rep-arbol-nodo rect {
+  fill: var(--panel);
+  stroke: var(--suave);
+  stroke-width: 1;
+}
+.rep-arbol-nodo text {
+  font-family: var(--letra-codigo, ui-monospace, Consolas, monospace);
+  font-size: 12px;
+  fill: var(--texto);
+}
+.rep-arbol-valor {
+  font-weight: 600;
+}
+.rep-arbol-abierta rect {
+  stroke: var(--acento);
+  stroke-width: 1.5;
+}
+.rep-arbol-actual rect {
+  stroke-width: 3;
+}
+.rep-arbol-actual .rep-arbol-llamada {
+  font-weight: 700;
+}
+/* Las llamadas repetidas: un color por cada una (la misma llamada, el mismo color). */
+.rep-arbol-color-0 rect { fill: color-mix(in srgb, var(--c-clave) 22%, var(--panel)); }
+.rep-arbol-color-1 rect { fill: color-mix(in srgb, var(--c-numero) 22%, var(--panel)); }
+.rep-arbol-color-2 rect { fill: color-mix(in srgb, var(--c-cadena) 22%, var(--panel)); }
+.rep-arbol-color-3 rect { fill: color-mix(in srgb, var(--c-tipo) 22%, var(--panel)); }
+.rep-arbol-color-4 rect { fill: color-mix(in srgb, var(--incierto) 22%, var(--panel)); }
+.rep-arbol-color-5 rect { fill: color-mix(in srgb, var(--aviso) 22%, var(--panel)); }
+.rep-arbol-nota {
+  flex: none;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
 /* Sin memoria dinamica, el trazado reemplaza a la figura. */
 .rep-sin-figura .rep-figura {
   display: none;

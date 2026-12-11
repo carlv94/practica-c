@@ -440,17 +440,26 @@ function dibujarOpciones(consigna, capturas) {
 // El grafico de un cuestionario ("grafico": ver graficoDeLlamadas en comparar-grafico.js), entre el codigo y las opciones. Se arma
 // despues de dibujar la consigna (mide corriendo los programas); si mientras tanto se pasa a otra, no se pone. Al acertar, cada curva
 // suma su orden (graficoConOrdenes): antes de responder seria la respuesta.
-let graficoActual = null; // { g, conOrdenes } del grafico de la consigna que se ve
+// Con "alResponder": true el grafico no se ve hasta acertar (cuando mirarlo ya responde la pregunta: sirve para confirmar lo que se
+// razono, no para leer la respuesta).
+let graficoActual = null; // { g, conOrdenes, armar } del grafico de la consigna que se ve
 
 function dibujarGrafico(consigna) {
   const def = consigna?.opciones && consigna.grafico;
-  $('bloque-grafico').hidden = !def;
+  $('bloque-grafico').hidden = !def || Boolean(def.alResponder);
   $('grafico-consigna').replaceChildren();
   graficoActual = null;
   if (!def) return;
   $('titulo-grafico').textContent = def.titulo || 'El gráfico';
-  const pedido = { g: null, conOrdenes: false };
+  const pedido = { g: null, conOrdenes: false, armar: null };
   graficoActual = pedido;
+  pedido.armar = () => armarGrafico(consigna, def, pedido);
+  if (!def.alResponder) pedido.armar();
+}
+
+function armarGrafico(consigna, def, pedido) {
+  pedido.armar = null;
+  $('bloque-grafico').hidden = false;
   Promise.all([import('./comparar-grafico.js'), import('./motor/interprete.js')])
     .then(([m, motor]) => {
       if (graficoActual !== pedido) return;
@@ -468,7 +477,8 @@ function dibujarGrafico(consigna) {
 function graficoConOrdenes() {
   if (!graficoActual) return;
   graficoActual.conOrdenes = true;
-  if (graficoActual.g) graficoActual.g.conOrdenes();
+  if (graficoActual.armar) graficoActual.armar(); // (el que se ve recien al acertar)
+  else if (graficoActual.g) graficoActual.g.conOrdenes();
 }
 
 // El mensaje de una opcion queda pegado a ella: asi se sabe de cual habla, no
@@ -1822,6 +1832,9 @@ async function reproductorDeUnCaso(datos, consigna) {
     celdas,
     // "pasoAPaso.figura": la pila de la figura en vez de la tabla de las llamadas (para contar los marcos).
     conTrazado: !datos.figura,
+    // "pasoAPaso.arbol" (o "arbol" en una consigna de codigo): el arbol de llamadas en vez de la tabla (una recursion con mas de una
+    // llamada por invocacion)
+    arbol: Boolean(datos.arbol || consigna?.arbol),
   });
 }
 
@@ -1861,7 +1874,7 @@ function ofrecerPasoAPaso(r, consigna) {
   if (!base) return;
   pasoDeCuestionario = {
     consigna,
-    datos: { fuente: base.codigo, entrada: p.entrada || base.entrada || '', cabezas: p.cabezas || base.cabezas || null, guia: p.guia, ...(p.figura ? { figura: true } : {}) },
+    datos: { fuente: base.codigo, entrada: p.entrada || base.entrada || '', cabezas: p.cabezas || base.cabezas || null, guia: p.guia, ...(p.figura ? { figura: true } : {}), ...(p.arbol ? { arbol: true } : {}) },
   };
   if (p.probarN) Object.assign(pasoDeCuestionario.datos, casosDeN(base.codigo, p.probarN));
   boton.hidden = false;

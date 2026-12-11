@@ -179,6 +179,9 @@ export const mensajeDeNoRecursiva = (llamada) =>
 export const mensajeDeLlamadasDeMas = (llamada, hechas) =>
   `${BT}${llamada}${BT} hace ${hechas} llamadas, muchas más de las que hacen falta. Revise cuántas veces se llama a sí misma en cada invocación y cuánto se achica el problema en cada llamada.`;
 
+export const mensajeDeEsRecursiva = (funcion) =>
+  `${BT}${funcion}${BT} se llama a sí misma: la consigna pide resolverla con un ciclo, sin recursión.`;
+
 export const mensajeDeFuncionFalta = (nombre) =>
   `La consigna pide usar ${BT}${nombre}${BT}: el programa no la llama.`;
 

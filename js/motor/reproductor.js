@@ -20,6 +20,7 @@ import { pintar } from '../editor.js';
 import { ajustes, montarAjustes, montarHerramientas } from '../ajustes.js';
 import { ICONOS, iconoSvg } from './iconos.js';
 import { montarLeyenda } from './leyenda.js';
+import { arbolesPorRaiz, arbolDelPaso, dibujarArbol, escalarArbol } from './arbol.js';
 
 export const VELOCIDADES = [
   { nombre: 'Cámara lenta', ms: 4800 },
@@ -114,7 +115,7 @@ export const guardarVelocidad = (v) => {
 
 // "archivos" (opcional): un programa de varios archivos que se ejecuta unido en un solo texto, [{ nombre, desde, hasta }] con las líneas de cada
 // uno. El código se ve por pestañas, uno por archivo, con la numeración propia de cada uno; la pestaña sigue al cursor.
-export function crearReproductor({ codigo, traza, error = null, titulo = '', funciones = [], cabezas = null, entrada = '', llamadas = [], puntos = null, archivos = null, celdas = null, conTrazado = true }) {
+export function crearReproductor({ codigo, traza, error = null, titulo = '', funciones = [], cabezas = null, entrada = '', llamadas = [], puntos = null, archivos = null, celdas = null, conTrazado = true, arbol = false }) {
   const raiz = nodo('div', 'rep'); // (un div: un section tendría el marco y el relleno globales de estilo.css)
   raiz.tabIndex = 0;
   raiz.setAttribute('aria-label', titulo ? `Paso a paso: ${titulo}` : 'Paso a paso');
@@ -742,7 +743,12 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   // (la tabla solo sirve para recursiones con valores, con ida y vuelta: una recursion que no devuelve nada, como una que cambia un
   // arreglo, solo daria una lista de llamadas que la pila de la figura ya muestra)
   // (conTrazado: false, la consigna pide la figura: la tabla no se ofrece aunque el ajuste este prendido)
-  const trazadoActivo = () => conTrazado && conValores && ajustes.valor('trazado');
+  // El arbol de llamadas (arbol: true, de la consigna) en lugar de la tabla, si la recursion hace mas de una llamada por invocacion: se ve
+  // siempre, aunque el ajuste del trazado este apagado (ver arbol.js).
+  const modoArbol = arbol && conTrazado && conValores && ramifica;
+  const arboles = modoArbol ? arbolesPorRaiz(registros) : null;
+  trazado.classList.toggle('rep-trazado-arbol', modoArbol);
+  const trazadoActivo = () => conTrazado && conValores && (modoArbol || ajustes.valor('trazado'));
   // Con el trazado, la tabla de llamadas ocupa el lugar de la figura mientras se ejecuta una recursion (desde que se entra a la primera
   // llamada hasta que vuelve la de mas afuera) y la figura se ve el resto del programa. Solo si el programa no usa memoria dinamica (con
   // ella se ven las dos a la vez) y si su main tiene algo que mostrar (si solo hace la llamada, la figura estaria vacia: la tabla se ve
@@ -763,7 +769,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   raiz.llamadasDeLaTabla = (k) => filasDelPaso(k).filter((r) => r.desde <= k).map((r) => r.llamada); // (para las pruebas)
   // La pregunta que la figura mostraria en el paso k (el cursor sobre el if y, despues, su respuesta) y que la tabla del trazado ya muestra:
   // el rotulo de la franja se omite (no se ve dos veces, cada una con su animacion).
-  const preguntaEnLaTabla = (k) => tablaEnEstePaso(k) && ajustes.valor('preguntasTabla') && filas.some((r) => (r.preguntas || []).some((q) => q.pregunta === k || q.respuesta === k));
+  const preguntaEnLaTabla = (k) => !modoArbol && tablaEnEstePaso(k) && ajustes.valor('preguntasTabla') && filas.some((r) => (r.preguntas || []).some((q) => q.pregunta === k || q.respuesta === k));
   // La franja de la pregunta solo hace falta si algun paso tiene una pregunta que la tabla no muestra (un if de main, de una funcion que
   // no es recursiva, un bucle). Si no, no se reserva su espacio.
   const franjasDeCache = new Map();
@@ -865,6 +871,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   // Lo que dura todo lo que se anima al llegar al paso k: llamadas que se abren, lo que aparece de golpe (1 fundido), el caso base
   // y las transiciones del modo de una columna.
   const duracionTrazado = (k, u) => {
+    if (modoArbol) return 0; // (el arbol no se anima)
     if (!tablaVisible(k) || sinMovimiento()) return 0;
     const d = fundidoDe(u);
     const unaColumna = enUnaColumna();
@@ -892,6 +899,7 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
   // estructura de los tiempos de pintarTrazado (duracionApertura, duracionBase, duracionVuelta3...): cada vez que algo de la animacion
   // empieza en otro momento, es una etapa.
   const etapasDelTrazado = (k, u) => {
+    if (modoArbol) return [];
     if (!tablaVisible(k) || sinMovimiento()) return [];
     const d = fundidoDe(u);
     const unaColumna = enUnaColumna();
@@ -1260,6 +1268,20 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
     }
     modoPintado = modo;
     if (!activo) return;
+    if (modoArbol) {
+      const arbolActual = arbolDelPaso(arboles, k);
+      const anterior = trazado.querySelector('.rep-arbol-lienzo');
+      const desplazamiento = anterior ? [anterior.scrollLeft, anterior.scrollTop] : null;
+      const dibujoArbol = dibujarArbol(arbolActual, k);
+      // (no mas alto que el arbol entero: un arbol chico no deja un hueco abajo)
+      trazado.style.maxHeight = `calc(${arbolActual.alto}px + 2.2em)`;
+      trazado.replaceChildren(dibujoArbol);
+      const lienzo = dibujoArbol.querySelector('.rep-arbol-lienzo');
+      if (desplazamiento) lienzo.scrollTo(desplazamiento[0], desplazamiento[1]);
+      // achicado para que entre y, si no entra, con la llamada que se esta ejecutando a la vista
+      escalarArbol(dibujoArbol, { desplazar: !sinDesplazar });
+      return;
+    }
     const unaColumna = enUnaColumna();
     const visibles = filasDelPaso(k).filter((r) => r.desde <= k);
     const abiertas = visibles.filter((r) => r.hasta == null || k < r.hasta);
@@ -2211,6 +2233,8 @@ export function crearReproductor({ codigo, traza, error = null, titulo = '', fun
     new ResizeObserver(() => {
       adaptar();
       aplicarZoom();
+      const arbolPintado = modoArbol && trazado.querySelector('.rep-arbol');
+      if (arbolPintado) escalarArbol(arbolPintado, { desplazar: false });
     }).observe(raiz);
   }
 

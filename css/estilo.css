@@ -1941,8 +1941,8 @@ header:has(#volver:not([hidden])) .cabecera {
 .grafico .comparar-intro, .grafico .comparar-nota { margin: 0; max-width: 60rem; }
 .grafico .comparar-nota { color: var(--suave); font-size: 0.9rem; }
 .grafico .comparar-mando { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-.grafico { --serie-a: #1a7f64; --serie-b: #b4437a; display: flex; flex-direction: column; gap: 1rem; max-width: 60rem; }
-@media (prefers-color-scheme: dark) { .grafico { --serie-a: #4cc9a4; --serie-b: #f08cb9; } }
+.grafico { --serie-a: #1a7f64; --serie-b: #b4437a; --serie-c: #a8650a; display: flex; flex-direction: column; gap: 1rem; max-width: 60rem; }
+@media (prefers-color-scheme: dark) { .grafico { --serie-a: #4cc9a4; --serie-b: #f08cb9; --serie-c: #f2b45a; } }
 .grafico-prediccion { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.7rem; align-items: flex-start; }
 .grafico-prediccion h3 { margin: 0; font-size: 1.05rem; }
 .grafico-pregunta { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
@@ -1966,8 +1966,9 @@ header:has(#volver:not([hidden])) .cabecera {
 .grafico-marca-n { stroke: var(--panel); stroke-width: 2; }
 .grafico-serie-a { stroke: var(--serie-a); fill: var(--serie-a); }
 .grafico-serie-b { stroke: var(--serie-b); fill: var(--serie-b); }
-.grafico-curva.grafico-serie-a, .grafico-curva.grafico-serie-b { fill: none; }
-.grafico-rotulo.grafico-serie-a, .grafico-rotulo.grafico-serie-b { stroke: none; }
+.grafico-serie-c { stroke: var(--serie-c); fill: var(--serie-c); }
+.grafico-curva.grafico-serie-a, .grafico-curva.grafico-serie-b, .grafico-curva.grafico-serie-c { fill: none; }
+.grafico-rotulo.grafico-serie-a, .grafico-rotulo.grafico-serie-b, .grafico-rotulo.grafico-serie-c { stroke: none; }
 .grafico-barra { display: flex; align-items: center; gap: 0.6rem; }
 .grafico-barra input { flex: 1; max-width: 32rem; }
 .grafico-lectura { margin: 0; }

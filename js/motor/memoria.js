@@ -124,6 +124,7 @@ export class Memoria {
     this.globales = [];
     this.monticulo = [];
     this.sp = DIRECCION_PILA;
+    this.spMaximo = DIRECCION_PILA; // hasta donde llego la pila (ver pilaMaxima)
     this.dirGlobal = DIRECCION_GLOBALES;
     this.dirMonticulo = DIRECCION_MONTICULO;
     this.vivos = 0; // bytes del montículo sin liberar
@@ -140,6 +141,7 @@ export class Memoria {
     } else {
       dir = Math.ceil(this.sp / al) * al;
       this.sp = dir + tam;
+      if (this.sp > this.spMaximo) this.spMaximo = this.sp;
     }
     const reserva = { id: this.sigId++, region, nombre, tipo, dir, tam, vivo: true, muerte: null, raiz: almacen(tipo) };
     if (region === 'global') {
@@ -159,6 +161,12 @@ export class Memoria {
     reserva.raiz.elems.forEach((e, i) => (e.v = i < codigos.length ? codigos[i] : 0));
     this.globales.push(reserva);
     return reserva;
+  }
+
+  // Lo mas que ocuparon a la vez las variables de la pila, en bytes (los parametros y las locales de todos los marcos abiertos; sin lo
+  // que agrega un compilador real, como la direccion de retorno). Para el grafico de memoria (ver comparar-grafico.js).
+  pilaMaxima() {
+    return this.spMaximo - DIRECCION_PILA;
   }
 
   marcaDePila() {

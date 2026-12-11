@@ -26,6 +26,8 @@
 //             { "funcion": "potenciaRapida", "llamada": "potenciaRapida(2, 30)", "maximo": 8 }. Si hace una sola no es
 //             recursiva (NO_RECURSIVA); si hace mas que "maximo", LLAMADAS_DE_MAS. Se mira despues de lo que muestra, asi las
 //             pruebas del resultado se corrigen primero. Lo cuenta el sitio: el programa no necesita un contador.
+//             Con "maximo": 1 la consigna pide una funcion SIN recursion (un ciclo): si se llama a si misma, ES_RECURSIVA.
+//             "siSobran": el mensaje de LLAMADAS_DE_MAS para esa consigna ({n}, las llamadas que hizo), en vez del general.
 //   cabezas   nombres de las variables que guardan el comienzo de la estructura (para el
 //             paso a paso: ver figura.js)
 //
@@ -35,7 +37,7 @@
 // fallo, si alguno fallo; si no, el primero), para mostrarlo en el reproductor.
 
 import { ejecutar } from './interprete.js';
-import { mensajeDeError, mensajeDeFugas, mensajeDeFuncionFalta, mensajeDeNuloSinComprobar, mensajeDeCadenaDistinta, mensajeDeCadenaVariableFalta, mensajeDePruebaInsuficiente, mensajeDeNoRecursiva, mensajeDeLlamadasDeMas, contextoDeEntrada } from './mensajes.js';
+import { mensajeDeError, mensajeDeFugas, mensajeDeFuncionFalta, mensajeDeNuloSinComprobar, mensajeDeCadenaDistinta, mensajeDeCadenaVariableFalta, mensajeDePruebaInsuficiente, mensajeDeNoRecursiva, mensajeDeLlamadasDeMas, mensajeDeEsRecursiva, contextoDeEntrada } from './mensajes.js';
 
 // Preguntar si un puntero es NULL: p == NULL, p != NULL, p == 0, !p, if (p); tambien con un
 // puntero que se recibio por su direccion: *p == NULL, !*p, if (*p).
@@ -153,13 +155,20 @@ export function corregirMemoria(analizador, fuente, respuesta, regla, { traza = 
     if (regla.llamadas) {
       const l = regla.llamadas;
       const inv = (r.invocaciones || []).find((x) => sinEspacios(x.llamada) === sinEspacios(l.llamada));
-      if (inv && inv.llamadas <= 1) {
-        diag('error', 'NO_RECURSIVA', mensajeDeNoRecursiva(l.llamada));
-        return resultado(true);
-      }
-      if (inv && inv.llamadas > l.maximo) {
-        diag('error', 'LLAMADAS_DE_MAS', mensajeDeLlamadasDeMas(l.llamada, inv.llamadas));
-        return resultado(true);
+      if (l.maximo === 1) {
+        if (inv && inv.llamadas > 1) {
+          diag('error', 'ES_RECURSIVA', mensajeDeEsRecursiva(l.funcion));
+          return resultado(true);
+        }
+      } else {
+        if (inv && inv.llamadas <= 1) {
+          diag('error', 'NO_RECURSIVA', mensajeDeNoRecursiva(l.llamada));
+          return resultado(true);
+        }
+        if (inv && inv.llamadas > l.maximo) {
+          diag('error', 'LLAMADAS_DE_MAS', l.siSobran ? l.siSobran.replaceAll('{n}', String(inv.llamadas)) : mensajeDeLlamadasDeMas(l.llamada, inv.llamadas));
+          return resultado(true);
+        }
       }
     }
     if (regla.sinFugas && r.fugas.length) {

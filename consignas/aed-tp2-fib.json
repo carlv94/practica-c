@@ -1,0 +1,499 @@
+{
+  "id": "aed-tp2-fib",
+  "titulo": "Recursión múltiple: Fibonacci",
+  "descripcion": "Una función que se llama dos veces: su árbol de llamadas, cuánto crece y cómo evitar los cálculos repetidos.",
+  "cabecera": "#include <stdio.h>\n#include <assert.h>",
+  "consignas": [
+    {
+      "id": "aed2-fib-lectura",
+      "titulo": "Dos llamadas por invocación",
+      "lectura": "lecturas/aed-tp2-fib.md"
+    },
+    {
+      "id": "aed2-fib-llamadas",
+      "titulo": "Las llamadas de fib(5)",
+      "programa": "int fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}",
+      "enunciado": "¿Cuántas llamadas a `fib` hace `fib(5)`, contando la primera?",
+      "opciones": [
+        {
+          "texto": "6",
+          "codigo": "OPCION_LINEAL",
+          "explicacion": "Si así fuera, cada invocación haría una sola llamada, como `sumaDigitos`. ¿Cuántas llamadas hay en el `return` de `fib`?"
+        },
+        {
+          "texto": "8",
+          "codigo": "OPCION_HOJAS",
+          "explicacion": "Si así fuera, solo contaría las llamadas que llegan al caso base. ¿Y las que hacen otras dos llamadas?"
+        },
+        {
+          "texto": "15",
+          "correcta": true,
+          "explicacion": "`fib(5)` llama a `fib(4)` y a `fib(3)`, y cada una vuelve a llamar a dos, hasta llegar a `fib(1)` o `fib(0)`. Contando todos los nodos del árbol, son 15: 7 que llaman a otras dos y 8 que llegan al caso base."
+        },
+        {
+          "texto": "32",
+          "codigo": "OPCION_POTENCIA_DE_DOS",
+          "explicacion": "Si así fuera, todas las ramas del árbol tendrían el mismo largo. ¿Cuál llega antes al caso base, `fib(n - 1)` o `fib(n - 2)`?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  int r = fib(5);\n\n  printf(\"%d\\n\", r);\n  return 0;\n}",
+        "guia": "Avance y mire cómo crece el árbol: cada llamada aparece colgada de la que la hizo.",
+        "arbol": true
+      }
+    },
+    {
+      "id": "aed2-fib-repetidas",
+      "titulo": "Cálculos repetidos",
+      "programa": "int fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}",
+      "enunciado": "Durante `fib(5)`, ¿cuántas veces se calcula `fib(2)`?",
+      "opciones": [
+        {
+          "texto": "1",
+          "codigo": "OPCION_UNA",
+          "explicacion": "Si así fuera, `fib` recordaría lo que ya calculó. ¿Guarda sus resultados en algún lado?"
+        },
+        {
+          "texto": "2",
+          "codigo": "OPCION_DOS",
+          "explicacion": "Si así fuera, solo una de las llamadas a `fib(3)` llamaría a `fib(2)`. ¿Cuántas veces aparece `fib(3)` en el árbol?"
+        },
+        {
+          "texto": "3",
+          "correcta": true,
+          "explicacion": "`fib(2)` aparece tres veces en el árbol: una debajo de cada `fib(3)` y otra debajo de `fib(4)`. Las tres hacen las mismas llamadas y devuelven lo mismo, `1`: es trabajo repetido. Y `fib(1)` se calcula cinco veces. Cuanto más grande es `n`, más se repite."
+        },
+        {
+          "texto": "5",
+          "codigo": "OPCION_CINCO",
+          "explicacion": "Si así fuera, `fib(2)` aparecería tantas veces como `fib(1)`. Mire en el árbol los nodos con `n` en `2`."
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  int r = fib(5);\n\n  printf(\"%d\\n\", r);\n  return 0;\n}",
+        "guia": "Avance y fíjese en los nodos del mismo color: son la misma llamada, calculada otra vez.",
+        "arbol": true
+      }
+    },
+    {
+      "id": "aed2-fib-crece",
+      "titulo": "Cómo crecen las llamadas",
+      "programa": "int fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}",
+      "enunciado": "Lea en el gráfico cuántas llamadas hace `fib` con `n = 15` y con `n = 20`. Al sumar `5` a `n`, ¿cuánto cambian las llamadas y qué orden sugiere eso?",
+      "grafico": {
+        "titulo": "Las llamadas según n",
+        "intro": "La curva cuenta las llamadas que hace fib con cada valor de n. Mueva el deslizador para elegir n: empieza en n = 15.",
+        "variable": "n",
+        "ejeX": "n",
+        "maxReal": 20,
+        "puntos": [
+          7,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          18,
+          19,
+          25,
+          30,
+          35,
+          40
+        ],
+        "inicial": 15,
+        "rangos": [
+          [
+            20,
+            "Hasta n = 20 (medido)"
+          ],
+          [
+            40,
+            "Hasta n = 40 (con proyección)"
+          ]
+        ],
+        "series": {
+          "a": {
+            "titulo": "recursiva",
+            "funcion": "fib",
+            "programa": "#include <stdio.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  fib({n});\n  return 0;\n}\n",
+            "orden": "exponencial"
+          }
+        }
+      },
+      "opciones": [
+        {
+          "texto": "Aumentan en unas 5: orden lineal",
+          "codigo": "OPCION_LINEAL",
+          "explicacion": "Si así fuera, la curva sería una recta. Compare los dos valores que leyó: ¿se suman o se multiplican?"
+        },
+        {
+          "texto": "Se multiplican por unas 2: orden cuadrático",
+          "codigo": "OPCION_CUADRATICO",
+          "explicacion": "Mire otra vez los dos valores: ¿cuántas veces entra el de `n = 15` en el de `n = 20`?"
+        },
+        {
+          "texto": "Se multiplican por unas 11: orden exponencial",
+          "correcta": true,
+          "explicacion": "De `n = 15` a `n = 20` las llamadas pasan de 1.973 a 21.891: unas 11 veces más. Y de 20 a 25, otra vez unas 11. Multiplicarse por lo mismo cada vez que `n` aumenta en una cantidad fija es crecer en forma exponencial: las llamadas de `fib(n)` crecen como 1,618 elevado a `n`, y se suele acotar con `O(2ⁿ)`. Con `n = 40` son más de 300 millones."
+        },
+        {
+          "texto": "Se multiplican por unas 11: orden cuadrático",
+          "codigo": "OPCION_FACTOR_CUADRATICO",
+          "explicacion": "Si el orden fuera cuadrático, al pasar de `n = 15` a `n = 20` las llamadas se multiplicarían por `(20 / 15)²`, menos de 2. ¿Qué orden se multiplica por lo mismo cada vez que se suma lo mismo a `n`?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-fib-iterativa",
+      "titulo": "Fibonacci con un ciclo",
+      "en": "archivo",
+      "descarga": "fib_iterativa.c",
+      "enunciado": "Escriba `int fibIterativa(int n)`, que calcula el mismo término que `fib` con un ciclo, sin recursión: dos variables con los dos últimos términos, que avanzan en cada vuelta. Arriba está `fib` como referencia.\n\nEl `main` ya trae las pruebas. Además, el sitio comprueba que `fibIterativa` no se llame a sí misma.",
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\n«/* Escriba aquí la función fibIterativa */»\n\nint main(void) {\n  assert(fibIterativa(0) == 0);\n  assert(fibIterativa(1) == 1);\n  assert(fibIterativa(2) == 1);\n  assert(fibIterativa(10) == 55);\n  assert(fibIterativa(20) == 6765);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "int fibIterativa(int n) {\n  int anterior = 0;\n  int actual = 1;\n\n  for (int i = 0; i < n; i++) {\n    int siguiente = anterior + actual;\n\n    anterior = actual;\n    actual = siguiente;\n  }\n  return anterior;\n}"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "llamadas": {
+              "funcion": "fibIterativa",
+              "llamada": "fibIterativa(20)",
+              "maximo": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "aed2-fib-lectura-memo",
+      "titulo": "Recordar lo calculado",
+      "lectura": "lecturas/aed-tp2-memo.md"
+    },
+    {
+      "id": "aed2-fib-memo",
+      "titulo": "Fibonacci con memoización",
+      "en": "archivo",
+      "descarga": "fib_memo.c",
+      "enunciado": "Complete `fibMemo`: antes de calcular, que consulte `memo`; después de calcular, que guarde el resultado.\n\nEl `main` ya trae las pruebas: la primera, con `n = 6` y su propio arreglo, es la que conviene seguir en el paso a paso, porque su árbol de llamadas entra en la pantalla. Además, el sitio cuenta las llamadas que hace `fibMemo(20, memo)` con el arreglo recién inicializado: si no se aprovecha lo guardado, son muchas más de las que hacen falta.",
+      "arbol": true,
+      "plantilla": "#include <stdio.h>\n#include <assert.h>\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  «/* Si memo[n] ya está calculado, devolverlo */»\n  «/* Calcularlo, guardarlo en memo[n] y devolverlo */»\n}\n\nint main(void) {\n  int chico[7];\n  int memo[21];\n\n  for (int i = 0; i <= 6; i++) {\n    chico[i] = -1;\n  }\n  assert(fibMemo(6, chico) == 8);\n\n  for (int i = 0; i <= 20; i++) {\n    memo[i] = -1;\n  }\n  assert(fibMemo(20, memo) == 6765);\n  assert(fibMemo(10, memo) == 55);\n  assert(fibMemo(1, memo) == 1);\n  assert(fibMemo(0, memo) == 0);\n  printf(\"Todas las pruebas pasaron\\n\");\n  return 0;\n}",
+      "referencia": [
+        "if (memo[n] != -1) {\n  return memo[n];\n}",
+        "memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\nreturn memo[n];"
+      ],
+      "requiere": [
+        {
+          "memoria": {
+            "casos": [
+              {
+                "salida": "Todas las pruebas pasaron",
+                "contexto": ""
+              }
+            ],
+            "llamadas": {
+              "funcion": "fibMemo",
+              "llamada": "fibMemo(20, memo)",
+              "maximo": 39,
+              "siSobran": "`fibMemo(20, memo)` hace {n} llamadas, muchas más de las que hacen falta. Revise que, antes de calcular, consulte `memo[n]`, y que guarde en `memo[n]` cada resultado que calcula."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "aed2-fib-memo-orden",
+      "titulo": "El orden de cada una",
+      "programa": "int fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}",
+      "enunciado": "El gráfico muestra cuántas llamadas hace cada versión, con el arreglo `memo` recién inicializado. ¿Cuál es el orden de cada una?",
+      "grafico": {
+        "titulo": "Las llamadas según n",
+        "intro": "Cada curva cuenta las llamadas que hace una versión con cada valor de n, con el arreglo memo recién inicializado. Mueva el deslizador para elegir n.",
+        "variable": "n",
+        "ejeX": "n",
+        "maxReal": 20,
+        "puntos": [
+          7,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          18,
+          19,
+          25,
+          30,
+          35,
+          40
+        ],
+        "inicial": 20,
+        "rangos": [
+          [
+            20,
+            "Hasta n = 20 (medido)"
+          ],
+          [
+            40,
+            "Hasta n = 40 (con proyección)"
+          ]
+        ],
+        "series": {
+          "a": {
+            "titulo": "recursiva",
+            "funcion": "fib",
+            "programa": "#include <stdio.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  fib({n});\n  return 0;\n}\n",
+            "orden": "exponencial"
+          },
+          "b": {
+            "titulo": "con memoización",
+            "funcion": "fibMemo",
+            "programa": "#include <stdio.h>\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}\n\nint main(void) {\n  int memo[41];\n\n  for (int i = 0; i <= 40; i++) {\n    memo[i] = -1;\n  }\n  fibMemo({n}, memo);\n  return 0;\n}\n",
+            "orden": "O(n)",
+            "maxReal": 40
+          }
+        }
+      },
+      "opciones": [
+        {
+          "texto": "Ambas exponenciales",
+          "codigo": "OPCION_AMBAS_EXP",
+          "explicacion": "Si así fuera, las dos curvas se separarían del eje igual de rápido. Pruebe la escala logarítmica y compárelas."
+        },
+        {
+          "texto": "`fib`: exponencial; `fibMemo`: `O(n)`",
+          "correcta": true,
+          "explicacion": "Con memoización, cada `fibMemo(k)` se calcula una sola vez: la primera llama a otras dos, y después todo lo que se pide ya está guardado. Son `2n - 1` llamadas, del orden de `n`, contra más de 300 millones de `fib` con `n = 40`. Las dos hacen la misma cuenta: lo único que cambia es que no repiten trabajo."
+        },
+        {
+          "texto": "`fib`: exponencial; `fibMemo`: `O(1)`",
+          "codigo": "OPCION_CONSTANTE",
+          "explicacion": "Si así fuera, `fibMemo` haría las mismas llamadas con cualquier `n`. ¿Qué muestra su curva?"
+        },
+        {
+          "texto": "Ambas `O(n)`",
+          "codigo": "OPCION_AMBAS_LINEAL",
+          "explicacion": "Si así fuera, la curva de `fib` sería una recta. ¿Cuántas llamadas hace con `n = 20`?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}\n\nint main(void) {\n  int memo[41];\n\n  for (int i = 0; i <= 40; i++) {\n    memo[i] = -1;\n  }\n\n  int r = fibMemo(5, memo);\n\n  printf(\"%d\\n\", r);\n  return 0;\n}",
+        "guia": "Avance y compare este árbol con el de `fib(5)`: ¿qué pasa cuando se pide algo que ya está en `memo`?",
+        "arbol": true
+      }
+    },
+    {
+      "id": "aed2-fib-propiedades",
+      "titulo": "Las propiedades con memoización",
+      "programa": "int fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}",
+      "enunciado": "La memoización, ¿cambia alguna de las tres propiedades de la recursión?",
+      "opciones": [
+        {
+          "texto": "Cambia el caso base: ahora es `memo[n] != -1`",
+          "codigo": "OPCION_CASO_BASE",
+          "explicacion": "Si así fuera, `fibMemo` terminaría aunque `memo` estuviera vacío. ¿Qué devuelve la primera vez que se pide cada `n`?"
+        },
+        {
+          "texto": "Cambia la convergencia: ahora `n` se acerca más rápido al caso base",
+          "codigo": "OPCION_CONVERGENCIA",
+          "explicacion": "Si así fuera, `fibMemo` pasaría otro argumento a sus llamadas. Compare sus llamadas con las de `fib`."
+        },
+        {
+          "texto": "No cambia ninguna de las tres",
+          "correcta": true,
+          "explicacion": "Los casos base siguen siendo `n` en `0` y en `1`, el caso recursivo sigue llamando con `n - 1` y `n - 2`, y la convergencia es la misma. Consultar `memo` devuelve sin llamarse, pero no es lo que hace terminar a la función: sin esa consulta termina igual, solo que repite cálculos. La memoización no cambia qué se calcula, solo evita calcularlo de nuevo."
+        },
+        {
+          "texto": "Cambia el caso recursivo: ya no hace dos llamadas",
+          "codigo": "OPCION_CASO_RECURSIVO",
+          "explicacion": "Mire el código: cuando `memo[n]` todavía no está, ¿cuántas llamadas hace?"
+        }
+      ]
+    },
+    {
+      "id": "aed2-fib-memoria",
+      "titulo": "La memoria de cada una",
+      "programa": "int fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}\n\nint fibIterativa(int n) {\n  int anterior = 0;\n  int actual = 1;\n\n  for (int i = 0; i < n; i++) {\n    int siguiente = anterior + actual;\n\n    anterior = actual;\n    actual = siguiente;\n  }\n  return anterior;\n}",
+      "enunciado": "El gráfico muestra dos medidas de cada versión: el tiempo (los pasos que ejecuta) y la memoria (lo más que llega a ocupar la pila: los bytes de las variables de todas las llamadas abiertas a la vez, las de `main` incluidas; en `fibMemo`, el arreglo `memo`, de `n + 1` enteros). Mire las dos. ¿Cómo crece la memoria de cada una cuando crece `n`?",
+      "grafico": {
+        "titulo": "El tiempo y la memoria según n",
+        "medidas": [
+          "pasos",
+          "memoria"
+        ],
+        "intro": "Con el selector «Medida» elija qué mirar: el tiempo (los pasos que ejecuta cada versión) o la memoria (lo más que ocupa la pila a la vez: los bytes de las variables de las llamadas abiertas). Mueva el deslizador para elegir n.",
+        "variable": "n",
+        "ejeX": "n",
+        "maxReal": 20,
+        "puntos": [
+          7,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          18,
+          19,
+          25,
+          30,
+          35,
+          40
+        ],
+        "inicial": 20,
+        "rangos": [
+          [
+            20,
+            "Hasta n = 20 (medido)"
+          ],
+          [
+            40,
+            "Hasta n = 40 (con proyección)"
+          ]
+        ],
+        "series": {
+          "a": {
+            "titulo": "recursiva",
+            "funcion": "fib",
+            "programa": "#include <stdio.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  fib({n});\n  return 0;\n}\n",
+            "orden": {
+              "pasos": "exponencial",
+              "memoria": "O(n)"
+            }
+          },
+          "b": {
+            "titulo": "con memoización",
+            "funcion": "fibMemo",
+            "programa": "#include <stdio.h>\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}\n\nint main(void) {\n  int memo[{n} + 1];\n\n  for (int i = 0; i <= {n}; i++) {\n    memo[i] = -1;\n  }\n  fibMemo({n}, memo);\n  return 0;\n}\n",
+            "orden": {
+              "pasos": "O(n)",
+              "memoria": "O(n)"
+            },
+            "maxReal": 40
+          },
+          "c": {
+            "titulo": "iterativa",
+            "funcion": "fibIterativa",
+            "programa": "#include <stdio.h>\n\nint fibIterativa(int n) {\n  int anterior = 0;\n  int actual = 1;\n\n  for (int i = 0; i < n; i++) {\n    int siguiente = anterior + actual;\n\n    anterior = actual;\n    actual = siguiente;\n  }\n  return anterior;\n}\n\nint main(void) {\n  fibIterativa({n});\n  return 0;\n}\n",
+            "orden": {
+              "pasos": "O(n)",
+              "memoria": "O(1)"
+            },
+            "maxReal": 40
+          }
+        }
+      },
+      "opciones": [
+        {
+          "texto": "`fib`: exponencial; `fibMemo`: lineal; `fibIterativa`: constante",
+          "codigo": "OPCION_FIB_EXPONENCIAL",
+          "explicacion": "Si así fuera, la curva de `fib` se dispararía como la de sus llamadas. Mire en el gráfico cómo crece."
+        },
+        {
+          "texto": "`fib` y `fibMemo`: lineal; `fibIterativa`: constante",
+          "correcta": true,
+          "explicacion": "`fib` hace una cantidad exponencial de llamadas, pero a la vez nunca hay más de `n` en la pila: cada una libera su lugar al volver y lo vuelve a usar la siguiente. En la pila nunca está el árbol entero, solo el camino desde la primera llamada hasta la que se está ejecutando. Por eso su memoria crece en forma lineal, como la de `fibMemo`, que además guarda el arreglo. `fibIterativa` usa siempre las mismas variables: memoria constante. El tiempo y la memoria son dos costos distintos: la memoización baja el tiempo de exponencial a lineal a cambio de memoria lineal, y la iterativa logra el mismo tiempo con memoria constante."
+        },
+        {
+          "texto": "Las tres: lineal",
+          "codigo": "OPCION_TRES_LINEAL",
+          "explicacion": "Si así fuera, la curva de `fibIterativa` subiría con `n`. ¿Sube?"
+        },
+        {
+          "texto": "`fib`: exponencial; `fibMemo` y `fibIterativa`: constante",
+          "codigo": "OPCION_MEMO_CONSTANTE",
+          "explicacion": "Si así fuera, la curva de `fibMemo` sería horizontal. ¿Lo es?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  int r = fib(5);\n\n  printf(\"%d\\n\", r);\n  return 0;\n}",
+        "guia": "Avance y fíjese cuántas cajas de `fib` llegan a estar en la pila a la vez, y qué pasa con el lugar de una cuando vuelve.",
+        "figura": true
+      }
+    },
+    {
+      "id": "aed2-fib-muchos",
+      "titulo": "Muchos términos",
+      "programa": "int fibIterativa(int n) {\n  int anterior = 0;\n  int actual = 1;\n\n  for (int i = 0; i < n; i++) {\n    int siguiente = anterior + actual;\n\n    anterior = actual;\n    actual = siguiente;\n  }\n  return anterior;\n}\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}\n\nvoid mostrarIterativa(int n) {\n  for (int k = 0; k <= n; k++) {\n    printf(\"%d\\n\", fibIterativa(k));\n  }\n}\n\nvoid mostrarMemo(int n, int memo[]) {\n  for (int k = 0; k <= n; k++) {\n    printf(\"%d\\n\", fibMemo(k, memo));\n  }\n}",
+      "enunciado": "Un programa tiene que mostrar los términos `fib(0)`, `fib(1)`, ..., `fib(n)`, en ese orden. El código muestra dos formas de hacerlo: `mostrarIterativa` llama a `fibIterativa` para cada término, y `mostrarMemo` llama a `fibMemo` para cada término, con el mismo arreglo `memo` para todos (inicializado con `-1` antes de empezar). ¿Cuál hace menos trabajo en total? Piense cuánto cuesta cada término con cada versión.",
+      "grafico": {
+        "titulo": "El trabajo de mostrar todos los términos",
+        "medida": "pasos",
+        "alResponder": true,
+        "intro": "Para confirmar lo que razonó: cada curva cuenta los pasos que ejecuta cada forma de mostrar los términos de fib(0) a fib(n). Mueva el deslizador para elegir n.",
+        "variable": "n",
+        "ejeX": "n",
+        "maxReal": 40,
+        "puntos": [
+          7,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          17,
+          18,
+          19,
+          25,
+          30,
+          35,
+          40
+        ],
+        "inicial": 40,
+        "rangos": [
+          [
+            40,
+            "Hasta n = 40 (medido)"
+          ]
+        ],
+        "series": {
+          "a": {
+            "titulo": "mostrarIterativa",
+            "funcion": "fibIterativa",
+            "programa": "#include <stdio.h>\n\nint fibIterativa(int n) {\n  int anterior = 0;\n  int actual = 1;\n\n  for (int i = 0; i < n; i++) {\n    int siguiente = anterior + actual;\n\n    anterior = actual;\n    actual = siguiente;\n  }\n  return anterior;\n}\n\nvoid mostrarIterativa(int n) {\n  for (int k = 0; k <= n; k++) {\n    printf(\"%d\\n\", fibIterativa(k));\n  }\n}\n\nint main(void) {\n  mostrarIterativa({n});\n  return 0;\n}\n",
+            "orden": "O(n²)"
+          },
+          "b": {
+            "titulo": "mostrarMemo",
+            "funcion": "fibMemo",
+            "programa": "#include <stdio.h>\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}\n\nvoid mostrarMemo(int n, int memo[]) {\n  for (int k = 0; k <= n; k++) {\n    printf(\"%d\\n\", fibMemo(k, memo));\n  }\n}\n\nint main(void) {\n  int memo[{n} + 1];\n\n  for (int i = 0; i <= {n}; i++) {\n    memo[i] = -1;\n  }\n  mostrarMemo({n}, memo);\n  return 0;\n}\n",
+            "orden": "O(n)"
+          }
+        }
+      },
+      "opciones": [
+        {
+          "texto": "`mostrarIterativa`: calcula cada término con un ciclo, sin llamadas",
+          "codigo": "OPCION_ITERATIVA",
+          "explicacion": "Si así fuera, cada término costaría poco con las dos. ¿Cuántas vueltas da `fibIterativa` para `fib(k)`, y cuántas para todos los términos juntos?"
+        },
+        {
+          "texto": "`mostrarMemo`: lo que guarda sirve para los términos siguientes",
+          "correcta": true,
+          "explicacion": "Para `fib(k)`, `fibIterativa` da `k` vueltas, empezando desde cero cada vez: en total son 0 + 1 + ... + n, del orden de n². `fibMemo`, en cambio, encuentra en `memo` los dos términos anteriores, que ya calculó para mostrarlos: cada término nuevo cuesta unas pocas llamadas, y el total es del orden de n. Lo guardado no sirve solo dentro de una llamada, sino para todas las que vienen después: por eso la memoización conviene cuando se piden muchos valores de la misma función."
+        },
+        {
+          "texto": "Las dos hacen el mismo trabajo: cada término cuesta del orden de n",
+          "codigo": "OPCION_IGUALES",
+          "explicacion": "Si así fuera, las dos empezarían de cero en cada término. ¿Lo hacen las dos?"
+        }
+      ],
+      "pasoAPaso": {
+        "codigo": "#include <stdio.h>\n\nint fibMemo(int n, int memo[]) {\n  if (n <= 1) {\n    return n;\n  }\n  if (memo[n] != -1) {\n    return memo[n];\n  }\n  memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);\n  return memo[n];\n}\n\nvoid mostrarMemo(int n, int memo[]) {\n  for (int k = 0; k <= n; k++) {\n    printf(\"%d\\n\", fibMemo(k, memo));\n  }\n}\n\nint main(void) {\n  int memo[6];\n\n  for (int i = 0; i <= 5; i++) {\n    memo[i] = -1;\n  }\n  mostrarMemo(5, memo);\n  return 0;\n}",
+        "guia": "Avance y mire el árbol de cada término: ¿cuántas llamadas hace cada `fibMemo(k)` después de los primeros?",
+        "arbol": true
+      }
+    }
+  ]
+}

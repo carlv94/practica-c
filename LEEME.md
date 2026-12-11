@@ -2220,6 +2220,16 @@ Ejecuta el programa completo (los archivos de la serie más la respuesta) y lo c
   doble, una posición fuera del bloque): el reproductor lo muestra. La página de pruebas comprueba que se pueda ejecutar y dibujar.
   Con `"figura": true` el reproductor muestra la pila de la figura en vez de la tabla de las llamadas recursivas (para contar los
   marcos; `conTrazado: false` en `crearReproductor`).
+  Con `"arbol": true`, si la recursión hace más de una llamada por invocación (`fib`), el reproductor dibuja el **árbol de
+  llamadas** en el lugar de la tabla, aunque el ajuste del trazado esté apagado (`arbol: true` en `crearReproductor`; el dibujo
+  está en `js/motor/arbol.js`). Cada llamada es un nodo colgado de la que la hizo (`padre` en el registro de llamadas del motor)
+  y aparece cuando se abre; las abiertas van con borde de acento y la que se está ejecutando, más grueso; al volver muestra lo
+  que devolvió (`valor`). Las llamadas con el mismo texto llevan el mismo color desde que aparece la segunda: así se ven los
+  cálculos repetidos. La posición sale del árbol completo (las hojas en orden, cada llamada en el medio de las que hizo), así
+  nada se mueve al avanzar. El dibujo se achica para entrar en su lugar (hasta el 70 %; ampliado, ocupa todo el alto libre) y, si
+  ni así entra, se desplaza para mostrar la que se está ejecutando. Hay un árbol por cada llamada que hace `main`: en cada paso se
+  ve el de la llamada en curso. No se anima ni hace preguntas. En una consigna de código, `"arbol": true` en la consigna hace lo
+  mismo con el programa del alumno (la memoización de Fibonacci: su `main` prueba primero con `n = 6`, un árbol que entra).
   `comparaConNulo` también acepta `*p == NULL`, `!*p` e `if (*p)` (un puntero recibido por su dirección).
 - El botón "Ver paso a paso" de un cuestionario queda fijo al pie de la ventana mientras se ven los mensajes (`#resultado > .paso-a-paso`, `position: sticky`).
 - Los botones del reproductor llevan un símbolo y un texto (`rotular` en `reproductor.js`: ⏮ Inicio, ◀ Anterior, ⏩ Reproducir / ⏸ Pausa, Siguiente ▶, Final ⏭, ⤢ Ampliar). En el teléfono en vertical (hasta 600 px de ancho) se ve solo el símbolo y la barra pasa a tres filas (los cinco botones; los pasos y la cuenta; la velocidad y ampliar). Cada botón lleva `aria-label`, porque sin texto el `title` no se ve en el celular. En pantallas grandes (`rep-ancho`, el reproductor de 900 px o más, fuera de la pantalla completa) la figura mide una altura fija (`clamp(300px, 46vh, 480px)`, y se desplaza adentro si no entra), lo que muestra el programa también y el estado tiene un mínimo: los controles quedan siempre a la misma altura sin importar cuánto crezca la figura. Los iconos que dependen de la tipografía del aparato (avanzar, pausa, ampliar, cerrar) son SVG (`ICONOS` en `reproductor.js`): el emoji ⏩ salía a colores y ⤢ salía diminuto en algunos celulares.

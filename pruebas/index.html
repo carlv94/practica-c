@@ -442,6 +442,13 @@ import { corregir } from '../js/corrector.js';
             const m = ajustarCurva(forma(f));
             anotar(m.id === esperado, `grafico: el ajuste reconoce una curva ${nombre}`, m.id === esperado ? '' : `dio ${m.id}`);
           }
+          {
+            // las llamadas de fib(n), de 1 a 20: 2 fib(n + 1) - 1, exponencial con base cerca de 1,618, y la proyeccion a 30 da las del TP
+            const llamadasFib = (n) => { let a = 0, b = 1; for (let i = 0; i < n + 1; i++) [a, b] = [b, a + b]; return 2 * a - 1; };
+            const m = ajustarCurva(Array.from({ length: 20 }, (_, i) => [i + 1, llamadasFib(i + 1)]));
+            const ok = m.id === 'exponencial' && Math.abs(m.r - 1.618) < 0.01 && Math.abs(m.pred(30) - 2692537) / 2692537 < 0.01;
+            anotar(ok, 'grafico: el ajuste reconoce una curva exponencial (las llamadas de fib)', ok ? '' : `dio ${m.id}, base ${m.r}, fib(30) ${m.pred(30)}`);
+          }
           // (de cada comparacion: la forma que debe tener la curva de cada programa, y lo que cuenta con cada n)
           const FORMAS = {
             'acceso-por-posicion': { a: ['constante', () => 1], b: ['lineal', (n) => n] },
@@ -564,10 +571,71 @@ import { corregir } from '../js/corrector.js';
             await new Promise((r) => setTimeout(r, 100));
             const alFinal = g.raiz.querySelector('.grafico-lectura').textContent;
             if (!alFinal.includes('e = 1.024') || !alFinal.includes('lineal ≈ 1.025 llamadas') || !alFinal.includes('rápida 12 llamadas')) throw new Error('con e = 1024 tiene que leer ≈ 1025 y 12: ' + alFinal);
-            const rotulos = () => [...g.raiz.querySelectorAll('.grafico-rotulo')].map((t) => t.textContent);
+            const rotulos = () => [...g.raiz.querySelectorAll('.grafico-rotulo')].map((t) => [...t.querySelectorAll('tspan')].map((l) => l.textContent).join(' · '));
             if (rotulos().some((t) => t.includes('O('))) throw new Error('antes de responder no se dice el orden: ' + rotulos());
             g.conOrdenes();
             if (rotulos().join('|') !== 'lineal · O(e)|rápida · O(log e)') throw new Error('despues de responder cada curva lleva su orden: ' + rotulos());
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
+        // Los puntos que agrega la consigna (fib: 7, 9, 11 a 19) se intercalan con los de siempre: cada curva avanza siempre a la derecha.
+        {
+          const titulo = 'grafico de llamadas: los puntos de la consigna quedan en orden';
+          try {
+            const serie = todas.find((x) => x.id === 'aed-tp2-fib');
+            const def = serie.consignas.find((c) => c.grafico).grafico;
+            const g = graficoDeLlamadas(def, { analizador, motor: { ejecutar: ejecutarMotor } });
+            await g.activar();
+            const curvasDibujadas = [...g.raiz.querySelectorAll('polyline.grafico-curva')];
+            if (!curvasDibujadas.length) throw new Error('no se dibujo ninguna curva');
+            for (const pl of curvasDibujadas) {
+              const xs = pl.getAttribute('points').trim().split(/\s+/).map((p) => Number(p.split(',')[0]));
+              if (xs.some((x, i) => i && x <= xs[i - 1])) throw new Error('la curva vuelve hacia atras: ' + xs.join(' '));
+            }
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
+        // El grafico de memoria ("medida": "memoria"): lo mas que ocupa la pila. fib: n marcos de un int (4n bytes, aunque haga una cantidad
+        // exponencial de llamadas); fibMemo: el arreglo de main mas n marcos; fibIterativa: siempre lo mismo.
+        {
+          const titulo = 'grafico de memoria: la pila de las tres versiones de fib';
+          try {
+            const serie = todas.find((x) => x.id === 'aed-tp2-fib');
+            const def = serie.consignas.find((c) => c.grafico && (c.grafico.medidas || []).includes('memoria')).grafico;
+            const bytes = (clave, n) => ejecutarMotor(analizador, def.series[clave].programa.replaceAll('{n}', String(n)), { medirMemoria: true }).memoriaMaxima;
+            const problemas = [];
+            if (bytes('a', 10) !== 40 || bytes('a', 20) !== 80) problemas.push('fib: 4n bytes (' + bytes('a', 10) + ', ' + bytes('a', 20) + ')');
+            if (!(bytes('b', 20) > bytes('b', 10) && bytes('b', 10) > bytes('a', 10))) problemas.push('fibMemo: crece y ocupa mas que fib');
+            if (bytes('c', 5) !== bytes('c', 40)) problemas.push('fibIterativa: constante (' + bytes('c', 5) + ', ' + bytes('c', 40) + ')');
+            // con el selector: primero el tiempo (pasos: fib crece mucho mas que las otras), despues la memoria
+            const g = graficoDeLlamadas(def, { analizador, motor: { ejecutar: ejecutarMotor } });
+            await g.activar();
+            const leer = () => g.raiz.querySelector('.grafico-lectura').textContent;
+            const pasos = (t, nombre) => Number((t.match(new RegExp(nombre + ' ([\\d.]+) pasos')) || [])[1]?.replaceAll('.', ''));
+            const t0 = leer();
+            if (!(pasos(t0, 'recursiva') > 10 * pasos(t0, 'iterativa'))) problemas.push('el tiempo con n = 20: ' + t0);
+            const selector = [...g.raiz.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'memoria'));
+            selector.value = 'memoria';
+            selector.dispatchEvent(new Event('change'));
+            for (let i = 0; i < 100 && !leer().includes('bytes'); i++) await new Promise((r) => setTimeout(r, 50));
+            if (!leer().includes('recursiva 80 bytes')) problemas.push('la memoria con n = 20: ' + leer());
+            g.conOrdenes();
+            const rotulos = () => [...g.raiz.querySelectorAll('.grafico-rotulo')].map((t) => [...t.querySelectorAll('tspan')].map((l) => l.textContent).join(' · ')).join('|');
+            if (rotulos() !== 'recursiva · O(n)|con memoización · O(n)|iterativa · O(1)') problemas.push('los ordenes de la memoria: ' + rotulos());
+            // un nombre largo que no entra con su orden a la derecha del dibujo: el orden va en la linea de abajo
+            const largo = [...g.raiz.querySelectorAll('.grafico-rotulo')].find((t) => t.textContent.startsWith('con memoización'));
+            if (largo.querySelectorAll('tspan').length !== 2) problemas.push('"con memoización · O(n)" no entra en una linea: va en dos');
+            selector.value = 'pasos';
+            selector.dispatchEvent(new Event('change'));
+            await new Promise((r) => setTimeout(r, 50));
+            if (rotulos() !== 'recursiva · exponencial|con memoización · O(n)|iterativa · O(n)') problemas.push('los ordenes del tiempo: ' + rotulos());
+            if (problemas.length) throw new Error(problemas.join('; '));
             anotar(true, titulo);
           } catch (e) {
             anotar(false, titulo, e.stack);
@@ -589,6 +657,53 @@ import { corregir } from '../js/corrector.js';
             const d = corregirMemoria(analizador, doble, doble, regla).diagnosticos;
             if (d[0]?.codigo !== 'LLAMADAS_DE_MAS' || !d[0].mensaje.includes('63 llamadas')) throw new Error('la mitad dos veces tiene que dar LLAMADAS_DE_MAS con 63: ' + JSON.stringify(d));
             if (codigos(ciclo) !== 'NO_RECURSIVA') throw new Error('con un ciclo tiene que dar NO_RECURSIVA: ' + codigos(ciclo));
+            // con "maximo": 1 se pide un ciclo: la recursiva da ES_RECURSIVA y el ciclo pasa
+            const sinRecursion = { ...regla, llamadas: { ...regla.llamadas, maximo: 1 } };
+            const codigosSin = (f) => corregirMemoria(analizador, f, f, sinRecursion).diagnosticos.map((x) => x.codigo).join(',');
+            if (codigosSin(ciclo) !== '') throw new Error('con maximo 1 el ciclo no tiene que dar diagnosticos: ' + codigosSin(ciclo));
+            if (codigosSin(rapida) !== 'ES_RECURSIVA') throw new Error('con maximo 1 la recursiva tiene que dar ES_RECURSIVA: ' + codigosSin(rapida));
+            // "siSobran": el mensaje propio de la consigna, con las llamadas que hizo
+            const propio = { ...regla, llamadas: { ...regla.llamadas, siSobran: 'hizo {n}' } };
+            const dp = corregirMemoria(analizador, doble, doble, propio).diagnosticos;
+            if (dp[0]?.mensaje !== 'hizo 63') throw new Error('siSobran tiene que reemplazar el mensaje: ' + JSON.stringify(dp));
+            anotar(true, titulo);
+          } catch (e) {
+            anotar(false, titulo, e.stack);
+          }
+        }
+
+        // El arbol de llamadas (arbol.js): fib(5) hace 15 llamadas, cada una colgada de la que la hizo; las repetidas comparten color.
+        {
+          const titulo = 'arbol de llamadas: fib(5)';
+          try {
+            const { armarArbol, estadoDelArbol, dibujarArbol, arbolesPorRaiz, arbolDelPaso } = await import('../js/motor/arbol.js');
+            const fuente = '#include <stdio.h>\n\nint fib(int n) {\n  if (n <= 1) {\n    return n;\n  }\n  return fib(n - 1) + fib(n - 2);\n}\n\nint main(void) {\n  int r = fib(5);\n\n  printf("%d\\n", r);\n  return 0;\n}\n';
+            const m = ejecutarMotor(analizador, fuente, { traza: true });
+            const regs = m.llamadas;
+            if (regs.length !== 15) throw new Error('fib(5) tiene que registrar 15 llamadas: ' + regs.length);
+            if (regs[0].padre !== null || regs[0].valor !== '5') throw new Error('la raiz es fib(5), sin padre, y devuelve 5: ' + JSON.stringify(regs[0]));
+            const hijosDeLaRaiz = regs.filter((r) => r.padre === 0).map((r) => r.llamada).join(',');
+            if (hijosDeLaRaiz !== 'fib(4),fib(3)') throw new Error('fib(5) llama a fib(4) y a fib(3): ' + hijosDeLaRaiz);
+            const arbol = armarArbol(regs);
+            const posiciones = new Set([...arbol.pos.values()].map((p) => p.x + ',' + p.y));
+            if (posiciones.size !== 15) throw new Error('dos nodos en el mismo lugar');
+            const alFinal = estadoDelArbol(arbol, m.traza.length - 1);
+            if (alFinal.abiertas.length !== 0) throw new Error('al final no queda ninguna abierta');
+            const colores = (t) => new Set(regs.filter((r) => r.llamada === t).map((r) => alFinal.colorDe.get(r.llamada)));
+            if (colores('fib(2)').size !== 1 || alFinal.colorDe.get('fib(2)') == null) throw new Error('las fib(2) tienen que compartir un color');
+            if (alFinal.colorDe.has('fib(5)')) throw new Error('fib(5) no se repite: no lleva color');
+            const dibujo = dibujarArbol(arbol, m.traza.length - 1);
+            if (dibujo.querySelectorAll('.rep-arbol-nodo').length !== 15 || dibujo.querySelectorAll('.rep-arbol-valor').length !== 15) throw new Error('al final se ven los 15 nodos con su valor');
+            // a mitad de camino: solo las que ya se abrieron, y una sola es la que se esta ejecutando
+            const k = regs[5].desde;
+            const enMedio = dibujarArbol(arbol, k);
+            if (enMedio.querySelectorAll('.rep-arbol-nodo').length !== 6 || enMedio.querySelectorAll('.rep-arbol-actual').length !== 1) throw new Error('en la fotografia ' + k + ' se ven 6 llamadas y una actual');
+            // dos llamadas desde main: un arbol para cada una, y en cada paso el de la llamada en curso
+            const dos = ejecutarMotor(analizador, fuente.replace('int r = fib(5);', 'int r = fib(3) + fib(4);'), { traza: true });
+            const arboles = arbolesPorRaiz(dos.llamadas);
+            if (arboles.length !== 2 || arboles[0].porId.size !== 5 || arboles[1].porId.size !== 9) throw new Error('fib(3) y fib(4): dos arboles de 5 y 9 nodos: ' + arboles.map((a) => a.porId.size));
+            const ultima = dos.llamadas[dos.llamadas.length - 1];
+            if (arbolDelPaso(arboles, ultima.desde) !== arboles[1] || arbolDelPaso(arboles, dos.llamadas[1].desde) !== arboles[0]) throw new Error('el arbol de cada paso es el de la llamada en curso');
             anotar(true, titulo);
           } catch (e) {
             anotar(false, titulo, e.stack);
