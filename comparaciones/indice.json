@@ -1,7 +1,7 @@
 {
   "comparaciones": [
-    { "id": "acceso-por-posicion", "titulo": "Llegar al elemento de una posición" },
-    { "id": "insertar-al-inicio", "titulo": "Insertar un elemento al inicio" },
-    { "id": "recorrer-todo", "titulo": "Recorrer todos los elementos" }
+    { "id": "acceso-por-posicion", "titulo": "Llegar al elemento de una posición", "archivada": true },
+    { "id": "insertar-al-inicio", "titulo": "Insertar un elemento al inicio", "archivada": true },
+    { "id": "recorrer-todo", "titulo": "Recorrer todos los elementos", "archivada": true }
   ]
 }

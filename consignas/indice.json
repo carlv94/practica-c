@@ -220,6 +220,7 @@
       "id": "aed-tp2-aparte",
       "materia": "aed",
       "oculto": true,
+      "archivado": true,
       "titulo": "Recursividad: potencia y listas",
       "descripcion": "Series sacadas del TP2 para verlas con sus temas: la potencia rápida (dividir el problema a la mitad) y la recursión sobre listas.",
       "series": [
@@ -232,6 +233,7 @@
       "id": "aed-tp5",
       "materia": "aed",
       "oculto": true,
+      "archivado": true,
       "titulo": "TP5: Listas enlazadas",
       "descripcion": "Insertar, eliminar y recorrer listas, encontrar errores de punteros y de memoria, y decidir cuándo conviene una lista.",
       "series": [

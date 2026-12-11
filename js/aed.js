@@ -1,5 +1,5 @@
-// La pagina de entrada de Algoritmos y Estructuras de Datos (aed.html): una tarjeta por cada comparacion de comparaciones/indice.json.
-// Cada tarjeta abre comparar.html#id. Cuando haya series o ejercicios propios de AED, se suman aca como otros grupos de tarjetas.
+// La pagina de entrada de Algoritmos y Estructuras de Datos (aed.html): los grupos de series de la materia y una tarjeta por cada comparacion de comparaciones/indice.json.
+// Cada tarjeta de comparacion abre comparar.html#id. Lo "archivado" no se lista (ni en el modo docente), pero se abre por su direccion.
 
 import { esLocal, esDocente } from './estadisticas.js';
 
@@ -31,7 +31,8 @@ async function cargar() {
     if (r.ok) {
       const ver = esLocal() || esDocente();
       for (const g of (await r.json()).grupos) {
-        if (g.materia !== 'aed' || (g.oculto && !ver)) continue;
+        // "archivado": no se lista ni en el modo docente (se abre por su direccion)
+        if (g.materia !== 'aed' || g.archivado || (g.oculto && !ver)) continue;
         const caja = nodo('div', 'grupo');
         const enlace = nodo('a', 'tarjeta');
         enlace.href = 'index.html#/grupo/' + encodeURIComponent(g.id);
@@ -46,6 +47,12 @@ async function cargar() {
     // sin las series, la pagina muestra solo las comparaciones
   }
 
+  // "archivada": la comparacion no se lista (se abre por su direccion); sin ninguna, no va la seccion
+  comparaciones = comparaciones.filter((c) => !c.archivada);
+  if (!comparaciones.length) {
+    contenido.replaceChildren(...secciones);
+    return;
+  }
   const grupo = nodo('div', 'grupo');
   grupo.appendChild(nodo('h2', null, 'Comparar estructuras'));
   grupo.appendChild(
