@@ -202,12 +202,12 @@
         "inicial": 16,
         "rangos": [
           [
-            1024,
-            "Hasta e = 1024 (con proyección)"
-          ],
-          [
             150,
             "Hasta e = 150 (medido)"
+          ],
+          [
+            1024,
+            "Hasta e = 1024 (con proyección)"
           ]
         ],
         "series": {
